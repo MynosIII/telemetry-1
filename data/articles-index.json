@@ -13112,6 +13112,124 @@
     }
   },
   {
+    "slug": "victoria-improbable-giancarlo-fisichella-brasil-2003",
+    "title": "Fisichella en el Gran Premio de Brasil 2003: ganó con un 1,5% de chances",
+    "description": "Giancarlo Fisichella ganó el Gran Premio de Brasil 2003 cuando el modelo v7.6 le daba un 1,5% de chances. El favorito era David Coulthard. La carrera, los números y cómo siguió el campeonato.",
+    "category": "Los números",
+    "period": "2003",
+    "year": 2003,
+    "kind": "history",
+    "reviewedOn": "2026-11-29",
+    "publishedOn": "2026-11-29",
+    "generatedBy": "x-thread",
+    "tags": [
+      "Giancarlo Fisichella",
+      "Jordan",
+      "Gran Premio de Brasil 2003",
+      "José Carlos Pace",
+      "Modelo v7.6",
+      "Probabilidad de victoria"
+    ],
+    "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Giancarlo Fisichella en el Gran Premio de Brasil 2003 es la 3.ª menos probable: le daba un 1,5% de chances. Qué pasó en la carrera y qué dicen los números.",
+    "sections": [
+      {
+        "id": "carrera",
+        "title": "La carrera",
+        "sourceIds": [
+          "archivo",
+          "wikipedia"
+        ],
+        "paragraphs": [
+          "El 6 de abril de 2003, Giancarlo Fisichella ganó el Gran Premio de Brasil en José Carlos Pace con Jordan, largando 8.º. Kimi Räikkönen, a 0,945 s, y Fernando Alonso completaron el podio. Rubens Barrichello había largado primero y no terminó (sin combustible). De los 20 que largaron, 10 llegaron clasificados."
+        ]
+      },
+      {
+        "id": "modelo",
+        "title": "Lo que esperaba el modelo",
+        "sourceIds": [
+          "modelo",
+          "archivo"
+        ],
+        "paragraphs": [
+          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Giancarlo Fisichella le daba un 1,5%. El favorito era David Coulthard (McLaren), con 25%, y terminó 4.º. Los tres con más chances eran David Coulthard (25%), Kimi Räikkönen (16%) y Jarno Trulli (8,1%).",
+          "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la 3.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 1."
+        ],
+        "diagram": {
+          "url": "/articles/diagrams/victoria-improbable-giancarlo-fisichella-brasil-2003.svg",
+          "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Brasil 2003: David Coulthard 25%, Kimi Räikkönen 16%, Jarno Trulli 8,1%, Giancarlo Fisichella (ganó) 1,5%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+          "height": 300
+        }
+      },
+      {
+        "id": "ganador",
+        "title": "La primera de Fisichella",
+        "sourceIds": [
+          "archivo",
+          "modelo"
+        ],
+        "paragraphs": [
+          "Fue la primera victoria de Giancarlo Fisichella en la Fórmula 1; terminó su carrera con 3 victorias. Corrió entre 1996 y 2009. Esa tarde su rating en el modelo pasó de 1.544 a 1.561 puntos (+16,9). Su pico fue de 1.647 puntos en 2007, y en el ranking histórico del modelo aparece 67.º. Ninguna de sus otras 2 victorias fue tan improbable para el modelo."
+        ]
+      },
+      {
+        "id": "campeonato",
+        "title": "Cómo siguió el campeonato",
+        "sourceIds": [
+          "archivo",
+          "f1db"
+        ],
+        "paragraphs": [
+          "Con esa victoria, Giancarlo Fisichella quedó 4.º en el campeonato con 10 puntos; Kimi Räikkönen lideraba con 24. Al final de 2003, el título fue para Michael Schumacher. La ficha de la carrera en el archivo tiene la clasificación completa, la grilla y las probabilidades del modelo para cada piloto."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "archivo",
+        "title": "Telemetry One: ficha del Gran Premio de Brasil 2003",
+        "url": "https://telemetry-one.com/historia/carreras/2003/3"
+      },
+      {
+        "id": "modelo",
+        "title": "Telemetry One: ranking y modelo v7.6",
+        "url": "https://telemetry-one.com/ranking"
+      },
+      {
+        "id": "f1db",
+        "title": "F1DB: base de datos de resultados de Fórmula 1",
+        "url": "https://github.com/f1db/f1db"
+      },
+      {
+        "id": "wikipedia",
+        "title": "Wikipedia: 2003 Brazilian Grand Prix",
+        "url": "https://en.wikipedia.org/wiki/2003_Brazilian_Grand_Prix"
+      }
+    ],
+    "related": [
+      {
+        "label": "Gran Premio de Brasil 2003 en el archivo",
+        "href": "/historia/carreras/2003/3"
+      },
+      {
+        "label": "Giancarlo Fisichella",
+        "href": "/pilotos/fisichella"
+      },
+      {
+        "label": "Jordan en el archivo",
+        "href": "/historia/constructors/jordan"
+      },
+      {
+        "label": "Temporada 2003",
+        "href": "/historia/seasons/2003"
+      }
+    ],
+    "homePhoto": {
+      "url": "/drivers/photos/fisichella.jpg",
+      "alt": "Giancarlo Fisichella"
+    }
+  },
+  {
     "slug": "victoria-improbable-jim-clark-belgica-1962",
     "title": "Clark en el Gran Premio de Bélgica 1962: ganó con un 0,8% de chances",
     "description": "Jim Clark ganó el Gran Premio de Bélgica 1962 cuando el modelo v7.6 le daba un 0,8% de chances. El favorito era Bruce McLaren. La carrera, los números y cómo siguió el campeonato.",
