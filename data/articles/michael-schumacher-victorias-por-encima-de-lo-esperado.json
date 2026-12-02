@@ -1,0 +1,118 @@
+{
+  "slug": "michael-schumacher-victorias-por-encima-de-lo-esperado",
+  "title": "Michael Schumacher: 91 victorias donde sus autos daban para 43,5",
+  "description": "Sumando las chances de cada carrera, el modelo v7.6 esperaba 43,5 victorias de Michael Schumacher. Ganó 91. Dónde está la diferencia.",
+  "category": "Los números",
+  "period": "1991-2012",
+  "year": 1991,
+  "kind": "history",
+  "reviewedOn": "2026-12-02",
+  "publishedOn": "2026-12-02",
+  "generatedBy": "x-thread",
+  "tags": [
+    "Michael Schumacher",
+    "Modelo v7.6",
+    "Victorias esperadas",
+    "Ferrari",
+    "Benetton",
+    "Mercedes"
+  ],
+  "lead": "Michael Schumacher ganó 91 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es 43,5. La diferencia a favor es de 47,6 victorias.",
+  "sections": [
+    {
+      "id": "carrera",
+      "title": "La carrera de Schumacher",
+      "sourceIds": [
+        "archivo",
+        "f1db"
+      ],
+      "paragraphs": [
+        "Michael Schumacher corrió en la Fórmula 1 entre 1991 y 2012: 306 carreras, 91 victorias, 155 podios y 67 poles. Fue campeón 7 veces: 1994, 1995, 2000, 2001, 2002, 2003 y 2004. Los equipos con los que más corrió fueron Ferrari (181 carreras), Benetton (68 carreras) y Mercedes (58 carreras)."
+      ]
+    },
+    {
+      "id": "esperado",
+      "title": "Lo que esperaba el modelo",
+      "sourceIds": [
+        "modelo"
+      ],
+      "paragraphs": [
+        "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 43,5.",
+        "Ganó 91: 47,6 más de lo esperado. Entre los 58 pilotos con al menos cinco victorias, es el 2.º que más ganó por encima de lo que daban sus autos."
+      ]
+    },
+    {
+      "id": "carreras",
+      "title": "Las que no estaban en los papeles",
+      "sourceIds": [
+        "archivo",
+        "modelo"
+      ],
+      "paragraphs": [
+        "Las victorias que el modelo menos esperaba: Gran Premio de San Marino 2006 (3,2%), Gran Premio de San Marino 2003 (3,6%) y Gran Premio de España 1995 (3,9%). Del otro lado, las carreras en las que más chances tenía y no ganó: Gran Premio de Francia 2000 (48%, ganó David Coulthard), Gran Premio de Estados Unidos 2001 (48%, ganó Mika Häkkinen) y Gran Premio de Italia 2001 (45%, ganó Juan Pablo Montoya)."
+      ]
+    },
+    {
+      "id": "pico",
+      "title": "El pico",
+      "sourceIds": [
+        "modelo",
+        "wikipedia"
+      ],
+      "paragraphs": [
+        "Su rating llegó a un pico de 1.825 puntos en 2002. En el ranking histórico del modelo, que pondera el nivel sostenido a lo largo de la carrera, aparece 11.º.",
+        "Ganar más de lo esperado no siempre es solo talento: también cuentan los compañeros, la confiabilidad y la suerte de los rivales. Pero una diferencia así, sostenida durante años, es difícil de explicar sin el piloto."
+      ],
+      "diagram": {
+        "url": "/articles/diagrams/michael-schumacher-victorias-por-encima-de-lo-esperado.svg",
+        "alt": "Línea con el rating del modelo v7.6 de Michael Schumacher entre 1991 y 2012, con el pico de 1.825 puntos en 2002.",
+        "caption": "Rating de Michael Schumacher en el modelo v7.6, carrera por carrera.",
+        "height": 380
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "archivo",
+      "title": "Telemetry One: ficha de Michael Schumacher",
+      "url": "https://telemetry-one.com/pilotos/michael_schumacher"
+    },
+    {
+      "id": "modelo",
+      "title": "Telemetry One: ranking y modelo v7.6",
+      "url": "https://telemetry-one.com/ranking"
+    },
+    {
+      "id": "f1db",
+      "title": "F1DB: base de datos de resultados de Fórmula 1",
+      "url": "https://github.com/f1db/f1db"
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia: Michael Schumacher",
+      "url": "https://en.wikipedia.org/wiki/Michael_Schumacher"
+    }
+  ],
+  "related": [
+    {
+      "label": "Michael Schumacher",
+      "href": "/pilotos/michael_schumacher"
+    },
+    {
+      "label": "Ferrari en el archivo",
+      "href": "/historia/constructors/ferrari"
+    },
+    {
+      "label": "Benetton en el archivo",
+      "href": "/historia/constructors/benetton"
+    },
+    {
+      "label": "Ranking del modelo v7.6",
+      "href": "/ranking"
+    }
+  ],
+  "homePhoto": {
+    "url": "/drivers/photos/michael_schumacher.png",
+    "alt": "Michael Schumacher"
+  }
+}
