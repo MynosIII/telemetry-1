@@ -5,7 +5,7 @@ import { GameLogo } from "./GameLogo";
 export function GameGrid() {
   return (
     <div className="game-grid">
-      {games.map((game) => (
+      {games.filter((game) => !game.internal).map((game) => (
         <Link className={`game-card game-${game.accent}`} href={`/juegos/${game.slug}`} key={game.slug}>
           <div className="game-topline"><span>{game.number}</span><b>{game.label}</b></div>
           <div className="game-glyph game-logo-frame" aria-hidden="true"><GameLogo src={game.logo} /></div>

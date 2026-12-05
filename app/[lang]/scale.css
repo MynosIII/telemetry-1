@@ -72,3 +72,40 @@ html[data-header="hidden"] .site-header:not(:focus-within) { transform: translat
 
 /* En vivo: the weather block sat flush against the window edges. */
 .live-page > .circuit-weather { width: min(1120px, calc(100% - 48px)); margin: 38px auto 64px; }
+
+/* PitWall featured block: same layout as El Predestinado, in black and violet. */
+.pitwall-feature { background: #0c0914; border-top: 1px solid #241a3a; }
+.pitwall-feature::before { content: "W"; color: #8b5cf60a; }
+.pitwall-feature h2 { color: #fff; }
+.pitwall-feature .predestinato-lede { color: #d4cde6; }
+.pitwall-feature ul { border-top-color: #3a2a5c; }
+.pitwall-feature li { border-bottom-color: #3a2a5c; }
+.pitwall-feature li span { color: #a78bfa; }
+.pitwall-button { background: #7c3aed; color: #fff; }
+.pitwall-button:hover { background: #6d28d9; }
+.pitwall-panel { background: #08070c; border-color: #3a2a5c !important; box-shadow: 18px 18px 0 #2e1065 !important; }
+.pitwall-panel .career-header { border-bottom-color: #241a3a; }
+.pitwall-panel .career-header b { color: #ffd12e; }
+.pitwall-panel-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; padding: 28px 28px 30px; }
+.pitwall-mini-tower { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.pitwall-mini-tower li { display: grid; grid-template-columns: 22px 4px 1fr auto 26px 20px; gap: 10px; align-items: center; padding: 9px 10px; border-bottom: 1px solid #1a1626; font-size: 15px; }
+.pitwall-mini-tower li.is-you { background: #1a1229; box-shadow: inset 3px 0 #8b5cf6; }
+.pitwall-mini-tower b { color: #8f8aa0; font-weight: 600; text-align: center; }
+.pitwall-mini-tower i { height: 18px; border-radius: 2px; }
+.pitwall-feature .pitwall-mini-tower li span { color: #fff; font-weight: 700; }
+.pitwall-mini-tower code { color: #d6d3e0; font: 500 14px ui-monospace, Menlo, monospace; }
+.pitwall-mini-tower em { display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid; border-radius: 50%; font-size: 10px; font-weight: 800; font-style: normal; }
+.pitwall-mini-tower small { color: #8f8aa0; font-size: 12px; }
+.pitwall-mini-tyres { display: grid; grid-template-columns: 58px 58px; gap: 30px 40px; }
+.pitwall-mini-tyres div { display: grid; place-items: center; align-content: center; height: 64px; border: 2px solid #2fa55a; border-radius: 6px; background: #0b0b0b; }
+.pitwall-mini-tyres div.is-warm { border-color: #ffb020; }
+.pitwall-mini-tyres div.is-hot { border-color: #ff4a3d; background: #220a08; }
+.pitwall-mini-tyres small { color: #8f8aa0; font-size: 10px; }
+.pitwall-mini-tyres b { font-size: 16px; }
+.pitwall-radio { border-top-color: #241a3a !important; }
+.pitwall-radio > div { border-right-color: #241a3a !important; }
+.pitwall-radio span { color: #a78bfa; }
+@media (max-width: 600px) {
+  .pitwall-panel-body { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .pitwall-mini-tyres { justify-self: center; }
+}

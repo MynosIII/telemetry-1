@@ -12,11 +12,11 @@ export type Game = {
   internal?: boolean;
 };
 
-/** The quick games. El Predestinado has its own block on /juegos. */
+/** The games. El Predestinado and PitWall (internal) have their own featured blocks; the grid lists the rest. */
 export const games: Game[] = [
   {
     slug: "pitwall",
-    number: "01",
+    number: "00",
     label: "ESTRATEGIA",
     title: "PitWall",
     copy: "Sé el ingeniero: órdenes por radio, telemetría, gomas, nafta y boxes en carreras de tres minutos.",
@@ -28,7 +28,7 @@ export const games: Game[] = [
   },
   {
     slug: "piloto",
-    number: "02",
+    number: "01",
     label: "IDENTIDAD",
     title: "¿Quién es el piloto?",
     copy: "Descubrí al piloto con pistas de su carrera y estadísticas.",
@@ -39,7 +39,7 @@ export const games: Game[] = [
   },
   {
     slug: "circuito",
-    number: "03",
+    number: "02",
     label: "GEOMETRÍA",
     title: "Adiviná el circuito",
     copy: "Reconocé trazados de todas las épocas por su silueta y sus curvas.",
@@ -50,7 +50,7 @@ export const games: Game[] = [
   },
   {
     slug: "higher-lower",
-    number: "04",
+    number: "03",
     label: "ESTADÍSTICAS",
     title: "Higher or Lower",
     copy: "Elegí qué piloto tiene más victorias. Una racha, cero margen de error.",
@@ -61,7 +61,7 @@ export const games: Game[] = [
   },
   {
     slug: "bingo",
-    number: "05",
+    number: "04",
     label: "DESAFÍO",
     title: "F1 Bingo",
     copy: "Completá la grilla con pilotos que cumplan cada condición histórica.",

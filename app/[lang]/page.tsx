@@ -5,6 +5,7 @@ import { NextRacePanel } from "@/components/NextRacePanel";
 import { RaceBoard } from "@/components/RaceBoard";
 import { SearchArchive } from "@/components/SearchArchive";
 import { GameGrid } from "@/components/GameGrid";
+import { PitWallFeature } from "@/components/PitWallFeature";
 import { PredestinatoFeature } from "@/components/PredestinatoFeature";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -218,6 +219,7 @@ export default async function Home() {
       </section>
 
       <PredestinatoFeature eyebrow={t("games.career")} />
+      <PitWallFeature />
 
       <section className="section section-dark" id="juegos" aria-labelledby="games-title">
         <div className="section-heading heading-dark">
