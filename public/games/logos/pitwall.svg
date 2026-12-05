@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <title>PitWall — auriculares de radio y traza de telemetría</title>
+  <path d="M29 5h38l24 24v38L67 91H29L5 67V29Z" fill="#151515" stroke="#ff8a1f" stroke-opacity=".5"/>
+  <path d="M30 12h36M12 30v36M84 30v36M30 84h36" stroke="#ff8a1f" stroke-opacity=".24"/>
+  <path d="M24 50V45c0-14 11-24 24-24s24 10 24 24v5" stroke="#ff9d42" stroke-width="4" stroke-linecap="round"/>
+  <rect x="19" y="45" width="11" height="17" rx="3" fill="#ff9d42" fill-opacity=".18" stroke="#ff9d42" stroke-width="3"/>
+  <rect x="66" y="45" width="11" height="17" rx="3" fill="#ff9d42" fill-opacity=".18" stroke="#ff9d42" stroke-width="3"/>
+  <path d="M30 60c4 6 9 8 15 8" stroke="#ff9d42" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="47" cy="68" r="2.5" fill="#f4f4f4"/>
+  <path d="M22 78h10l4-6 5 9 5-12 4 9h5l3-4 4 4h12" stroke="#f4f4f4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

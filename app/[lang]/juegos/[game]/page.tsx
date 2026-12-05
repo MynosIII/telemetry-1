@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { EmbeddedExperience } from "@/components/EmbeddedExperience";
 import { games, predestinato } from "@/lib/games";
 
-const entries = [...games, predestinato];
+const entries = [...games.filter((game) => !game.internal), predestinato];
 
 type Props = { params: Promise<{ game: string }> };
 
