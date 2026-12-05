@@ -8,13 +8,27 @@ export type Game = {
   accent: "red" | "yellow" | "blue" | "green";
   logo: string;
   source: string;
+  /** Built into this site instead of embedded from another app. */
+  internal?: boolean;
 };
 
-/** The four quick games. El Predestinado has its own block on /juegos. */
+/** The quick games. El Predestinado has its own block on /juegos. */
 export const games: Game[] = [
   {
-    slug: "piloto",
+    slug: "pitwall",
     number: "01",
+    label: "ESTRATEGIA",
+    title: "PitWall",
+    copy: "Sé el ingeniero: órdenes por radio, telemetría, gomas, nafta y boxes en carreras de tres minutos.",
+    meta: "CASUAL · PRO · CAMPEONATO",
+    accent: "red",
+    logo: "/games/logos/pitwall.svg",
+    source: "",
+    internal: true
+  },
+  {
+    slug: "piloto",
+    number: "02",
     label: "IDENTIDAD",
     title: "¿Quién es el piloto?",
     copy: "Descubrí al piloto con pistas de su carrera y estadísticas.",
@@ -25,7 +39,7 @@ export const games: Game[] = [
   },
   {
     slug: "circuito",
-    number: "02",
+    number: "03",
     label: "GEOMETRÍA",
     title: "Adiviná el circuito",
     copy: "Reconocé trazados de todas las épocas por su silueta y sus curvas.",
@@ -36,7 +50,7 @@ export const games: Game[] = [
   },
   {
     slug: "higher-lower",
-    number: "03",
+    number: "04",
     label: "ESTADÍSTICAS",
     title: "Higher or Lower",
     copy: "Elegí qué piloto tiene más victorias. Una racha, cero margen de error.",
@@ -47,7 +61,7 @@ export const games: Game[] = [
   },
   {
     slug: "bingo",
-    number: "04",
+    number: "05",
     label: "DESAFÍO",
     title: "F1 Bingo",
     copy: "Completá la grilla con pilotos que cumplan cada condición histórica.",
@@ -57,6 +71,8 @@ export const games: Game[] = [
     source: "https://f1-telemetry-games.vercel.app/f1-bingo/"
   }
 ];
+
+export const pitwall = games.find((game) => game.slug === "pitwall")!;
 
 export const predestinato = {
   slug: "predestinato",

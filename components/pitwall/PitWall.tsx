@@ -1,0 +1,501 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { PIT_DRIVERS, PIT_TEAMS, PIT_TRACKS, POINTS, championshipCalendar, teamOf, trackById, type PitTrack } from "@/lib/pitwall/data";
+import { formatLap, mulberry32, rollTyreTruth, type Compound, type Stint, type TyreTruth } from "@/lib/pitwall/model";
+import { Race, type Weather } from "@/lib/pitwall/race";
+import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
+import { quickGrid, rollWeather } from "@/lib/pitwall/weekend";
+import { RaceView } from "./RaceView";
+import { LangContext, Tyre, useDocumentLang, useLang } from "./ui";
+import { GridPreview, Practice, QualifyingView, StrategyView } from "./WeekendViews";
+
+type GameMode = "casual" | "pro" | "champ";
+type Phase = "practice" | "quali" | "strategy" | "race" | "results";
+
+type Champ = {
+  v: 1;
+  rounds: string[];
+  round: number;
+  driver: string;
+  weekend: boolean;
+  points: Record<string, number>;
+  log: { track: string; grid: number; pos: number | null; points: number }[];
+};
+
+type Weekend = {
+  mode: GameMode;
+  track: PitTrack;
+  driver: string;
+  seed: number;
+  truth: TyreTruth;
+  weather: Weather;
+  known: Partial<Record<Compound, number>>;
+  grid: string[] | null;
+  phase: Phase;
+  weekendFormat: boolean;
+};
+
+type ResultRow = { id: string; pos: number | null; gap: number; lapsDown: number; retired: string | null; stints: Compound[]; points: number; grid: number; best: number | null };
+
+const SAVE_KEY = "telemetry-one:pitwall:championship";
+
+function loadChamp(): Champ | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const data = raw ? (JSON.parse(raw) as Champ) : null;
+    return data?.v === 1 ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveChamp(champ: Champ | null) {
+  try {
+    if (champ) localStorage.setItem(SAVE_KEY, JSON.stringify(champ));
+    else localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // Private mode: the championship simply won't survive a reload.
+  }
+}
+
+export function PitWall() {
+  const lang = useDocumentLang();
+  return (
+    <LangContext.Provider value={lang}>
+      <Game />
+    </LangContext.Provider>
+  );
+}
+
+function newWeekend(mode: GameMode, track: PitTrack, driver: string, weekendFormat: boolean): Weekend {
+  const seed = Math.floor(Math.random() * 1e9);
+  const random = mulberry32(seed ^ 0x9e3779b9);
+  const truth = rollTyreTruth(random);
+  const weather = rollWeather(track, random);
+  const known = mode === "casual" ? { SOFT: truth.SOFT, MEDIUM: truth.MEDIUM, HARD: truth.HARD } : {};
+  const phase: Phase = weekendFormat ? "practice" : "strategy";
+  return { mode, track, driver, seed, truth, weather, known, grid: weekendFormat ? null : quickGrid(track, random).map((e) => e.id), phase, weekendFormat };
+}
+
+function Game() {
+  const { t, lang } = useLang();
+  const [screen, setScreen] = useState<"menu" | "setup" | "weekend" | "standings">("menu");
+  const [mode, setMode] = useState<GameMode>("casual");
+  const [champ, setChamp] = useState<Champ | null>(null);
+  const [weekend, setWeekend] = useState<Weekend | null>(null);
+  const [race, setRace] = useState<Race | null>(null);
+  const [results, setResults] = useState<ResultRow[] | null>(null);
+  const [geo, setGeo] = useState<TrackGeometry | null>(null);
+  const [geoError, setGeoError] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setChamp(loadChamp()), []);
+
+  // Each new step starts at the top of the game, with the site header out of the way.
+  const phase = weekend?.phase;
+  useEffect(() => {
+    if (screen === "menu") return;
+    top.current?.scrollIntoView({ block: "start" });
+  }, [screen, phase]);
+
+  useEffect(() => {
+    if (!weekend) return;
+    setGeo(null);
+    setGeoError(false);
+    loadCircuits()
+      .then((all) => setGeo(buildTrack(all[weekend.track.geo].line)))
+      .catch(() => setGeoError(true));
+  }, [weekend?.track.geo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const random = useMemo(() => (weekend ? mulberry32(weekend.seed) : Math.random), [weekend?.seed]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const scrollTop = () => top.current?.scrollIntoView({ block: "start" });
+  const go = (patch: Partial<Weekend>) => {
+    setWeekend((current) => (current ? { ...current, ...patch } : current));
+    scrollTop();
+  };
+
+  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean) => {
+    const track = trackId ? trackById(trackId) : PIT_TRACKS[Math.floor(Math.random() * PIT_TRACKS.length)];
+    setWeekend(newWeekend(m, track, driver, format));
+    setRace(null);
+    setResults(null);
+    setScreen("weekend");
+    scrollTop();
+  };
+
+  const startRace = (plan: Stint[], fuel: number) => {
+    if (!weekend || !geo || !weekend.grid) return;
+    setRace(new Race({
+      track: weekend.track, geo, lang, grid: weekend.grid, player: weekend.driver, truth: weekend.truth,
+      plan, fuel, weather: weekend.weather, seed: weekend.seed + 7, casual: weekend.mode === "casual"
+    }));
+    go({ phase: "race" });
+  };
+
+  const finishRace = () => {
+    if (!race || !weekend) return;
+    let scored = 0;
+    const rows: ResultRow[] = race.results().map((row) => {
+      const pos = row.retired ? null : ++scored;
+      return {
+        id: row.car.driver.id, pos, gap: row.gap, lapsDown: row.lapsDown, retired: row.retired,
+        stints: row.car.stints.map((s) => s.compound), points: pos && pos <= 10 ? POINTS[pos - 1] : 0, grid: row.car.grid, best: row.car.bestLap
+      };
+    });
+    setResults(rows);
+    if (weekend.mode === "champ" && champ) {
+      const points = { ...champ.points };
+      for (const row of rows) points[row.id] = (points[row.id] ?? 0) + row.points;
+      const mine = rows.find((row) => row.id === champ.driver)!;
+      const next: Champ = { ...champ, round: champ.round + 1, points, log: [...champ.log, { track: weekend.track.id, grid: mine.grid, pos: mine.pos, points: mine.points }] };
+      setChamp(next);
+      saveChamp(next);
+    }
+    go({ phase: "results" });
+  };
+
+  const startChampionship = (count: number, driver: string, format: boolean) => {
+    const next: Champ = { v: 1, rounds: championshipCalendar(count), round: 0, driver, weekend: format, points: {}, log: [] };
+    setChamp(next);
+    saveChamp(next);
+    startWeekend("champ", next.rounds[0], driver, format);
+  };
+
+  const nextRound = (c: Champ) => {
+    if (c.round >= c.rounds.length) {
+      setScreen("standings");
+      return;
+    }
+    startWeekend("champ", c.rounds[c.round], c.driver, c.weekend);
+  };
+
+  const title = weekend ? (lang === "en" ? weekend.track.en : weekend.track.es) : "";
+
+  return (
+    <div className="pitwall" ref={top}>
+      {screen === "menu" && (
+        <Menu
+          champ={champ}
+          onPick={(m) => { setMode(m); setScreen("setup"); scrollTop(); }}
+          onContinue={() => champ && nextRound(champ)}
+          onStandings={() => setScreen("standings")}
+        />
+      )}
+      {screen === "setup" && (
+        <Setup
+          mode={mode}
+          onBack={() => setScreen("menu")}
+          onStart={(trackId, driver, count, format) => {
+            if (mode === "champ") startChampionship(count, driver, format);
+            else startWeekend(mode, trackId, driver, mode === "pro");
+          }}
+        />
+      )}
+      {screen === "standings" && champ && (
+        <Standings champ={champ} onMenu={() => setScreen("menu")} onNext={() => nextRound(champ)} onAbandon={() => { saveChamp(null); setChamp(null); setScreen("menu"); }} />
+      )}
+      {screen === "weekend" && weekend && (
+        <>
+          <WeekendBar weekend={weekend} champ={weekend.mode === "champ" ? champ : null} onQuit={() => { setRace(null); setWeekend(null); setScreen("menu"); }} />
+          {geoError ? <p className="replay-error">{t("No se pudo cargar el circuito. Probá de nuevo.", "Couldn't load the circuit. Try again.")}</p> : null}
+          {!geo && !geoError ? <p className="replay-loading">{t("Cargando el circuito…", "Loading the circuit…")}</p> : null}
+          {geo && weekend.phase === "practice" && (
+            <Practice track={weekend.track} truth={weekend.truth} driver={weekend.driver} random={random} known={weekend.known} setKnown={(known) => setWeekend({ ...weekend, known })} onDone={() => go({ phase: "quali" })} />
+          )}
+          {geo && weekend.phase === "quali" && (
+            <QualifyingView track={weekend.track} driver={weekend.driver} random={random} onDone={(grid) => go({ grid, phase: "strategy" })} />
+          )}
+          {geo && weekend.phase === "strategy" && weekend.grid && (
+            <StrategyView
+                track={weekend.track}
+                known={weekend.known}
+                weather={weekend.weather}
+                gridPos={weekend.grid.indexOf(weekend.driver) + 1}
+                editable={weekend.mode !== "casual"}
+                measured={weekend.mode !== "casual"}
+                onStart={startRace}
+              >
+                {!weekend.weekendFormat ? <GridPreview grid={weekend.grid} player={weekend.driver} /> : null}
+              </StrategyView>
+          )}
+          {weekend.phase === "race" && race && <RaceView race={race} title={title} onFinish={finishRace} />}
+          {weekend.phase === "results" && results && (
+            <Results
+              rows={results}
+              weekend={weekend}
+              title={title}
+              champ={weekend.mode === "champ" ? champ : null}
+              onAgain={() => startWeekend(weekend.mode, weekend.track.id, weekend.driver, weekend.weekendFormat)}
+              onMenu={() => { setWeekend(null); setScreen("menu"); }}
+              onStandings={() => setScreen("standings")}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null; onPick: (m: GameMode) => void; onContinue: () => void; onStandings: () => void }) {
+  const { t } = useLang();
+  const modes: [GameMode, string, string][] = [
+    ["casual", "Casual", t("Una carrera. La estrategia viene armada: vos das las órdenes desde el muro.", "One race. The strategy is ready: you give the orders from the pit wall.")],
+    ["pro", "Pro", t("Un fin de semana: tandas largas, clasificación, estrategia propia y carrera.", "A full weekend: long runs, qualifying, your own strategy and the race.")],
+    ["champ", t("Campeonato", "Championship"), t("5, 10 o todas las fechas. Puntos, tabla de pilotos y de constructores.", "5, 10 or every round. Points, drivers' and constructors' standings.")]
+  ];
+  const active = champ && champ.round < champ.rounds.length;
+  return (
+    <div className="pw-menu">
+      <div className="pw-modes-list">
+        {modes.map(([m, label, copy]) => (
+          <button key={m} type="button" className="pw-mode-row" onClick={() => onPick(m)}>
+            <b>{label}</b>
+            <span>{copy}</span>
+          </button>
+        ))}
+        {champ ? (
+          <div className="pw-continue">
+            <span>{active
+              ? t(`Campeonato en curso: fecha ${champ.round + 1} de ${champ.rounds.length}, con ${PIT_DRIVERS.find((d) => d.id === champ.driver)?.name}.`, `Championship in progress: round ${champ.round + 1} of ${champ.rounds.length}, with ${PIT_DRIVERS.find((d) => d.id === champ.driver)?.name}.`)
+              : t("Campeonato terminado.", "Championship finished.")}</span>
+            {active ? <button type="button" className="pw-primary" onClick={onContinue}>{t("Continuar", "Continue")}</button> : null}
+            <button type="button" className="pw-button" onClick={onStandings}>{t("Tabla", "Standings")}</button>
+          </div>
+        ) : null}
+      </div>
+      <details className="pw-help">
+        <summary>{t("Cómo se juega", "How to play")}</summary>
+        <ul>
+          <li>{t("Push gana tiempo pero calienta y gasta las gomas. Bajá el ritmo para cuidarlas.", "Push gains time but heats and wears the tyres. Slow down to save them.")}</li>
+          <li>{t("Lift & coast ahorra nafta y enfría el motor, a costa de tiempo por vuelta.", "Lift & coast saves fuel and cools the engine, at a cost per lap.")}</li>
+          <li>{t("El desgaste no se ve en pista: lo dicen los tiempos, las temperaturas y el piloto. Al parar, boxes te informa el de cada rueda.", "Wear isn't shown on track: lap times, temperatures and the driver tell you. At the stop the crew reports each tyre.")}</li>
+          <li>{t("Box hay que pedirlo antes del final de la vuelta. Bajo safety car, parar cuesta mucho menos.", "Call box before the end of the lap. Under the safety car a stop costs much less.")}</li>
+          <li>{t("Con tres avisos por límites de pista llega la bandera blanca y negra; después, 5 segundos por cada uno.", "Three track limits warnings bring the black and white flag; after that, 5 seconds each.")}</li>
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; onStart: (trackId: string | null, driver: string, count: number, format: boolean) => void }) {
+  const { t, lang } = useLang();
+  const [driver, setDriver] = useState("colapinto");
+  const [trackId, setTrackId] = useState<string>("");
+  const [count, setCount] = useState(5);
+  const [format, setFormat] = useState(false);
+  const titles: Record<GameMode, string> = { casual: "Casual", pro: "Pro", champ: t("Campeonato", "Championship") };
+  return (
+    <div className="pw-stage">
+      <div className="pw-stage-head">
+        <h2>{titles[mode]}</h2>
+        <p>{t("Elegí el auto del que vas a ser ingeniero.", "Pick the car you will engineer.")}</p>
+      </div>
+      <div className="pw-teams">
+        {PIT_TEAMS.map((team) => (
+          <div key={team.id} className="pw-team" style={{ "--team": team.color } as React.CSSProperties}>
+            <span>{team.name}</span>
+            <div>
+              {PIT_DRIVERS.filter((d) => d.team === team.id).map((d) => (
+                <button key={d.id} type="button" aria-pressed={driver === d.id} onClick={() => setDriver(d.id)}>{d.name}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="pw-setup-row">
+        {mode === "champ" ? (
+          <>
+            <fieldset className="pw-choice">
+              <legend>{t("Duración", "Length")}</legend>
+              {[5, 10, PIT_TRACKS.length].map((value) => (
+                <button key={value} type="button" aria-pressed={count === value} onClick={() => setCount(value)}>
+                  {value === PIT_TRACKS.length ? t("Temporada completa", "Full season") : t(`${value} carreras`, `${value} races`)}
+                </button>
+              ))}
+            </fieldset>
+            <fieldset className="pw-choice">
+              <legend>{t("Cada fecha", "Each round")}</legend>
+              <button type="button" aria-pressed={!format} onClick={() => setFormat(false)}>{t("Estrategia y carrera", "Strategy and race")}</button>
+              <button type="button" aria-pressed={format} onClick={() => setFormat(true)}>{t("Fin de semana completo", "Full weekend")}</button>
+            </fieldset>
+          </>
+        ) : (
+          <label className="pw-select">
+            <span>{t("Gran Premio", "Grand Prix")}</span>
+            <select value={trackId} onChange={(event) => setTrackId(event.target.value)}>
+              <option value="">{t("Al azar", "Random")}</option>
+              {PIT_TRACKS.map((track) => <option key={track.id} value={track.id}>{lang === "en" ? track.en : track.es}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="pw-actions">
+        <button type="button" className="pw-button" onClick={onBack}>{t("Volver", "Back")}</button>
+        <button type="button" className="pw-primary" onClick={() => onStart(trackId || null, driver, count, format)}>{t("Empezar", "Start")}</button>
+      </div>
+    </div>
+  );
+}
+
+function WeekendBar({ weekend, champ, onQuit }: { weekend: Weekend; champ: Champ | null; onQuit: () => void }) {
+  const { t, lang } = useLang();
+  const d = PIT_DRIVERS.find((x) => x.id === weekend.driver)!;
+  const steps: [Phase, string][] = weekend.weekendFormat
+    ? [["practice", t("Libres", "Practice")], ["quali", t("Clasificación", "Qualifying")], ["strategy", t("Estrategia", "Strategy")], ["race", t("Carrera", "Race")]]
+    : [["strategy", t("Estrategia", "Strategy")], ["race", t("Carrera", "Race")]];
+  const current = steps.findIndex(([phase]) => phase === weekend.phase);
+  return (
+    <div className="pw-weekend-bar">
+      <div>
+        <strong>{lang === "en" ? weekend.track.en : weekend.track.es}</strong>
+        <span>
+          {champ ? t(`Fecha ${Math.min(champ.round + 1, champ.rounds.length)} de ${champ.rounds.length} · `, `Round ${Math.min(champ.round + 1, champ.rounds.length)} of ${champ.rounds.length} · `) : ""}
+          {d.name} · {teamOf(d.team).name}
+        </span>
+      </div>
+      <ol className="pw-steps">
+        {steps.map(([phase, label], i) => <li key={phase} className={i === current ? "is-current" : i < current || weekend.phase === "results" ? "is-done" : undefined}>{label}</li>)}
+      </ol>
+      <button type="button" className="pw-link" onClick={onQuit}>{t("Salir", "Quit")}</button>
+    </div>
+  );
+}
+
+function Results({ rows, weekend, title, champ, onAgain, onMenu, onStandings }: {
+  rows: ResultRow[]; weekend: Weekend; title: string; champ: Champ | null; onAgain: () => void; onMenu: () => void; onStandings: () => void;
+}) {
+  const { t, lang } = useLang();
+  const mine = rows.find((row) => row.id === weekend.driver)!;
+  const d = PIT_DRIVERS.find((x) => x.id === weekend.driver)!;
+  const moved = mine.pos ? mine.grid - mine.pos : 0;
+  const summary = mine.pos
+    ? t(`${d.name}: largó P${mine.grid} y terminó P${mine.pos}${moved > 0 ? `, ${moved} ${moved === 1 ? "puesto" : "puestos"} ganados` : moved < 0 ? `, ${-moved} ${moved === -1 ? "puesto" : "puestos"} perdidos` : ""}.`,
+        `${d.name}: started P${mine.grid} and finished P${mine.pos}${moved > 0 ? `, gained ${moved}` : moved < 0 ? `, lost ${-moved}` : ""}.`)
+    : t(`${d.name} no terminó (${mine.retired?.toLowerCase()}).`, `${d.name} did not finish (${mine.retired?.toLowerCase()}).`);
+  const share = () => {
+    const text = mine.pos
+      ? t(`PitWall · ${title}: P${mine.pos} con ${d.name} (largó P${mine.grid}).`, `PitWall · ${title}: P${mine.pos} with ${d.name} (started P${mine.grid}).`)
+      : t(`PitWall · ${title}: abandono con ${d.name}.`, `PitWall · ${title}: DNF with ${d.name}.`);
+    const url = `${window.location.origin}/juegos/pitwall`;
+    window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
+  };
+  const finished = champ && champ.round >= champ.rounds.length;
+  return (
+    <div className="pw-stage">
+      <div className="pw-stage-head">
+        <h2>{t("Resultado", "Result")} · {title}</h2>
+        <p>{summary}{mine.points ? t(` ${mine.points} puntos.`, ` ${mine.points} points.`) : ""}</p>
+      </div>
+      <section className="replay-panel pw-results">
+        <table>
+          <thead>
+            <tr><th>P</th><th>{t("Piloto", "Driver")}</th><th className="pw-hide-sm">{t("Equipo", "Team")}</th><th>{t("Diferencia", "Gap")}</th><th>{t("Neumáticos", "Tyres")}</th><th className="pw-hide-sm">{t("Mejor vuelta", "Best lap")}</th><th>{t("Pts", "Pts")}</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const driver = PIT_DRIVERS.find((x) => x.id === row.id)!;
+              const team = teamOf(driver.team);
+              return (
+                <tr key={row.id} className={row.id === weekend.driver ? "is-player" : undefined}>
+                  <td>{row.pos ?? "—"}</td>
+                  <td><span className="tower-driver"><i style={{ background: team.color }} /><b>{driver.name}</b></span></td>
+                  <td className="pw-hide-sm">{team.name}</td>
+                  <td><code>{row.retired ? row.retired : row.pos === 1 ? t("Ganador", "Winner") : row.lapsDown ? `+${row.lapsDown} ${row.lapsDown === 1 ? t("vuelta", "lap") : t("vueltas", "laps")}` : `+${row.gap.toFixed(3)}`}</code></td>
+                  <td><span className="pw-stint-chips">{row.stints.map((c, i) => <Tyre key={i} compound={c} />)}</span></td>
+                  <td className="pw-hide-sm"><code>{formatLap(row.best)}</code></td>
+                  <td>{row.points || ""}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+      <div className="pw-actions">
+        <button type="button" className="pw-button" onClick={share}>{t("Compartir en X", "Share on X")}</button>
+        {champ ? (
+          <>
+            <button type="button" className="pw-button" onClick={onMenu}>{t("Menú", "Menu")}</button>
+            <button type="button" className="pw-primary" onClick={onStandings}>{finished ? t("Tabla final", "Final standings") : t("Tabla y siguiente fecha", "Standings and next round")}</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="pw-button" onClick={onMenu}>{t("Menú", "Menu")}</button>
+            <button type="button" className="pw-primary" onClick={onAgain}>{t("Correr de nuevo", "Race again")}</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Standings({ champ, onMenu, onNext, onAbandon }: { champ: Champ; onMenu: () => void; onNext: () => void; onAbandon: () => void }) {
+  const { t, lang } = useLang();
+  const [confirm, setConfirm] = useState(false);
+  const drivers = PIT_DRIVERS.map((d) => ({ d, points: champ.points[d.id] ?? 0 })).sort((a, b) => b.points - a.points);
+  const teams = PIT_TEAMS.map((team) => ({ team, points: PIT_DRIVERS.filter((d) => d.team === team.id).reduce((sum, d) => sum + (champ.points[d.id] ?? 0), 0) })).sort((a, b) => b.points - a.points);
+  const finished = champ.round >= champ.rounds.length;
+  const me = PIT_DRIVERS.find((d) => d.id === champ.driver)!;
+  const myPos = drivers.findIndex((row) => row.d.id === champ.driver) + 1;
+  const myTeamPos = teams.findIndex((row) => row.team.id === me.team) + 1;
+  const next = !finished ? trackById(champ.rounds[champ.round]) : null;
+  return (
+    <div className="pw-stage">
+      <div className="pw-stage-head">
+        <h2>{finished ? t("Campeonato terminado", "Championship over") : t(`Después de ${champ.round} de ${champ.rounds.length} fechas`, `After ${champ.round} of ${champ.rounds.length} rounds`)}</h2>
+        <p>
+          {finished
+            ? myPos === 1 ? t(`${me.name} es campeón del mundo.`, `${me.name} is world champion.`) : t(`${me.name} terminó P${myPos}; ${teamOf(me.team).name}, P${myTeamPos} entre constructores.`, `${me.name} finished P${myPos}; ${teamOf(me.team).name}, P${myTeamPos} among constructors.`)
+            : t(`Próxima fecha: ${next ? next.es : ""}.`, `Next round: ${next ? next.en : ""}.`)}
+        </p>
+      </div>
+      <div className="pw-standings">
+        <section className="replay-panel">
+          <h2>{t("Pilotos", "Drivers")}</h2>
+          <table>
+            <tbody>
+              {drivers.map(({ d, points }, i) => (
+                <tr key={d.id} className={d.id === champ.driver ? "is-player" : undefined}>
+                  <td>{i + 1}</td><td><span className="tower-driver"><i style={{ background: teamOf(d.team).color }} /><b>{d.name}</b></span></td><td>{points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+        <section className="replay-panel">
+          <h2>{t("Constructores", "Constructors")}</h2>
+          <table>
+            <tbody>
+              {teams.map(({ team, points }, i) => (
+                <tr key={team.id} className={team.id === me.team ? "is-player" : undefined}>
+                  <td>{i + 1}</td><td><span className="tower-driver"><i style={{ background: team.color }} /><b>{team.name}</b></span></td><td>{points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {champ.log.length ? (
+            <>
+              <h2 className="pw-sub">{t("Tus carreras", "Your races")}</h2>
+              <ol className="pw-log">
+                {champ.log.map((entry, i) => {
+                  const track = trackById(entry.track);
+                  return <li key={i}><span>{lang === "en" ? track.en : track.es}</span><span>P{entry.grid} → {entry.pos ? `P${entry.pos}` : t("Abandono", "DNF")}</span><b>{entry.points ? `+${entry.points}` : ""}</b></li>;
+                })}
+              </ol>
+            </>
+          ) : null}
+        </section>
+      </div>
+      <div className="pw-actions">
+        {finished ? (
+          <button type="button" className="pw-button" onClick={onAbandon}>{t("Nuevo campeonato", "New championship")}</button>
+        ) : (
+          <button type="button" className="pw-link" onClick={() => (confirm ? onAbandon() : setConfirm(true))}>{confirm ? t("Tocá de nuevo para borrar el campeonato", "Tap again to delete the championship") : t("Abandonar campeonato", "Abandon championship")}</button>
+        )}
+        <button type="button" className="pw-button" onClick={onMenu}>{t("Menú", "Menu")}</button>
+        {!finished ? <button type="button" className="pw-primary" onClick={onNext}>{t("Siguiente fecha", "Next round")}</button> : null}
+      </div>
+    </div>
+  );
+}
