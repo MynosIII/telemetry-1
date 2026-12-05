@@ -11,9 +11,12 @@ type EmbeddedExperienceProps = {
   back?: { href: string; label: string };
   /** Game slug: lets the game save progress to the visitor's account. */
   game?: string;
+  /** Site language, passed to the game so it matches the page and hides its own language bar. */
+  language?: "es" | "en";
 };
 
-export function EmbeddedExperience({ title, label, source, logo, back = { href: "/", label: "INICIO" }, game }: EmbeddedExperienceProps) {
+export function EmbeddedExperience({ title, label, source, logo, back = { href: "/", label: "INICIO" }, game, language }: EmbeddedExperienceProps) {
+  const frameSource = language ? `${source}${source.includes("?") ? "&" : "?"}lang=${language}` : source;
   return (
     <main className="embedded-experience">
       <SiteHeader />
@@ -34,7 +37,7 @@ export function EmbeddedExperience({ title, label, source, logo, back = { href: 
       <iframe
         id="experience-frame"
         className="experience-frame"
-        src={source}
+        src={frameSource}
         title={title}
         allow="fullscreen; web-share; clipboard-write"
         referrerPolicy="strict-origin-when-cross-origin"
