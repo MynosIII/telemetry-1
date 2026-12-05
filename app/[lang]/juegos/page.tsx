@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { GameGrid } from "@/components/GameGrid";
+import { PitWallFeature } from "@/components/PitWallFeature";
 import { PredestinatoFeature } from "@/components/PredestinatoFeature";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -15,6 +16,7 @@ export default function GamesPage() {
       <SiteHeader />
       <h1 className="sr-only">Juegos de Fórmula 1</h1>
       <PredestinatoFeature />
+      <PitWallFeature />
       <section className="section section-dark" id="juegos" aria-labelledby="games-title">
         <div className="section-heading heading-dark">
           <div>
