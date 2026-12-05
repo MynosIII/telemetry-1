@@ -27,8 +27,20 @@ export const games: Game[] = [
     internal: true
   },
   {
-    slug: "piloto",
+    slug: "escuderia",
     number: "01",
+    label: "GESTIÓN",
+    title: "Escudería",
+    copy: "Del garage de karting a la Fórmula 1: taller, ingenieros, pilotos y sponsors, fecha por fecha.",
+    meta: "POR TURNOS · TALLER · SPONSORS",
+    accent: "green",
+    logo: "/games/logos/escuderia.svg",
+    source: "",
+    internal: true
+  },
+  {
+    slug: "piloto",
+    number: "02",
     label: "IDENTIDAD",
     title: "¿Quién es el piloto?",
     copy: "Descubrí al piloto con pistas de su carrera y estadísticas.",
@@ -39,7 +51,7 @@ export const games: Game[] = [
   },
   {
     slug: "circuito",
-    number: "02",
+    number: "03",
     label: "GEOMETRÍA",
     title: "Adiviná el circuito",
     copy: "Reconocé trazados de todas las épocas por su silueta y sus curvas.",
@@ -50,7 +62,7 @@ export const games: Game[] = [
   },
   {
     slug: "higher-lower",
-    number: "03",
+    number: "04",
     label: "ESTADÍSTICAS",
     title: "Higher or Lower",
     copy: "Elegí qué piloto tiene más victorias. Una racha, cero margen de error.",
@@ -61,7 +73,7 @@ export const games: Game[] = [
   },
   {
     slug: "bingo",
-    number: "04",
+    number: "05",
     label: "DESAFÍO",
     title: "F1 Bingo",
     copy: "Completá la grilla con pilotos que cumplan cada condición histórica.",
@@ -73,6 +85,7 @@ export const games: Game[] = [
 ];
 
 export const pitwall = games.find((game) => game.slug === "pitwall")!;
+export const escuderia = games.find((game) => game.slug === "escuderia")!;
 
 export const predestinato = {
   slug: "predestinato",
