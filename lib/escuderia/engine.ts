@@ -1,0 +1,858 @@
+/**
+ * Escudería: game rules. Every action takes a draft copy of the state and changes it in place;
+ * the component clones the state before calling, so nothing here needs to be immutable.
+ */
+
+import { PIT_DRIVERS, PIT_TEAMS, POINTS } from "@/lib/pitwall/data";
+import {
+  AREAS, CATEGORIES, EQUIPMENT, FACILITIES, FIRST_NAMES, LAST_NAMES, MATERIALS, MAX_LEVEL, OBJECTIVES, RIVAL_TEAMS,
+  SPONSORS, SPONSOR_TIER_FOR, SPOTS, TEAM_COLORS, TRACKS, category, equipmentCost, facility, nextCategory,
+  setupAxes, type Area, type CatId, type Objective, type Spot
+} from "./data";
+
+export type Driver = { id: string; name: string; age: number; skill: number; cons: number; /** Per season: positive pays the team, negative is a salary. */ money: number; minRep: number };
+export type Role = "pista" | "diseno" | "mecanico";
+export type Staff = { id: string; name: string; role: Role; skill: number; wage: number; minRep: number };
+export type Rival = { id: string; name: string; color: string; car: number; drivers: { id: string; name: string; skill: number; cons: number }[] };
+export type Design = { power: number; material: number; concept: number; quality: number };
+export type Offer = {
+  id: string; sponsorId: string; spot: Spot; rawBase: number; rawBonus: number; security: number; duration: number;
+  wantsLivery: boolean; attempts: number; patience: number; budget: number; status: "open" | "signed" | "gone";
+};
+export type Contract = { sponsorId: string; spot: Spot; perRound: number; bonus: number; objective: Objective; seasonsLeft: number; livery: boolean };
+export type Run = { setup: [number, number]; notes: [string, string]; lap: number };
+export type Line = [string, number];
+export type ResultRow = { pos: number | null; name: string; team: string; color: string; you: boolean; grid: number; points: number; out?: string };
+export type Report = {
+  track: string; round: number; rows: ResultRow[]; lines: Line[]; notes: string[]; rep: number;
+};
+export type SeasonLog = { season: number; cat: CatId; pos: number; points: number; wins: number };
+
+export type Game = {
+  v: 1;
+  name: string;
+  colors: [string, string, string];
+  seed: number;
+  season: number;
+  cat: CatId;
+  round: number;
+  phase: "season" | "summary" | "over";
+  tier: number;
+  equipment: Record<string, number>;
+  car: Record<Area, number>;
+  design: Design;
+  focus: Area | "auto";
+  money: number;
+  rep: number;
+  drivers: Driver[];
+  staff: Staff[];
+  marketDrivers: Driver[];
+  marketStaff: Staff[];
+  offers: Offer[];
+  contracts: Contract[];
+  rivals: Rival[];
+  points: Record<string, number>;
+  teamPoints: Record<string, number>;
+  wins: number;
+  setup: [number, number];
+  runs: Run[];
+  ledger: { label: string; lines: Line[] }[];
+  last: Report | null;
+  history: SeasonLog[];
+  debt: number;
+  titles: number;
+  /** Last word from a sponsor negotiation. */
+  sponsorNote?: string;
+};
+
+export const SAVE_KEY = "telemetry-one:escuderia:v1";
+export const YOU = "you";
+
+/* ---------- small helpers ---------- */
+
+const clamp = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
+const rand = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
+const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+function gauss() {
+  let u = 0;
+  while (u === 0) u = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random());
+}
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let uid = 0;
+const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(uid++).toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+const round100 = (value: number) => Math.round(value / 100) * 100;
+function roundMoney(value: number) {
+  const abs = Math.abs(value);
+  const step = abs >= 1e7 ? 100000 : abs >= 1e6 ? 10000 : abs >= 1e5 ? 1000 : abs >= 1e4 ? 500 : 100;
+  return Math.round(value / step) * step;
+}
+
+export function money(value: number) {
+  const sign = value < 0 ? "−" : "";
+  const abs = Math.abs(value);
+  if (abs >= 1e6) return `${sign}US$ ${(abs / 1e6).toLocaleString("es-AR", { maximumFractionDigits: abs >= 1e7 ? 1 : 2 })} M`;
+  return `${sign}US$ ${Math.round(abs).toLocaleString("es-AR")}`;
+}
+
+function personName(used: Set<string>) {
+  for (let i = 0; i < 40; i += 1) {
+    const name = `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
+    if (!used.has(name)) {
+      used.add(name);
+      return name;
+    }
+  }
+  return `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
+}
+
+/* ---------- derived numbers ---------- */
+
+export function cat(game: Game) {
+  return category(game.cat);
+}
+
+export function level(game: Game, id: string) {
+  return game.equipment[id] ?? 0;
+}
+
+export function designers(game: Game) {
+  return game.staff.filter((member) => member.role === "diseno").sort((a, b) => b.skill - a.skill);
+}
+
+export function staffOf(game: Game, role: Role) {
+  return game.staff.find((member) => member.role === role) ?? null;
+}
+
+/** The ceiling each area can be developed to with the equipment and designers you have. */
+export function potential(game: Game, area: Area) {
+  let value = 6;
+  for (const item of EQUIPMENT) value += level(game, item.id) * (item.gives[area] ?? 0);
+  const team = designers(game);
+  if (team[0]) value += team[0].skill / 8;
+  for (const other of team.slice(1)) value += other.skill / 20;
+  return Math.min(areaCap(game), value);
+}
+
+/** Regulations keep each class within reach: a car can't be developed far past the best of its category. */
+export function areaCap(game: Game) {
+  return Math.min(facility(game.tier).cap, cat(game).carRange[1] + 4);
+}
+
+const MATERIAL_PACE = [0.955, 1, 1.045];
+const MATERIAL_FIAB = [4, 0, -4];
+const MATERIAL_COST = [0.75, 1, 1.5];
+
+/** What the car is worth once the design choices are applied. */
+export function effective(game: Game) {
+  const d = game.design;
+  const quality = 0.985 + d.quality * 0.003;
+  return {
+    motor: game.car.motor * (0.94 + d.power * 0.012) * quality,
+    chasis: game.car.chasis * MATERIAL_PACE[d.material] * quality,
+    aero: game.car.aero * quality,
+    fiab: game.car.fiab + (5 - d.power) * 2.6 + (d.quality - 5) * 2 + MATERIAL_FIAB[d.material]
+  };
+}
+
+export function carLevel(game: Game) {
+  const c = cat(game);
+  const eff = effective(game);
+  return AREAS.reduce((sum, area) => sum + eff[area] * c.weights[area], 0);
+}
+
+/** 0 is the slowest car of the category, 100 the quickest. */
+export function carRating(game: Game) {
+  const [lo, hi] = cat(game).carRange;
+  return clamp(((carLevel(game) - lo) / (hi - lo)) * 100, -30, 125);
+}
+
+export function reliabilityRating(game: Game) {
+  const [lo, hi] = cat(game).carRange;
+  return clamp(((effective(game).fiab - lo) / (hi - lo)) * 100, -30, 130);
+}
+
+export function areaRating(game: Game, area: Area, value = effective(game)[area]) {
+  const [lo, hi] = cat(game).carRange;
+  return clamp(((value - lo) / (hi - lo)) * 100, 0, 100);
+}
+
+export function driverRating(game: Game, driver: { skill: number }) {
+  const [lo, hi] = cat(game).driverRange;
+  return clamp(((driver.skill - lo) / (hi - lo)) * 100 + level(game, "simulador") * 0.8, -20, 125);
+}
+
+export function buildCost(game: Game) {
+  const c = cat(game);
+  return round100(c.build * c.cars * MATERIAL_COST[game.design.material] * (0.7 + game.design.quality * 0.06));
+}
+
+export function payroll(game: Game) {
+  return game.staff.reduce((sum, member) => sum + member.wage, 0);
+}
+
+export function driverMoneyPerRound(game: Game, driver: Driver) {
+  return Math.round(driver.money / cat(game).rounds);
+}
+
+export function practiceRuns(game: Game) {
+  return 2 + Math.floor(level(game, "simulador") / 2) + (level(game, "mesa") >= 3 ? 1 : 0);
+}
+
+export function materials(game: Game) {
+  return MATERIALS[game.cat];
+}
+
+/* ---------- people ---------- */
+
+function driverValue(catId: CatId, skill: number, rep: number) {
+  const c = category(catId);
+  const [lo, hi] = c.driverRange;
+  const rel = clamp((skill - lo) / (hi - lo), 0, 1.25);
+  let value = c.driverScale * (0.75 - 1.9 * rel);
+  value *= value > 0 ? 0.75 + rep / 160 : 1.3 - rep / 220;
+  return { money: roundMoney(value), minRep: Math.max(0, Math.round((rel - 0.55) * 110)) };
+}
+
+const AGES: Record<CatId, [number, number]> = { kart: [13, 16], f4: [15, 18], f3: [17, 21], f2: [19, 24], f1: [20, 33] };
+
+function makeDriver(catId: CatId, skill: number, rep: number, used: Set<string>): Driver {
+  const [a, b] = AGES[catId];
+  const value = driverValue(catId, skill, rep);
+  return { id: newId("d"), name: personName(used), age: Math.round(rand(a, b)), skill: Math.round(skill), cons: Math.round(rand(35, 95)), ...value };
+}
+
+function usedNames(game: Game) {
+  const used = new Set<string>();
+  for (const d of game.drivers) used.add(d.name);
+  for (const s of game.staff) used.add(s.name);
+  for (const r of game.rivals) for (const d of r.drivers) used.add(d.name);
+  return used;
+}
+
+function rollDriverMarket(game: Game) {
+  const c = cat(game);
+  const [lo, hi] = c.driverRange;
+  const used = usedNames(game);
+  const spots = [0.05, 0.18, 0.3, 0.42, 0.55, 0.68, 0.8, 0.95];
+  game.marketDrivers = spots.map((at) => makeDriver(game.cat, lo + (hi - lo) * clamp(at + rand(-0.06, 0.06), 0, 1), game.rep, used));
+}
+
+const ROLE_FACTOR: Record<Role, number> = { pista: 1, diseno: 1.4, mecanico: 0.8 };
+
+function makeStaff(game: Game, role: Role, skill: number, used: Set<string>): Staff {
+  const c = cat(game);
+  const wage = round100(c.staffScale * ROLE_FACTOR[role] * (0.35 + Math.pow(skill / 62, 2.2)));
+  return { id: newId("s"), name: personName(used), role, skill: Math.round(skill), wage, minRep: Math.max(0, Math.round((skill - 62) * 1.4)) };
+}
+
+function rollStaffMarket(game: Game) {
+  const used = usedNames(game);
+  const base = 26 + CATEGORIES.findIndex((c) => c.id === game.cat) * 9;
+  const list: Staff[] = [];
+  for (const role of ["pista", "diseno", "mecanico"] as Role[]) {
+    for (const step of [0, 1, 2]) list.push(makeStaff(game, role, clamp(base + step * 16 + rand(-6, 10), 20, 97), used));
+  }
+  game.marketStaff = list;
+}
+
+export function designSlots(game: Game) {
+  return facility(game.tier).designSlots;
+}
+
+export function canHireStaff(game: Game, member: Staff): string | null {
+  if (game.rep < member.minRep) return `Pide reputación ${member.minRep}`;
+  if (member.role === "diseno" && designers(game).length >= designSlots(game)) return "No hay escritorio libre en esta sede";
+  if (member.role !== "diseno" && staffOf(game, member.role)) return "Ya tenés uno: despedilo primero";
+  return null;
+}
+
+export function hireStaff(game: Game, id: string) {
+  const member = game.marketStaff.find((s) => s.id === id);
+  if (!member || canHireStaff(game, member)) return;
+  game.marketStaff = game.marketStaff.filter((s) => s.id !== id);
+  game.staff.push(member);
+}
+
+export function fireStaff(game: Game, id: string) {
+  const member = game.staff.find((s) => s.id === id);
+  if (!member) return;
+  game.money -= member.wage * 2;
+  game.staff = game.staff.filter((s) => s.id !== id);
+  game.marketStaff.push(member);
+}
+
+export function canSignDriver(game: Game, driver: Driver): string | null {
+  if (game.drivers.length >= cat(game).cars) return cat(game).cars === 1 ? "Ya tenés piloto: liberalo primero" : "Ya tenés dos pilotos";
+  if (game.rep < driver.minRep) return `Pide reputación ${driver.minRep}`;
+  return null;
+}
+
+export function signDriver(game: Game, id: string) {
+  const driver = game.marketDrivers.find((d) => d.id === id);
+  if (!driver || canSignDriver(game, driver)) return;
+  game.marketDrivers = game.marketDrivers.filter((d) => d.id !== id);
+  game.drivers.push(driver);
+}
+
+/** Paid drivers get the rest of their season paid off; pay drivers simply stop paying. */
+export function releaseCost(game: Game, driver: Driver) {
+  return driver.money < 0 ? Math.round((-driver.money * (cat(game).rounds - game.round)) / cat(game).rounds / 2) : 0;
+}
+
+export function releaseDriver(game: Game, id: string) {
+  const driver = game.drivers.find((d) => d.id === id);
+  if (!driver) return;
+  game.money -= releaseCost(game, driver);
+  game.drivers = game.drivers.filter((d) => d.id !== id);
+}
+
+/* ---------- workshop ---------- */
+
+export function upgradeBlock(game: Game, id: string): string | null {
+  const item = EQUIPMENT.find((e) => e.id === id)!;
+  const lvl = level(game, id);
+  if (item.tier > game.tier) return `Necesita ${facility(item.tier).name.toLowerCase()}`;
+  if (lvl >= MAX_LEVEL) return "Nivel máximo";
+  if (game.money < equipmentCost(item, lvl + 1)) return "No alcanza la plata";
+  return null;
+}
+
+export function upgrade(game: Game, id: string) {
+  const item = EQUIPMENT.find((e) => e.id === id)!;
+  if (upgradeBlock(game, id)) return;
+  const lvl = level(game, id) + 1;
+  game.money -= equipmentCost(item, lvl);
+  game.equipment[id] = lvl;
+}
+
+export function moveBlock(game: Game): string | null {
+  const next = FACILITIES[game.tier];
+  if (!next) return "Ya estás en la mejor sede";
+  if (game.money < next.cost) return "No alcanza la plata";
+  return null;
+}
+
+export function moveUp(game: Game) {
+  if (moveBlock(game)) return;
+  const next = FACILITIES[game.tier];
+  game.money -= next.cost;
+  game.tier = next.tier;
+}
+
+/* ---------- design and development ---------- */
+
+export function designLocked(game: Game) {
+  return game.round > 0 && game.phase === "season";
+}
+
+export function setDesign(game: Game, patch: Partial<Design>) {
+  if (designLocked(game)) return;
+  game.design = { ...game.design, ...patch };
+  const options = materials(game);
+  if (options[game.design.material].tier > game.tier) game.design.material = options.findIndex((m) => m.tier <= game.tier);
+}
+
+function autoFocus(game: Game): Area {
+  const c = cat(game);
+  let best: Area = "chasis";
+  let bestScore = -Infinity;
+  for (const area of AREAS) {
+    const gap = potential(game, area) - game.car[area];
+    const weight = area === "fiab" ? (reliabilityRating(game) < 55 ? 0.35 : 0.08) : c.weights[area];
+    if (gap * weight > bestScore) {
+      bestScore = gap * weight;
+      best = area;
+    }
+  }
+  return best;
+}
+
+export function focusArea(game: Game): Area | null {
+  if (game.focus !== "auto") return game.focus;
+  return designers(game).length ? autoFocus(game) : null;
+}
+
+function develop(game: Game) {
+  const team = designers(game);
+  const rate = 0.055 + team.reduce((sum, member) => sum + (member.skill / 100) * 0.05, 0);
+  const focus = focusArea(game);
+  for (const area of AREAS) {
+    const gap = potential(game, area) - game.car[area];
+    if (gap <= 0) continue;
+    game.car[area] += gap * rate * (area === focus ? 1.9 : 0.7);
+  }
+}
+
+/* ---------- sponsors ---------- */
+
+export function sponsorById(id: string) {
+  return SPONSORS.find((s) => s.id === id)!;
+}
+
+export function spotsFor(game: Game) {
+  return game.cat === "kart" ? SPOTS.filter((spot) => spot.id !== "aleron") : SPOTS;
+}
+
+const OBJECTIVE_SETS: Record<"safe" | "mixed" | "bonus", Objective[]> = {
+  safe: ["finish", "points", "top5"],
+  mixed: ["points", "top5", "podium"],
+  bonus: ["top5", "podium", "win"]
+};
+
+export function negotiationPower(game: Game) {
+  const score = game.rep;
+  return score >= 70 ? "Muy alto" : score >= 45 ? "Alto" : score >= 22 ? "Medio" : "Bajo";
+}
+
+/** Rough chance per race of meeting an objective, from where the team usually finishes. */
+export function objectiveChance(game: Game, objective: Objective) {
+  const c = cat(game);
+  const field = c.rivals * c.cars + c.cars;
+  const best = game.drivers.length ? Math.max(...game.drivers.map((d) => driverRating(game, d))) : 30;
+  const strength = carRating(game) * 0.62 + best * 0.38; // 0..100
+  const expected = clamp(field * (1 - strength / 105), 1, field);
+  const reach: Record<Objective, number> = { finish: field, points: 10, top5: 5, podium: 3, win: 1 };
+  if (objective === "finish") return clamp(0.9 - c.dnf * 2 + reliabilityRating(game) / 1000, 0.55, 0.97);
+  return clamp(0.5 + (reach[objective] - expected) / (field * 0.45), 0.03, 0.95);
+}
+
+export function sponsorTerms(game: Game, offer: Offer, security = offer.security, duration = offer.duration) {
+  const sponsor = sponsorById(offer.sponsorId);
+  const sec = clamp(security, 30, 80);
+  const dur = clamp(duration, 1, sec >= 70 ? 2 : 3);
+  const demand = sec >= 68 || dur >= 3 ? 2 : sec >= 48 ? 1 : 0;
+  const objective = OBJECTIVE_SETS[sponsor.style][demand];
+  const livery = offer.wantsLivery ? 1.35 : 1;
+  const perRound = roundMoney(offer.rawBase * (0.62 + (sec / 100) * 0.72) * livery);
+  const bonus = roundMoney(offer.rawBonus * (1.52 - (sec / 100) * 0.78) * (1 + demand * 0.18) * livery);
+  const chance = objectiveChance(game, objective);
+  const value = Math.round((perRound + bonus * chance) * cat(game).rounds);
+  return { security: sec, duration: dur, objective, perRound, bonus, chance, value };
+}
+
+function makeOffer(game: Game, takenIds: Set<string>): Offer | null {
+  const tiers = SPONSOR_TIER_FOR[game.cat];
+  const pool = SPONSORS.filter((s) => tiers.includes(s.tier) && !takenIds.has(s.id));
+  const freeSpots = spotsFor(game).filter((spot) => !game.contracts.some((c) => c.spot === spot.id) && !game.offers.some((o) => o.status === "open" && o.spot === spot.id));
+  if (!pool.length || !freeSpots.length) return null;
+  const sponsor = pick(pool);
+  const spot = freeSpots[0].id === "principal" && Math.random() < 0.6 ? freeSpots[0] : pick(freeSpots);
+  const c = cat(game);
+  const reach = 0.7 + game.rep / 150;
+  const style = { safe: [1.15, 0.55], mixed: [0.9, 1], bonus: [0.6, 1.6] }[sponsor.style];
+  const offer: Offer = {
+    id: newId("o"), sponsorId: sponsor.id, spot: spot.id,
+    rawBase: c.sponsorScale * spot.share * rand(0.75, 1.25) * reach * style[0],
+    rawBonus: c.sponsorScale * spot.share * rand(0.9, 1.6) * reach * style[1],
+    security: { safe: 70, mixed: 55, bonus: 38 }[sponsor.style], duration: 1 + Math.floor(Math.random() * 2),
+    wantsLivery: spot.id === "principal" && !game.contracts.some((k) => k.livery) && Math.random() < 0.55,
+    attempts: 0, patience: 100, budget: 0, status: "open"
+  };
+  const original = sponsorTerms(game, offer);
+  offer.duration = original.duration;
+  offer.budget = Math.round(original.value * (1.04 + game.rep / 460 + Math.random() * 0.08));
+  takenIds.add(sponsor.id);
+  return offer;
+}
+
+function rollOffers(game: Game, count: number) {
+  const taken = new Set([...game.contracts.map((c) => c.sponsorId), ...game.offers.filter((o) => o.status === "open").map((o) => o.sponsorId)]);
+  for (let i = 0; i < count; i += 1) {
+    const offer = makeOffer(game, taken);
+    if (offer) game.offers.push(offer);
+  }
+}
+
+function sign(game: Game, offer: Offer, terms: ReturnType<typeof sponsorTerms>) {
+  game.contracts.push({
+    sponsorId: offer.sponsorId, spot: offer.spot, perRound: terms.perRound, bonus: terms.bonus,
+    objective: terms.objective, seasonsLeft: terms.duration, livery: offer.wantsLivery
+  });
+  offer.status = "signed";
+  game.offers = game.offers.filter((o) => o.status === "open" && o.spot !== offer.spot);
+}
+
+export function acceptOffer(game: Game, id: string) {
+  const offer = game.offers.find((o) => o.id === id && o.status === "open");
+  if (!offer || game.contracts.some((c) => c.spot === offer.spot)) return;
+  sign(game, offer, sponsorTerms(game, offer));
+  game.sponsorNote = `Firmado con ${sponsorById(offer.sponsorId).name}.`;
+}
+
+/** Counter-offer: accepted unless it overshoots what the brand can spend. Three tries, and patience runs out. */
+export function counterOffer(game: Game, id: string, security: number, duration: number, liveryOverride?: boolean): "signed" | "rejected" | "gone" {
+  const offer = game.offers.find((o) => o.id === id && o.status === "open");
+  if (!offer) return "gone";
+  const draft = liveryOverride === undefined ? offer : { ...offer, wantsLivery: liveryOverride };
+  const terms = sponsorTerms(game, draft, security, duration);
+  const budget = offer.budget * (liveryOverride === undefined || liveryOverride === offer.wantsLivery ? 1 : liveryOverride ? 1.35 : 1 / 1.35);
+  const excess = Math.max(0, terms.value / Math.max(1, budget) - 1);
+  const risk = clamp(0.06 + (1 - Math.exp(-4.2 * excess)), 0.06, 0.94);
+  const sponsor = sponsorById(offer.sponsorId);
+  // Seeded by the offer and the attempt, so the answer can't be fished for by reloading.
+  let hash = game.seed;
+  for (const ch of offer.id) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
+  if (mulberry32(hash + offer.attempts * 7919)() > risk) {
+    offer.wantsLivery = draft.wantsLivery;
+    sign(game, offer, terms);
+    game.sponsorNote = `${sponsor.name} aceptó la contraoferta.`;
+    return "signed";
+  }
+  offer.attempts += 1;
+  const original = sponsorTerms(game, offer).value;
+  offer.patience = Math.max(0, offer.patience - clamp(Math.round(14 + Math.max(0, terms.value / original - 1) * 115 + (terms.duration - 1) * 5), 14, 52));
+  if (offer.attempts >= 3 || offer.patience <= 0) {
+    offer.status = "gone";
+    game.offers = game.offers.filter((o) => o.id !== offer.id);
+    game.sponsorNote = `${sponsor.name} se levantó de la mesa y retiró la oferta.`;
+    return "gone";
+  }
+  game.sponsorNote = `${sponsor.name} rechazó la contraoferta.`;
+  return "rejected";
+}
+
+export function dropOffer(game: Game, id: string) {
+  game.sponsorNote = undefined;
+  game.offers = game.offers.filter((o) => o.id !== id);
+}
+
+export function liveryContract(game: Game) {
+  return game.contracts.find((c) => c.livery) ?? null;
+}
+
+/** Colours on the car: the team's own, unless a sponsor paid for them. */
+export function carColors(game: Game): [string, string, string] {
+  const contract = liveryContract(game);
+  if (!contract) return game.colors;
+  const [a, b] = sponsorById(contract.sponsorId).colors;
+  return [a, b, game.colors[2]];
+}
+
+/* ---------- rivals ---------- */
+
+function rollRivals(game: Game) {
+  const c = cat(game);
+  const used = usedNames(game);
+  if (c.id === "f1") {
+    game.rivals = PIT_TEAMS.map((team) => ({
+      id: team.id, name: team.name, color: team.color, car: clamp(40 + ((team.perf - 72) / 22) * 58 + rand(-3, 3), 30, 99),
+      drivers: PIT_DRIVERS.filter((d) => d.team === team.id).map((d) => ({ id: `${team.id}-${d.id}`, name: d.name, skill: d.rating, cons: Math.round(rand(70, 95)) }))
+    }));
+    return;
+  }
+  const [lo, hi] = c.driverRange;
+  const names = RIVAL_TEAMS[c.id];
+  game.rivals = names.slice(0, c.rivals).map((name, index) => {
+    const spread = c.rivals > 1 ? index / (c.rivals - 1) : 0.5;
+    return {
+      id: `r${index}`, name, color: TEAM_COLORS[index % TEAM_COLORS.length], car: clamp(92 - spread * 78 + rand(-6, 6), 4, 97),
+      drivers: Array.from({ length: c.cars }, (_, n) => ({ id: `r${index}-${n}`, name: personName(used), skill: Math.round(rand(lo + 2, hi - 2)), cons: Math.round(rand(40, 92)) }))
+    };
+  });
+}
+
+/* ---------- weekend ---------- */
+
+export function trackFor(game: Game, round = game.round) {
+  const list = TRACKS[game.cat];
+  const offset = (game.season * 3) % list.length;
+  return list[(round + offset) % list.length];
+}
+
+/** The setup the track wants this weekend. Fixed per save, season and round so reloading changes nothing. */
+export function idealSetup(game: Game): [number, number] {
+  const track = trackFor(game);
+  const rng = mulberry32(game.seed + game.season * 977 + game.round * 131);
+  const a = clamp(track.twist + (rng() - 0.5) * 3, 0.5, 9.5);
+  const b = clamp(10 - track.bumps + (rng() - 0.5) * 3, 0.5, 9.5);
+  return [Math.round(a * 2) / 2, Math.round(b * 2) / 2];
+}
+
+function setupBonus(game: Game, setup = game.setup) {
+  const ideal = idealSetup(game);
+  return 6 - Math.hypot(setup[0] - ideal[0], setup[1] - ideal[1]) * 1.3;
+}
+
+function conceptPenalty(game: Game) {
+  if (game.cat === "kart") return 0;
+  return Math.abs(game.design.concept - trackFor(game).twist) * 0.35;
+}
+
+const BASE_LAP: Record<CatId, number> = { kart: 52.4, f4: 96.2, f3: 91.8, f2: 88.5, f1: 82.3 };
+
+function lapTime(game: Game, setup: [number, number]) {
+  const pace = carRating(game) * 0.62 + (game.drivers[0] ? driverRating(game, game.drivers[0]) : 40) * 0.38;
+  const scale = BASE_LAP[game.cat] / 90;
+  return BASE_LAP[game.cat] + ((100 - pace) * 0.035 + (6 - setupBonus(game, setup)) * 0.09 + conceptPenalty(game) * 0.05 + Math.abs(gauss()) * 0.04) * scale;
+}
+
+function noteFor(diff: number, axis: { low: string; high: string }) {
+  if (Math.abs(diff) < 0.75) return "Así está bien";
+  const word = Math.abs(diff) < 2.5 ? "Un poco" : "Bastante";
+  const want = diff > 0 ? axis.high : axis.low;
+  return `${word} más ${want}`;
+}
+
+export function feedbackNoise(game: Game) {
+  const engineer = staffOf(game, "pista");
+  return Math.max(0.2, 1.6 - level(game, "mesa") * 0.2 - (engineer ? (engineer.skill / 100) * 0.7 : 0));
+}
+
+export function practiceRun(game: Game) {
+  if (game.runs.length >= practiceRuns(game) || !game.drivers.length) return;
+  const ideal = idealSetup(game);
+  const axes = setupAxes(game.cat);
+  const noise = feedbackNoise(game);
+  const notes = [0, 1].map((i) => noteFor(ideal[i] - game.setup[i] + gauss() * noise, axes[i])) as [string, string];
+  game.runs.push({ setup: [...game.setup] as [number, number], notes, lap: lapTime(game, game.setup) });
+}
+
+/** The track engineer sets the car up. How close he gets depends on how good he is. */
+export function engineerSetup(game: Game) {
+  const engineer = staffOf(game, "pista");
+  if (!engineer) return;
+  const ideal = idealSetup(game);
+  const spread = (100 - engineer.skill) / 22;
+  game.setup = [0, 1].map((i) => clamp(Math.round((ideal[i] + gauss() * spread) * 2) / 2, 0, 10)) as [number, number];
+}
+
+export function raceBlock(game: Game): string | null {
+  if (game.phase !== "season") return "La temporada terminó";
+  if (game.drivers.length < cat(game).cars) return cat(game).cars === 1 ? "Falta contratar un piloto" : "Faltan pilotos: necesitás dos";
+  return null;
+}
+
+type Entry = { id: string; name: string; team: string; teamId: string; color: string; you: boolean; score: number; cons: number; dnf: number };
+
+const FAILURES = ["Motor", "Caja de cambios", "Suspensión", "Electrónica", "Frenos", "Pinchazo", "Choque", "Choque"];
+
+export function runRace(game: Game) {
+  if (raceBlock(game)) return;
+  game.sponsorNote = undefined;
+  const c = cat(game);
+  const track = trackFor(game);
+  const mech = staffOf(game, "mecanico");
+  const carR = carRating(game);
+  const fiabR = reliabilityRating(game);
+  const entries: Entry[] = [];
+  const yourBonus = setupBonus(game) - conceptPenalty(game) + (mech ? mech.skill / 40 : 0);
+  for (const driver of game.drivers) {
+    entries.push({
+      id: driver.id, name: driver.name, team: game.name, teamId: YOU, color: carColors(game)[0], you: true,
+      score: carR * 0.62 + driverRating(game, driver) * 0.38 + yourBonus, cons: driver.cons,
+      dnf: c.dnf * clamp(1.9 - fiabR / 80, 0.35, 2.6) * (1 - (mech ? mech.skill / 300 : 0))
+    });
+  }
+  for (const rival of game.rivals) {
+    for (const d of rival.drivers) {
+      entries.push({
+        id: d.id, name: d.name, team: rival.name, teamId: rival.id, color: rival.color, you: false,
+        score: rival.car * 0.62 + driverRating(game, d) * 0.38 + rand(1, 5), cons: d.cons, dnf: c.dnf
+      });
+    }
+  }
+  const grid = entries.map((e) => ({ e, q: e.score + gauss() * 2.5 })).sort((a, b) => b.q - a.q).map((x) => x.e);
+  const gridPos = new Map(grid.map((e, i) => [e.id, i + 1]));
+  const race = grid.map((e, i) => {
+    const out = Math.random() < e.dnf ? pick(FAILURES) : undefined;
+    return { e, out, r: e.score + gauss() * (3 + (100 - e.cons) / 14) - i * 0.35 };
+  });
+  const finishers = race.filter((x) => !x.out).sort((a, b) => b.r - a.r);
+  const retired = race.filter((x) => x.out);
+  const rows: ResultRow[] = [];
+  finishers.forEach((x, i) => {
+    const pts = POINTS[i] ?? 0;
+    rows.push({ pos: i + 1, name: x.e.name, team: x.e.team, color: x.e.color, you: x.e.you, grid: gridPos.get(x.e.id)!, points: pts });
+    game.points[x.e.id] = (game.points[x.e.id] ?? 0) + pts;
+    game.teamPoints[x.e.teamId] = (game.teamPoints[x.e.teamId] ?? 0) + pts;
+  });
+  for (const x of retired) rows.push({ pos: null, name: x.e.name, team: x.e.team, color: x.e.color, you: x.e.you, grid: gridPos.get(x.e.id)!, points: 0, out: x.out });
+
+  const mine = rows.filter((r) => r.you);
+  const bestPos = Math.min(...mine.map((r) => r.pos ?? 99));
+  if (bestPos === 1) game.wins += 1;
+  const earned = mine.reduce((sum, r) => sum + r.points, 0);
+
+  // Money for the round.
+  const lines: Line[] = [];
+  for (const contract of game.contracts) {
+    const sponsor = sponsorById(contract.sponsorId);
+    lines.push([`${sponsor.name}`, contract.perRound]);
+    if (objectiveMet(contract.objective, mine)) lines.push([`${sponsor.name}: objetivo cumplido`, contract.bonus]);
+  }
+  for (const driver of game.drivers) {
+    if (driver.money) lines.push([driver.money > 0 ? `Aporte de ${driver.name}` : `Sueldo de ${driver.name}`, driverMoneyPerRound(game, driver)]);
+  }
+  if (earned) lines.push([`Premio por ${earned} ${earned === 1 ? "punto" : "puntos"}`, earned * c.prizePerPoint]);
+  lines.push(["Construcción y repuestos", -buildCost(game)]);
+  for (const member of game.staff) lines.push([`Sueldo de ${member.name}`, -member.wage]);
+  lines.push([`Alquiler: ${facility(game.tier).name.toLowerCase()}`, -facility(game.tier).rent]);
+  const total = lines.reduce((sum, [, value]) => sum + value, 0);
+  game.money += total;
+
+  const repBefore = game.rep;
+  game.rep = clamp(game.rep + (earned / 25) * c.repGain + (bestPos === 1 ? 0.4 : 0) - (bestPos > 10 ? 0.15 : 0), 0, 100);
+
+  const notes: string[] = [];
+  for (const r of mine) {
+    notes.push(r.pos ? `${r.name}: largó ${r.grid}º y terminó ${r.pos}º.` : `${r.name}: largó ${r.grid}º y abandonó (${r.out!.toLowerCase()}).`);
+  }
+  const focus = focusArea(game);
+
+  game.ledger.unshift({ label: `${track.name} · temporada ${game.season}`, lines });
+  game.ledger = game.ledger.slice(0, 30);
+  game.last = { track: track.name, round: game.round + 1, rows, lines, notes, rep: Math.round((game.rep - repBefore) * 10) / 10 };
+
+  // Between races: the factory keeps working, rivals too, drivers learn.
+  develop(game);
+  if (focus) game.last.notes.push(`Desarrollo de la semana: ${focus === "fiab" ? "fiabilidad" : focus === "aero" ? "aerodinámica" : focus}.`);
+  for (const rival of game.rivals) rival.car = clamp(rival.car + rand(-0.4, game.cat === "f1" ? 1.6 : 1.1), 0, 100);
+  for (const driver of game.drivers) if (driver.age < 24) driver.skill = Math.min(99, driver.skill + 0.15 + level(game, "simulador") * 0.05);
+
+  if (game.money < 0) {
+    game.debt += 1;
+    if (game.debt >= 2) {
+      game.phase = "over";
+      return;
+    }
+  } else {
+    game.debt = 0;
+  }
+
+  if (Math.random() < 0.3) rollOffers(game, 1);
+  game.round += 1;
+  game.runs = [];
+  if (game.round >= c.rounds) endSeason(game);
+}
+
+function objectiveMet(objective: Objective, mine: ResultRow[]) {
+  const best = Math.min(...mine.map((r) => r.pos ?? 99));
+  switch (objective) {
+    case "finish": return mine.some((r) => r.pos !== null);
+    case "points": return best <= 10;
+    case "top5": return best <= 5;
+    case "podium": return best <= 3;
+    case "win": return best === 1;
+  }
+}
+
+export function objectiveLabel(objective: Objective) {
+  return OBJECTIVES[objective];
+}
+
+/* ---------- standings and seasons ---------- */
+
+export function teamStandings(game: Game) {
+  const teams = [{ id: YOU, name: game.name, color: carColors(game)[0] }, ...game.rivals.map((r) => ({ id: r.id, name: r.name, color: r.color }))];
+  return teams.map((t) => ({ ...t, points: game.teamPoints[t.id] ?? 0, you: t.id === YOU })).sort((a, b) => b.points - a.points);
+}
+
+export function driverStandings(game: Game) {
+  const list = [
+    ...game.drivers.map((d) => ({ id: d.id, name: d.name, team: game.name, color: carColors(game)[0], you: true })),
+    ...game.rivals.flatMap((r) => r.drivers.map((d) => ({ id: d.id, name: d.name, team: r.name, color: r.color, you: false })))
+  ];
+  return list.map((d) => ({ ...d, points: game.points[d.id] ?? 0 })).sort((a, b) => b.points - a.points);
+}
+
+export function seasonPrize(game: Game, pos: number) {
+  const prize = cat(game).seasonPrize;
+  return prize[Math.min(pos, 4) - 1];
+}
+
+function endSeason(game: Game) {
+  const standings = teamStandings(game);
+  const pos = standings.findIndex((t) => t.you) + 1;
+  const prize = seasonPrize(game, pos);
+  game.money += prize;
+  game.ledger.unshift({ label: `Cierre de la temporada ${game.season}`, lines: [[`Premio del campeonato (${pos}º)`, prize]] });
+  const half = Math.ceil(standings.length / 2);
+  game.rep = clamp(game.rep + (pos === 1 ? 6 : pos === 2 ? 4 : pos === 3 ? 2.5 : pos <= half ? 1 : -2), 0, 100);
+  if (pos === 1 && game.cat === "f1") game.titles += 1;
+  game.history.push({ season: game.season, cat: game.cat, pos, points: game.teamPoints[YOU] ?? 0, wins: game.wins });
+  game.phase = "summary";
+}
+
+export function promotionBlock(game: Game): string | null {
+  const next = nextCategory(game.cat);
+  if (!next) return "Ya estás en la Fórmula 1";
+  if (game.tier < next.minTier) return `Para ${next.name} hace falta ${facility(next.minTier).name.toLowerCase()}`;
+  if (game.money < next.entry) return `La inscripción cuesta ${money(next.entry)}`;
+  return null;
+}
+
+/** Start the next season, in the same category or one up. */
+export function startSeason(game: Game, promote: boolean) {
+  if (promote && promotionBlock(game)) return;
+  if (promote) {
+    const next = nextCategory(game.cat)!;
+    game.money -= next.entry;
+    game.cat = next.id;
+    const [lo] = next.carRange;
+    for (const area of AREAS) game.car[area] = Math.max(game.car[area], lo);
+    game.rep = clamp(game.rep + 4, 0, 100);
+    // A new car class means the last car's sponsor deals and design choices start over.
+    game.contracts = game.contracts.filter((k) => k.seasonsLeft > 1);
+    const options = MATERIALS[game.cat];
+    game.design.material = Math.max(0, options.findIndex((m) => m.tier <= game.tier));
+  } else {
+    // New regulations each winter take a little off every car.
+    for (const area of AREAS) game.car[area] *= 0.98;
+  }
+  game.season += 1;
+  game.round = 0;
+  game.phase = "season";
+  game.points = {};
+  game.teamPoints = {};
+  game.wins = 0;
+  game.runs = [];
+  game.last = null;
+  for (const contract of game.contracts) contract.seasonsLeft -= 1;
+  game.contracts = game.contracts.filter((k) => k.seasonsLeft > 0);
+  game.offers = [];
+  // Drivers grow (or fade) and renegotiate for the new season and category.
+  const c = cat(game);
+  game.drivers = game.drivers.map((d) => {
+    const age = d.age + 1;
+    const growth = age <= 18 ? rand(2, 5) : age <= 23 ? rand(1, 3) : age <= 29 ? rand(0, 1.5) : age >= 32 ? rand(-3, -0.5) : 0;
+    const skill = clamp(d.skill + growth + level(game, "simulador") * 0.4, 20, 99);
+    return { ...d, age, skill: Math.round(skill), ...driverValue(c.id, skill, game.rep) };
+  }).slice(0, c.cars);
+  for (const member of game.staff) {
+    const fresh = makeStaff(game, member.role, member.skill, new Set());
+    member.wage = Math.max(member.wage, fresh.wage);
+  }
+  rollRivals(game);
+  rollDriverMarket(game);
+  rollStaffMarket(game);
+  rollOffers(game, 4);
+  // The winter build.
+  for (let i = 0; i < 3; i += 1) develop(game);
+}
+
+export function newGame(name: string, colors: [string, string, string]): Game {
+  const game: Game = {
+    v: 1, name: name.trim() || "Mi escudería", colors, seed: Math.floor(Math.random() * 1e9), season: 0, cat: "kart", round: 0, phase: "season",
+    tier: 1, equipment: { banco: 1 }, car: { motor: 6, chasis: 8, aero: 4, fiab: 10 },
+    design: { power: 5, material: 0, concept: 5, quality: 5 }, focus: "chasis",
+    money: 25000, rep: 8, drivers: [], staff: [], marketDrivers: [], marketStaff: [], offers: [], contracts: [], rivals: [],
+    points: {}, teamPoints: {}, wins: 0, setup: [5, 5], runs: [], ledger: [], last: null, history: [], debt: 0, titles: 0
+  };
+  startSeason(game, false);
+  game.season = 1;
+  return game;
+}
+
+export function seasonTitle(game: Game) {
+  return `${cat(game).name} · temporada ${game.season}`;
+}
