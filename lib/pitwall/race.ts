@@ -364,10 +364,10 @@ export class Race {
       const slickInWet = car.compound !== "INTERMEDIATE" && car.compound !== "WET" && this.wet > 0.4;
       let risk = 0.0022 * track.incidents * (car.mode === "push" ? 1.6 : 1) * (1 + this.wet * 3) * (slickInWet ? 4 : 1) * (this.scCount ? 0.5 : 1);
       if (car.player) {
-        // The player's car only goes off when the call was wrong: pushing, slicks on a wet track,
-        // or tyres past the cliff. A clean, well-managed race is never ended by dice.
-        const mistakes = (car.mode === "push" ? 1.6 : 0) + (slickInWet ? 4 : 0) + (car.wear > 0.9 ? 2 : 0);
-        risk = 0.0022 * track.incidents * mistakes * (1 + this.wet * 3) * (this.cfg.casual ? 0.6 : 1);
+        // A small share of bad luck is always there; the rest is how the risk is managed:
+        // pushing, slicks on a wet track or tyres past the cliff multiply it.
+        const exposure = 0.3 + (car.mode === "push" ? 1.8 : 0) + (slickInWet ? 4 : 0) + (car.wear > 0.9 ? 2 : 0);
+        risk = 0.0022 * track.incidents * exposure * (1 + this.wet * 3) * (this.cfg.casual ? 0.6 : 1);
       }
       if (car.engine > 124) risk += (car.engine - 124) * 0.01;
       if (dice() < risk) this.retire(car, car.engine > 124 && dice() < 0.5 ? L(lang, "Motor", "Engine") : L(lang, "Accidente", "Crash"));
