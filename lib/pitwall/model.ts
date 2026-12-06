@@ -17,10 +17,10 @@ export const TYRES: Record<Compound, { pace: number; wear: number; lo: number; h
   WET: { pace: 3.2, wear: 0.04, lo: 50, hi: 85, heat: 0 }
 };
 
-export const MODE_PACE: Record<Mode, number> = { push: -0.45, normal: 0, conserve: 0.55, lac: 0.75 };
-export const MODE_WEAR: Record<Mode, number> = { push: 1.35, normal: 1, conserve: 0.7, lac: 0.8 };
-export const MODE_FUEL: Record<Mode, number> = { push: 1.08, normal: 1, conserve: 0.95, lac: 0.8 };
-export const MODE_HEAT: Record<Mode, number> = { push: 13, normal: 0, conserve: -7, lac: -11 };
+export const MODE_PACE: Record<Mode, number> = { push: -0.55, normal: 0, conserve: 0.55, lac: 0.75 };
+export const MODE_WEAR: Record<Mode, number> = { push: 1.4, normal: 1, conserve: 0.7, lac: 0.8 };
+export const MODE_FUEL: Record<Mode, number> = { push: 1.09, normal: 1, conserve: 0.95, lac: 0.8 };
+export const MODE_HEAT: Record<Mode, number> = { push: 14, normal: 0, conserve: -7, lac: -11 };
 
 /** Race fuel: 70 kg for the full distance on standard pace. */
 export const RACE_FUEL = 70;
