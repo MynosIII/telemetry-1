@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PIT_DRIVERS, PIT_TEAMS, PIT_TRACKS, POINTS, championshipCalendar, teamOf, trackById, type PitTrack } from "@/lib/pitwall/data";
 import { formatLap, mulberry32, rollTyreTruth, type Compound, type Stint, type TyreTruth } from "@/lib/pitwall/model";
-import { Race, type Weather } from "@/lib/pitwall/race";
+import { Race, disqualified, type Weather } from "@/lib/pitwall/race";
 import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
 import { quickGrid, rollWeather } from "@/lib/pitwall/weekend";
 import { RaceView } from "./RaceView";
@@ -20,6 +20,8 @@ type Champ = {
   driver: string;
   weekend: boolean;
   points: Record<string, number>;
+  /** Fixes each round's weekend, so leaving and coming back does not reroll the weather or the grid. */
+  seed?: number;
   log: { track: string; grid: number; pos: number | null; points: number }[];
 };
 
@@ -50,6 +52,10 @@ function loadChamp(): Champ | null {
   }
 }
 
+function roundSeed(champ: Champ) {
+  return ((champ.seed ?? 0) + champ.round * 7919) % 1e9;
+}
+
 function saveChamp(champ: Champ | null) {
   try {
     if (champ) localStorage.setItem(SAVE_KEY, JSON.stringify(champ));
@@ -68,8 +74,8 @@ export function PitWall() {
   );
 }
 
-function newWeekend(mode: GameMode, track: PitTrack, driver: string, weekendFormat: boolean): Weekend {
-  const seed = Math.floor(Math.random() * 1e9);
+function newWeekend(mode: GameMode, track: PitTrack, driver: string, weekendFormat: boolean, fixedSeed?: number): Weekend {
+  const seed = fixedSeed ?? Math.floor(Math.random() * 1e9);
   const random = mulberry32(seed ^ 0x9e3779b9);
   const truth = rollTyreTruth(random);
   const weather = rollWeather(track, random);
@@ -116,9 +122,9 @@ function Game() {
     scrollTop();
   };
 
-  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean) => {
+  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean, seed?: number) => {
     const track = trackId ? trackById(trackId) : PIT_TRACKS[Math.floor(Math.random() * PIT_TRACKS.length)];
-    setWeekend(newWeekend(m, track, driver, format));
+    setWeekend(newWeekend(m, track, driver, format, seed));
     setRace(null);
     setResults(null);
     setScreen("weekend");
@@ -157,10 +163,10 @@ function Game() {
   };
 
   const startChampionship = (count: number, driver: string, format: boolean) => {
-    const next: Champ = { v: 1, rounds: championshipCalendar(count), round: 0, driver, weekend: format, points: {}, log: [] };
+    const next: Champ = { v: 1, rounds: championshipCalendar(count), round: 0, driver, weekend: format, points: {}, log: [], seed: Math.floor(Math.random() * 1e9) };
     setChamp(next);
     saveChamp(next);
-    startWeekend("champ", next.rounds[0], driver, format);
+    startWeekend("champ", next.rounds[0], driver, format, roundSeed(next));
   };
 
   const nextRound = (c: Champ) => {
@@ -168,7 +174,13 @@ function Game() {
       setScreen("standings");
       return;
     }
-    startWeekend("champ", c.rounds[c.round], c.driver, c.weekend);
+    let current = c;
+    if (current.seed === undefined) {
+      current = { ...c, seed: Math.floor(Math.random() * 1e9) };
+      setChamp(current);
+      saveChamp(current);
+    }
+    startWeekend("champ", current.rounds[current.round], current.driver, current.weekend, roundSeed(current));
   };
 
   const title = weekend ? (lang === "en" ? weekend.track.en : weekend.track.es) : "";
@@ -373,7 +385,9 @@ function Results({ rows, weekend, title, champ, onAgain, onMenu, onStandings }: 
   const summary = mine.pos
     ? t(`${d.name}: largó P${mine.grid} y terminó P${mine.pos}${moved > 0 ? `, ${moved} ${moved === 1 ? "puesto" : "puestos"} ganados` : moved < 0 ? `, ${-moved} ${moved === -1 ? "puesto" : "puestos"} perdidos` : ""}.`,
         `${d.name}: started P${mine.grid} and finished P${mine.pos}${moved > 0 ? `, gained ${moved}` : moved < 0 ? `, lost ${-moved}` : ""}.`)
-    : t(`${d.name} no terminó (${mine.retired?.toLowerCase()}).`, `${d.name} did not finish (${mine.retired?.toLowerCase()}).`);
+    : mine.retired === disqualified(lang)
+      ? t(`${d.name} fue descalificado: terminó sin usar dos compuestos de seco.`, `${d.name} was disqualified: finished without using two dry compounds.`)
+      : t(`${d.name} no terminó (${mine.retired?.toLowerCase()}).`, `${d.name} did not finish (${mine.retired?.toLowerCase()}).`);
   const share = () => {
     const text = mine.pos
       ? t(`PitWall · ${title}: P${mine.pos} con ${d.name} (largó P${mine.grid}).`, `PitWall · ${title}: P${mine.pos} with ${d.name} (started P${mine.grid}).`)

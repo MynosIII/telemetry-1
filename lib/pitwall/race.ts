@@ -89,6 +89,7 @@ export class Race {
   /** Speed, throttle and brake through the player's current and previous lap. */
   trace = { current: [] as number[], previous: [] as number[], throttle: [] as number[], brake: [] as number[] };
   private random: () => number;
+  private ticks = 0;
   private nextId = 1;
   private lastTraceIndex = -1;
 
@@ -236,6 +237,7 @@ export class Race {
   private tick(dt: number) {
     const track = this.cfg.track;
     this.time += dt;
+    this.ticks += 1;
     this.updateWeather();
     const burn = fuelPerLap(track);
     const neutral = this.flag === "sc" || this.flag === "vsc";
@@ -243,7 +245,9 @@ export class Race {
     for (const car of this.order) {
       if (car.retired || car.finished) continue;
       if (car.inPit) {
-        car.pitTimer -= dt;
+        // The pit lane has its own speed limit: while the field crawls behind the safety car,
+        // the stop costs about half of what it does under green.
+        car.pitTimer -= dt * (this.flag === "sc" ? 1.6 : this.flag === "vsc" ? 1.5 : 1);
         if (car.pitTimer <= 0) this.leavePit(car);
         continue;
       }
@@ -299,18 +303,27 @@ export class Race {
       if (this.flag === "green" && (!car.bestLap || time < car.bestLap)) car.bestLap = time;
     }
     car.tyreAge += 1;
-    car.lapNoise = gaussian(this.random) * 0.15 * (1 + (90 - car.driver.rating) * 0.02);
+    const dice = this.dice(car, lapNumber, 1);
+    car.lapNoise = gaussian(dice) * 0.15 * (1 + (90 - car.driver.rating) * 0.02);
 
     if (this.flag === "chequered" || lapNumber >= track.laps) {
       if (this.flag !== "chequered") {
         this.flag = "chequered";
-        this.say("race", L(lang, `Bandera a cuadros. Gana ${car.driver.name}.`, `Chequered flag. ${car.driver.name} wins.`));
+        this.say("race", L(lang, "Bandera a cuadros.", "Chequered flag."));
       }
       car.finished = true;
       car.finishTime = this.time;
       car.dist = lapNumber;
+      // Dry race rule: two different dry compounds, unless the car ran inters or wets.
+      if (!planIsLegal(car.stints.map((stint) => ({ compound: stint.compound, laps: 1 })))) {
+        car.retired = disqualified(lang);
+        this.say("race", L(lang, `${car.driver.code} descalificado: no usó dos compuestos de seco.`, `${car.driver.code} disqualified: did not use two dry compounds.`), car.player ? "bad" : undefined);
+        return;
+      }
+      // Running order, so a lapped car crossing the line right behind the winner is not "P2".
+      const pos = this.order.filter((other) => !other.retired).indexOf(car) + 1;
+      if (pos === 1) this.say("race", L(lang, `Gana ${car.driver.name}.`, `${car.driver.name} wins.`));
       if (car.player) {
-        const pos = this.order.indexOf(car) + 1;
         this.say("driver", pos <= 3 ? L(lang, `¡P${pos}! ¡Gracias, equipo!`, `P${pos}! Thank you, guys!`) : L(lang, `P${pos}. Gracias, equipo.`, `P${pos}. Thanks, guys.`), pos <= 3 ? "good" : undefined);
       }
       return;
@@ -332,7 +345,7 @@ export class Race {
       const active = this.problemCorners[lapNumber > track.laps / 2 ? 1 : 0];
       const base = { push: 0.16, normal: 0.05, conserve: 0.02, lac: 0.01 }[car.mode] * (car.player ? 1 : 0.6);
       const careful = car.careful === active ? 0.15 : 1;
-      if (this.random() < base * careful * (1 + (88 - car.driver.rating) * 0.03)) {
+      if (dice() < base * careful * (1 + (88 - car.driver.rating) * 0.03)) {
         car.strikes += 1;
         const code = car.driver.code;
         if (car.strikes <= 2) { if (car.player) this.say("race", L(lang, `${code}: límites de pista en la curva ${active}. Advertencia ${car.strikes}.`, `${code}: track limits at turn ${active}. Warning ${car.strikes}.`), "warn"); }
@@ -350,11 +363,16 @@ export class Race {
     if (!car.inPit && this.flag === "green" && lapNumber >= 1) {
       const slickInWet = car.compound !== "INTERMEDIATE" && car.compound !== "WET" && this.wet > 0.4;
       let risk = 0.0022 * track.incidents * (car.mode === "push" ? 1.6 : 1) * (1 + this.wet * 3) * (slickInWet ? 4 : 1) * (this.scCount ? 0.5 : 1);
-      if (car.player) risk *= this.cfg.casual ? 0.4 : 0.7;
+      if (car.player) {
+        // The player's car only goes off when the call was wrong: pushing, slicks on a wet track,
+        // or tyres past the cliff. A clean, well-managed race is never ended by dice.
+        const mistakes = (car.mode === "push" ? 1.6 : 0) + (slickInWet ? 4 : 0) + (car.wear > 0.9 ? 2 : 0);
+        risk = 0.0022 * track.incidents * mistakes * (1 + this.wet * 3) * (this.cfg.casual ? 0.6 : 1);
+      }
       if (car.engine > 124) risk += (car.engine - 124) * 0.01;
-      if (this.random() < risk) this.retire(car, car.engine > 124 && this.random() < 0.5 ? L(lang, "Motor", "Engine") : L(lang, "Accidente", "Crash"));
+      if (dice() < risk) this.retire(car, car.engine > 124 && dice() < 0.5 ? L(lang, "Motor", "Engine") : L(lang, "Accidente", "Crash"));
     }
-    if (car.wear > 1 && !car.punctured && this.random() < 0.3) {
+    if (car.wear > 1 && !car.punctured && dice() < 0.3) {
       car.punctured = true;
       this.say(car.player ? "driver" : "race", car.player ? L(lang, "¡Pinchazo! ¡Pinchazo! Entro.", "Puncture! Puncture! Boxing.") : L(lang, `${car.driver.code} con un pinchazo.`, `${car.driver.code} has a puncture.`), car.player ? "bad" : undefined);
     }
@@ -367,7 +385,8 @@ export class Race {
   private enterPit(car: Car) {
     const track = this.cfg.track;
     const lang = this.lang;
-    const stopTime = 2.2 + Math.abs(gaussian(this.random)) * 0.3 + (this.random() < 0.05 ? 2 + this.random() * 4 : 0);
+    const dice = this.dice(car, Math.floor(car.dist), 2);
+    const stopTime = 2.2 + Math.abs(gaussian(dice)) * 0.3 + (dice() < 0.05 ? (car.player ? 0.6 + dice() : 2 + dice() * 4) : 0);
     car.inPit = true;
     car.pitTimer = track.pitLoss + stopTime;
     car.flags.add(`stop-${stopTime.toFixed(1)}`);
@@ -405,7 +424,7 @@ export class Race {
     this.say(car.player ? "driver" : "race", car.player ? L(lang, "Se terminó. Lo siento, equipo.", "It's over. Sorry, guys.") : L(lang, `${car.driver.name} abandona (${reason.toLowerCase()}).`, `${car.driver.name} retires (${reason.toLowerCase()}).`), car.player ? "bad" : undefined);
     if (reason === L(lang, "Accidente", "Crash") && this.flag === "green" && this.scCount < 2 && Math.floor(car.dist) < this.cfg.track.laps - 1) {
       this.scCount += 1;
-      const sc = this.random() < 0.55;
+      const sc = this.dice(null, this.leaderLap, 3)() < 0.55;
       this.flag = sc ? "sc" : "vsc";
       this.flagUntilLap = this.leaderLap + (sc ? 3 : 2);
       this.say("race", sc ? L(lang, "SAFETY CAR desplegado.", "SAFETY CAR deployed.") : L(lang, "SAFETY CAR VIRTUAL desplegado.", "VIRTUAL SAFETY CAR deployed."), "warn");
@@ -452,7 +471,7 @@ export class Race {
       if (car.dist > ahead.dist - minGap) {
         const delta = this.lapTimeOf(ahead) - myLap;
         const chance = neutral || this.flag === "chequered" ? 0 : Math.max(0, Math.min(0.35, (delta - track.overtake) * 0.1 + (car.mode === "push" ? 0.04 : 0))) * dt;
-        if (this.random() < chance) {
+        if (this.dice(car, this.ticks, 4)() < chance) {
           car.dist = Math.max(car.dist, ahead.dist + 0.0008);
           if (car.player) this.say("driver", L(this.lang, `¡Adentro! Pasé a ${ahead.driver.code}.`, `Got him! Passed ${ahead.driver.code}.`), "good");
           if (ahead.player) this.say("driver", L(this.lang, `Me pasó ${car.driver.code}.`, `${car.driver.code} got past.`), "warn");
@@ -495,12 +514,22 @@ export class Race {
       this.say("strategy", L(lang, `Estamos ${Math.abs(margin).toFixed(1)} vueltas cortos de nafta.`, `We're ${Math.abs(margin).toFixed(1)} laps short on fuel.`), "bad");
     } else if (margin > 0.2) car.flags.delete("fuel");
 
+    const toGo = this.cfg.track.laps - lap;
+    if (!car.box && (toGo === 3 || toGo === 2) && !planIsLegal(car.stints.map((stint) => ({ compound: stint.compound, laps: 1 })))) {
+      this.say("strategy", L(lang, "Todavía no usamos dos compuestos de seco. Si no paramos, nos descalifican.", "We still haven't used two dry compounds. If we don't stop, we're disqualified."), "bad");
+    }
+
     // Pre-planned window (Casual leans on this).
     let planned = 0;
     const stintIndex = car.stops;
     for (let i = 0; i <= stintIndex && i < car.plan.length - 1; i++) planned += car.plan[i].laps;
     const nextStint = car.plan[stintIndex + 1];
-    if (nextStint && planned - lap === 1 && !car.box && this.wet < 0.3) {
+    const neutral = this.flag === "sc" || this.flag === "vsc";
+    const tyreLife = nextStint ? this.lapsLeftInStint(car, lap) * TYRES[nextStint.compound].wear * this.cfg.track.abrasion * this.cfg.truth[nextStint.compound] : 9;
+    if (neutral && nextStint && !car.box && this.wet < 0.3 && planned - lap >= 1 && planned - lap <= 6 && tyreLife < 0.85 && !car.flags.has(`sc-call-${this.scCount}`)) {
+      car.flags.add(`sc-call-${this.scCount}`);
+      this.say("strategy", L(lang, `${this.flag === "sc" ? "Safety car" : "VSC"}: parar ahora cuesta la mitad. Los ${compoundName(lang, nextStint.compound)} llegan al final de la tanda.`, `${this.flag === "sc" ? "Safety car" : "VSC"}: a stop now costs half. The ${compoundName(lang, nextStint.compound)} will last the stint.`));
+    } else if (nextStint && planned - lap === 1 && !car.box && this.wet < 0.3) {
       this.say("strategy", L(lang, `Ventana abierta: box en esta vuelta por ${compoundName(lang, nextStint.compound)}.`, `Window open: box this lap for ${compoundName(lang, nextStint.compound)}.`));
     }
     if (this.wet > 0.3 && car.compound !== "INTERMEDIATE" && car.compound !== "WET" && !car.flags.has("rain-call")) {
@@ -524,20 +553,22 @@ export class Race {
   private aiDecide(car: Car, lap: number) {
     const track = this.cfg.track;
     const remaining = track.laps - lap;
+    const dice = this.dice(car, lap, 5);
     // Planned stop.
     let planned = 0;
     for (let i = 0; i <= car.stops && i < car.plan.length - 1; i++) planned += car.plan[i].laps;
     const next = car.plan[car.stops + 1];
     const dryCompound = car.compound !== "INTERMEDIATE" && car.compound !== "WET";
-    if (this.wet > 0.32 && dryCompound && this.random() < 0.6) car.box = this.wet > 0.75 ? "WET" : "INTERMEDIATE";
-    else if (this.wet > 0.75 && car.compound === "INTERMEDIATE" && this.random() < 0.4) car.box = "WET";
-    else if (this.wet < 0.2 && !dryCompound && this.cfg.weather.rainLap !== null && lap > this.cfg.weather.rainLap + 2 && this.random() < 0.55) {
+    if (this.wet > 0.32 && dryCompound && dice() < 0.6) car.box = this.wet > 0.75 ? "WET" : "INTERMEDIATE";
+    else if (this.wet > 0.75 && car.compound === "INTERMEDIATE" && dice() < 0.4) car.box = "WET";
+    else if (this.wet < 0.2 && !dryCompound && this.cfg.weather.rainLap !== null && lap > this.cfg.weather.rainLap + 2 && dice() < 0.55) {
       car.box = remaining < 10 ? "SOFT" : "MEDIUM";
     } else if (dryCompound && this.wet < 0.3) {
       if (next && lap >= planned + car.planOffset - 1 && remaining > 1) car.box = next.compound;
-      else if (next && (this.flag === "sc" || this.flag === "vsc") && planned + car.planOffset - lap <= 6 && remaining > 3 && this.random() < 0.6) car.box = next.compound;
-      else if (car.wear > 0.95 && remaining > 2) car.box = remaining < 8 ? "SOFT" : "HARD";
-      else if (!next && remaining <= 2 && !planIsLegal(car.stints.map((s) => ({ compound: s.compound, laps: 1 })))) car.box = DRY.find((c) => c !== car.compound)!;
+      else if (next && (this.flag === "sc" || this.flag === "vsc") && planned + car.planOffset - lap <= 6 && remaining > 3 && dice() < 0.6
+        && this.lapsLeftInStint(car, lap) * TYRES[next.compound].wear * track.abrasion * this.cfg.truth[next.compound] < 0.85) car.box = next.compound;
+      else if (car.wear > 0.86 && remaining > 2) car.box = remaining < 8 ? "SOFT" : remaining < 14 ? "MEDIUM" : "HARD";
+      else if (remaining <= 2 && !planIsLegal(car.stints.map((s) => ({ compound: s.compound, laps: 1 })))) car.box = next && next.compound !== car.compound ? next.compound : DRY.find((c) => c !== car.compound)!;
     }
     if (car.box && car.box === car.compound && dryCompound && car.stints.length === 1 && remaining > 2) {
       car.box = DRY.find((c) => c !== car.compound)!;
@@ -549,9 +580,30 @@ export class Race {
     const close = ahead && !ahead.inPit && (ahead.dist - car.dist) * this.lapTimeOf(car) < 1.2;
     if (this.fuelMargin(car) < 0.15) car.mode = "lac";
     else if (car.engine > 121 || avg > TYRES[car.compound].hi + 4) car.mode = "conserve";
+    else if (car.wear > 0.86) car.mode = "conserve";
     else if (remaining <= 2 && car.wear < 0.8) car.mode = "push";
-    else if (close && car.wear < 0.5 && this.random() < 0.5) car.mode = "push";
+    else if (close && car.wear < 0.5 && dice() < 0.5) car.mode = "push";
     else car.mode = "normal";
+  }
+
+  /**
+   * Dice for one car on one lap (or tick): the same seed always gives the same draws, so the
+   * engineer's calls change what their own car does without reshuffling everyone else's race.
+   */
+  private dice(car: Car | null, step: number, purpose: number) {
+    let h = Math.imul(this.cfg.seed ^ 0x2545f491, 0x9e3779b1);
+    h = Math.imul(h ^ ((car?.grid ?? 0) + 1), 0x85ebca6b);
+    h = Math.imul(h ^ (step + 1), 0xc2b2ae35);
+    h = Math.imul(h ^ purpose, 0x27d4eb2f);
+    return mulberry32(h ^ (h >>> 15));
+  }
+
+  /** Laps from `lap` to the end of the stint that would follow a stop now: to the next planned stop, or the flag. */
+  private lapsLeftInStint(car: Car, lap: number) {
+    let planned = 0;
+    for (let i = 0; i <= car.stops + 1 && i < car.plan.length - 1; i++) planned += car.plan[i].laps;
+    const end = car.plan.length > car.stops + 2 ? planned : this.cfg.track.laps;
+    return end - lap;
   }
 
   private finish() {
@@ -612,6 +664,10 @@ export class Race {
     }
     this.lastTraceIndex = index;
   }
+}
+
+export function disqualified(lang: Lang) {
+  return L(lang, "Descalificado", "Disqualified");
 }
 
 function byRunningOrder(a: Car, b: Car) {
