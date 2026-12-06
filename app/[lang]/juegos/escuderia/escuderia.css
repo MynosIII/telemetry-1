@@ -70,6 +70,7 @@
 .es-table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .es-money { margin-top: 14px; }
 .es-money .es-total td { border-top: 1px solid #3a3a3a; font-weight: 700; }
+.es-money td + td, .es-money th + th { white-space: nowrap; text-align: right; }
 .es-chip { display: inline-block; width: 4px; height: 12px; margin-right: 8px; vertical-align: -1px; border-radius: 1px; }
 .es-notes { margin: 0 0 12px; padding-left: 18px; color: #d6d6d6; font-size: 14px; line-height: 1.6; }
 
