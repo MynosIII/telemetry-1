@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ALL_COMPOUNDS, TYRES, fuelPerLap, formatLap, type Compound, type Mode } from "@/lib/pitwall/model";
-import { compoundName, type Car, type Race, type RadioMessage } from "@/lib/pitwall/race";
+import { compoundName, disqualified, type Car, type Race, type RadioMessage } from "@/lib/pitwall/race";
 import { gearFor, indexAtFraction } from "@/lib/pitwall/track";
 import { SpeedControl, Tyre, compoundLabel, useLang } from "./ui";
 
@@ -346,7 +346,7 @@ function SpeedTrace({ race, index }: { race: Race; index: number }) {
 }
 
 function Tower({ race }: { race: Race }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const template = "26px minmax(62px, 1fr) 62px 62px 74px 52px 22px";
   return (
     <section className="replay-panel replay-tower pw-tower" aria-label={t("Clasificación", "Classification")}>
@@ -355,7 +355,7 @@ function Tower({ race }: { race: Race }) {
       </div>
       {race.order.map((car, i) => {
         const gaps = race.gaps(car);
-        const status = car.retired ? t("Abandono", "Out") : car.inPit ? t("Boxes", "Pit") : null;
+        const status = car.retired ? (car.retired === disqualified(lang) ? "DSQ" : t("Abandono", "Out")) : car.inPit ? t("Boxes", "Pit") : null;
         const interval = gaps.lapsDown > 0 ? `+${gaps.lapsDown} ${t("V", "L")}` : gaps.interval === null ? (i === 0 ? t("Líder", "Leader") : "—") : `+${Math.max(0, gaps.interval).toFixed(1)}`;
         const leader = gaps.lapsDown > 0 ? `+${gaps.lapsDown} ${t("V", "L")}` : gaps.leader === null ? "—" : `+${Math.max(0, gaps.leader).toFixed(1)}`;
         return (
