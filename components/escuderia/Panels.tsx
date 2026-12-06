@@ -7,7 +7,7 @@ import {
 import {
   acceptOffer, areaCap, areaRating, buildCost, canHireStaff, canSignDriver, carColors, carRating, cat, counterOffer, designLocked,
   designSlots, designers, driverRating, driverStandings, dropOffer, effective, engineerSetup, feedbackNoise, fireStaff, focusArea,
-  hireStaff, level, liveryContract, materials, money, moveBlock, moveUp, negotiationPower, objectiveLabel, potential, practiceRun,
+  hireStaff, level, liveryContract, materials, money, moveBlock, moveUp, negotiationPower, nextSeasonRound, objectiveLabel, potential, practiceRun,
   practiceRuns, promotionBlock, raceBlock, releaseCost, releaseDriver, reliabilityRating, runRace, seasonPrize, setDesign, signDriver,
   sponsorById, sponsorTerms, spotsFor, staffOf, startSeason, teamStandings, trackFor, upgrade, upgradeBlock,
   type Driver, type Game, type Role, type Staff
@@ -200,6 +200,8 @@ function SeasonSummary({ game, act }: { game: Game; act: Act }) {
   const next = nextCategory(game.cat);
   const block = promotionBlock(game);
   const last = game.history[game.history.length - 1];
+  const stay = nextSeasonRound(game, false);
+  const up = next ? nextSeasonRound(game, true) : null;
   return (
     <div className="es-race">
       <section className="es-panel">
@@ -209,8 +211,22 @@ function SeasonSummary({ game, act }: { game: Game; act: Act }) {
         </header>
         {pos === 1 && game.cat === "f1" && <p className="es-lede">Campeones del mundo de constructores. Del garage de barrio a la cima.</p>}
         <p className="es-lede">
-          Los contratos de pilotos se renuevan solos con el sueldo o el aporte que corresponde al nuevo año. Los ingenieros siguen. Los sponsors que terminan contrato se van.
+          Los pilotos renuevan solos con el sueldo o el aporte del año nuevo: si alguno pide de más, liberarlo antes de la primera fecha no cuesta nada. Los ingenieros siguen. Los sponsors que terminan contrato se van, y si subís de categoría se van todos.
         </p>
+        <table className="es-table es-money">
+          <thead><tr><th>Cada fecha, sin premios ni bonos</th><th>{c.short}</th>{next && <th>{next.short}</th>}</tr></thead>
+          <tbody>
+            {([["Sponsors que siguen", "sponsors"], ["Pilotos", "drivers"], ["Ingenieros", "staff"], ["Construcción", "build"], ["Alquiler", "rent"], ["Neto", "net"]] as const).map(([label, key]) => (
+              <tr key={key} className={key === "net" ? "es-total" : undefined}>
+                <td>{label}</td>
+                {[stay, up].filter((p) => p !== null).map((p, i) => {
+                  const value = key === "staff" || key === "build" || key === "rent" ? -p![key] : p![key];
+                  return <td key={i} className={value < 0 ? "is-bad" : value > 0 ? "is-good" : undefined}>{signed(value)}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <div className="es-actions es-actions-left">
           <button className="pw-button" type="button" onClick={() => act((g) => startSeason(g, false))}>Otra temporada en {c.name}</button>
           {next && (
@@ -333,6 +349,7 @@ export function CarTab({ game, act }: { game: Game; act: Act }) {
   const focus = focusArea(game);
   const options = materials(game);
   const cap = areaCap(game);
+  const stuck = AREAS.filter((area) => (area !== "fiab" ? c.weights[area] > 0 : true) && potential(game, area) <= game.car[area] + 0.05 && potential(game, area) < cap - 0.5);
   const setColor = (i: number) => (color: string) => act((g) => { g.colors[i] = color; });
   return (
     <div className="es-car">
@@ -366,6 +383,11 @@ export function CarTab({ game, act }: { game: Game; act: Act }) {
             </div>
           ))}
         </div>
+        {stuck.length > 0 && (
+          <p className="es-block">
+            {stuck.map((area) => AREA_LABEL[area]).join(", ")}: el techo quedó por debajo del auto, así que no avanza{stuck.length > 1 ? "n" : ""}. Hacen falta mejores equipos en el taller o un ingeniero de diseño.
+          </p>
+        )}
         {potential(game, "chasis") >= cap - 0.5 && cap < c.carRange[1] + 4 && (
           <p className="pw-muted">El {facility(game.tier).name.toLowerCase()} ya no da para más: para seguir hay que mudarse.</p>
         )}

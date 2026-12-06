@@ -186,9 +186,10 @@ export function areaRating(game: Game, area: Area, value = effective(game)[area]
   return clamp(((value - lo) / (hi - lo)) * 100, 0, 100);
 }
 
-export function driverRating(game: Game, driver: { skill: number }) {
+/** Talent measured against the category. The simulator only helps your own drivers. */
+export function driverRating(game: Game, driver: { skill: number }, own = true) {
   const [lo, hi] = cat(game).driverRange;
-  return clamp(((driver.skill - lo) / (hi - lo)) * 100 + level(game, "simulador") * 0.8, -20, 125);
+  return clamp(((driver.skill - lo) / (hi - lo)) * 100 + (own ? level(game, "simulador") * 0.8 : 0), -20, 125);
 }
 
 export function buildCost(game: Game) {
@@ -249,9 +250,12 @@ function rollDriverMarket(game: Game) {
 
 const ROLE_FACTOR: Record<Role, number> = { pista: 1, diseno: 1.4, mecanico: 0.8 };
 
+function staffWage(catId: CatId, role: Role, skill: number) {
+  return round100(category(catId).staffScale * ROLE_FACTOR[role] * (0.35 + Math.pow(skill / 62, 2.2)));
+}
+
 function makeStaff(game: Game, role: Role, skill: number, used: Set<string>): Staff {
-  const c = cat(game);
-  const wage = round100(c.staffScale * ROLE_FACTOR[role] * (0.35 + Math.pow(skill / 62, 2.2)));
+  const wage = staffWage(game.cat, role, skill);
   return { id: newId("s"), name: personName(used), role, skill: Math.round(skill), wage, minRep: Math.max(0, Math.round((skill - 62) * 1.4)) };
 }
 
@@ -304,8 +308,9 @@ export function signDriver(game: Game, id: string) {
   game.drivers.push(driver);
 }
 
-/** Paid drivers get the rest of their season paid off; pay drivers simply stop paying. */
+/** Paid drivers get the rest of their season paid off; pay drivers simply stop paying. Before the first race the new contract hasn't started, so leaving is free. */
 export function releaseCost(game: Game, driver: Driver) {
+  if (game.round === 0) return 0;
   return driver.money < 0 ? Math.round((-driver.money * (cat(game).rounds - game.round)) / cat(game).rounds / 2) : 0;
 }
 
@@ -314,6 +319,7 @@ export function releaseDriver(game: Game, id: string) {
   if (!driver) return;
   game.money -= releaseCost(game, driver);
   game.drivers = game.drivers.filter((d) => d.id !== id);
+  game.marketDrivers.push(driver);
 }
 
 /* ---------- workshop ---------- */
@@ -384,7 +390,7 @@ export function focusArea(game: Game): Area | null {
 
 function develop(game: Game) {
   const team = designers(game);
-  const rate = 0.055 + team.reduce((sum, member) => sum + (member.skill / 100) * 0.05, 0);
+  const rate = 0.1 + team.reduce((sum, member) => sum + (member.skill / 100) * 0.07, 0);
   const focus = focusArea(game);
   for (const area of AREAS) {
     const gap = potential(game, area) - game.car[area];
@@ -657,7 +663,7 @@ export function runRace(game: Game) {
     for (const d of rival.drivers) {
       entries.push({
         id: d.id, name: d.name, team: rival.name, teamId: rival.id, color: rival.color, you: false,
-        score: rival.car * 0.62 + driverRating(game, d) * 0.38 + rand(1, 5), cons: d.cons, dnf: c.dnf
+        score: rival.car * 0.62 + driverRating(game, d, false) * 0.38 + rand(1, 5), cons: d.cons, dnf: c.dnf
       });
     }
   }
@@ -717,7 +723,7 @@ export function runRace(game: Game) {
   develop(game);
   if (focus) game.last.notes.push(`Desarrollo de la semana: ${focus === "fiab" ? "fiabilidad" : focus === "aero" ? "aerodinámica" : focus}.`);
   for (const rival of game.rivals) rival.car = clamp(rival.car + rand(-0.4, game.cat === "f1" ? 1.6 : 1.1), 0, 100);
-  for (const driver of game.drivers) if (driver.age < 24) driver.skill = Math.min(99, driver.skill + 0.15 + level(game, "simulador") * 0.05);
+  for (const driver of game.drivers) if (driver.age < 24) driver.skill = Math.min(99, driver.skill + (0.15 + level(game, "simulador") * 0.05) * headroom(driver.skill));
 
   if (game.money < 0) {
     game.debt += 1;
@@ -791,6 +797,26 @@ export function promotionBlock(game: Game): string | null {
   return null;
 }
 
+/**
+ * What one round of next season costs and brings in before prizes and bonuses, with the team as it is now.
+ * Shown before the player decides to move up, because staff wages and car costs jump with the category.
+ */
+export function nextSeasonRound(game: Game, promote: boolean) {
+  const target = promote ? nextCategory(game.cat) ?? cat(game) : cat(game);
+  const material = promote ? Math.max(0, MATERIALS[target.id].findIndex((m) => m.tier <= game.tier)) : game.design.material;
+  const build = round100(target.build * target.cars * MATERIAL_COST[material] * (0.7 + game.design.quality * 0.06));
+  const staff = game.staff.reduce((sum, member) => sum + Math.max(member.wage, staffWage(target.id, member.role, member.skill)), 0);
+  const drivers = game.drivers.slice(0, target.cars).reduce((sum, d) => sum + driverValue(target.id, d.skill, game.rep).money, 0) / target.rounds;
+  const sponsors = promote ? 0 : game.contracts.filter((k) => k.seasonsLeft > 1).reduce((sum, k) => sum + k.perRound, 0);
+  const rent = facility(game.tier).rent;
+  return { category: target, build, staff, drivers: Math.round(drivers), sponsors, rent, net: Math.round(sponsors + drivers - build - staff - rent) };
+}
+
+/** Talent gets harder to add near the top: a kart kid doesn't turn into the best driver in the world just by getting older. */
+function headroom(skill: number) {
+  return clamp((97 - skill) / 22, 0.08, 1);
+}
+
 /** Start the next season, in the same category or one up. */
 export function startSeason(game: Game, promote: boolean) {
   if (promote && promotionBlock(game)) return;
@@ -802,12 +828,13 @@ export function startSeason(game: Game, promote: boolean) {
     for (const area of AREAS) game.car[area] = Math.max(game.car[area], lo);
     game.rep = clamp(game.rep + 4, 0, 100);
     // A new car class means the last car's sponsor deals and design choices start over.
-    game.contracts = game.contracts.filter((k) => k.seasonsLeft > 1);
+    game.contracts = [];
     const options = MATERIALS[game.cat];
     game.design.material = Math.max(0, options.findIndex((m) => m.tier <= game.tier));
   } else {
-    // New regulations each winter take a little off every car.
-    for (const area of AREAS) game.car[area] *= 0.98;
+    // New regulations each winter take a little off every car, never below the slowest car of the class.
+    const [lo] = cat(game).carRange;
+    for (const area of AREAS) game.car[area] = Math.max(Math.min(game.car[area], lo), game.car[area] * 0.98);
   }
   game.season += 1;
   game.round = 0;
@@ -825,19 +852,17 @@ export function startSeason(game: Game, promote: boolean) {
   game.drivers = game.drivers.map((d) => {
     const age = d.age + 1;
     const growth = age <= 18 ? rand(2, 5) : age <= 23 ? rand(1, 3) : age <= 29 ? rand(0, 1.5) : age >= 32 ? rand(-3, -0.5) : 0;
-    const skill = clamp(d.skill + growth + level(game, "simulador") * 0.4, 20, 99);
+    const gain = growth + level(game, "simulador") * 0.4;
+    const skill = clamp(d.skill + (gain > 0 ? gain * headroom(d.skill) : gain), 20, 99);
     return { ...d, age, skill: Math.round(skill), ...driverValue(c.id, skill, game.rep) };
   }).slice(0, c.cars);
-  for (const member of game.staff) {
-    const fresh = makeStaff(game, member.role, member.skill, new Set());
-    member.wage = Math.max(member.wage, fresh.wage);
-  }
+  for (const member of game.staff) member.wage = Math.max(member.wage, staffWage(game.cat, member.role, member.skill));
   rollRivals(game);
   rollDriverMarket(game);
   rollStaffMarket(game);
   rollOffers(game, 4);
   // The winter build.
-  for (let i = 0; i < 3; i += 1) develop(game);
+  for (let i = 0; i < 4; i += 1) develop(game);
 }
 
 export function newGame(name: string, colors: [string, string, string]): Game {

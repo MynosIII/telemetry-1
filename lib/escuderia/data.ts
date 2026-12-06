@@ -41,13 +41,13 @@ export type Category = {
 export const CATEGORIES: Category[] = [
   {
     id: "kart", name: "Karting", short: "Karting", rounds: 6, cars: 1, rivals: 13, minTier: 1,
-    carRange: [6, 30], driverRange: [30, 66], entry: 0, sponsorScale: 4000, prizePerPoint: 120,
-    seasonPrize: [14000, 8000, 5000, 1500], driverScale: 45000, staffScale: 700, build: 700,
+    carRange: [6, 30], driverRange: [30, 66], entry: 0, sponsorScale: 5000, prizePerPoint: 120,
+    seasonPrize: [25000, 14000, 8000, 2000], driverScale: 45000, staffScale: 700, build: 700,
     weights: { motor: 0.45, chasis: 0.55, aero: 0, fiab: 0 }, dnf: 0.05, repGain: 0.7
   },
   {
     id: "f4", name: "Fórmula 4", short: "F4", rounds: 7, cars: 2, rivals: 9, minTier: 2,
-    carRange: [22, 46], driverRange: [42, 72], entry: 25000, sponsorScale: 16000, prizePerPoint: 900,
+    carRange: [22, 46], driverRange: [42, 72], entry: 25000, sponsorScale: 20000, prizePerPoint: 900,
     seasonPrize: [110000, 60000, 35000, 10000], driverScale: 160000, staffScale: 4500, build: 6000,
     weights: { motor: 0.35, chasis: 0.4, aero: 0.25, fiab: 0 }, dnf: 0.05, repGain: 0.8
   },
@@ -65,8 +65,8 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "f1", name: "Fórmula 1", short: "F1", rounds: 12, cars: 2, rivals: 11, minTier: 4,
-    carRange: [68, 100], driverRange: [74, 96], entry: 8000000, sponsorScale: 1600000, prizePerPoint: 40000,
-    seasonPrize: [30000000, 20000000, 14000000, 5000000], driverScale: 9000000, staffScale: 400000, build: 1100000,
+    carRange: [68, 100], driverRange: [74, 96], entry: 5000000, sponsorScale: 1600000, prizePerPoint: 40000,
+    seasonPrize: [30000000, 20000000, 14000000, 5000000], driverScale: 9000000, staffScale: 260000, build: 800000,
     weights: { motor: 0.32, chasis: 0.28, aero: 0.4, fiab: 0 }, dnf: 0.06, repGain: 1.1
   }
 ];
@@ -95,9 +95,9 @@ export type Facility = {
 
 export const FACILITIES: Facility[] = [
   { tier: 1, name: "Garage de barrio", blurb: "Una persiana, un banco y el kart arriba de dos caballetes.", cost: 0, rent: 300, cap: 30, size: [7, 6], designSlots: 1 },
-  { tier: 2, name: "Taller profesional", blurb: "Nave alquilada con piso pintado, compresor central y lugar para dos autos de fórmula.", cost: 90000, rent: 4000, cap: 55, size: [9, 7], designSlots: 1 },
-  { tier: 3, name: "Centro técnico", blurb: "Edificio propio con oficina de diseño, laboratorio y túnel de viento a escala.", cost: 1600000, rent: 30000, cap: 78, size: [11, 8], designSlots: 2 },
-  { tier: 4, name: "Fábrica", blurb: "Campus de Fórmula 1: producción de compuestos, banco de potencia y simulación a escala real.", cost: 15000000, rent: 300000, cap: 100, size: [13, 9], designSlots: 3 }
+  { tier: 2, name: "Taller profesional", blurb: "Nave alquilada con piso pintado, compresor central y lugar para dos autos de fórmula.", cost: 60000, rent: 4000, cap: 55, size: [9, 7], designSlots: 1 },
+  { tier: 3, name: "Centro técnico", blurb: "Edificio propio con oficina de diseño, laboratorio y túnel de viento a escala.", cost: 1200000, rent: 30000, cap: 78, size: [11, 8], designSlots: 2 },
+  { tier: 4, name: "Fábrica", blurb: "Campus de Fórmula 1: producción de compuestos, banco de potencia y simulación a escala real.", cost: 10000000, rent: 300000, cap: 100, size: [13, 9], designSlots: 3 }
 ];
 
 export function facility(tier: number) {
@@ -126,14 +126,14 @@ export const EQUIPMENT: Equipment[] = [
   { id: "herramientas", name: "Carro de herramientas", tier: 1, blurb: "Llaves, torquímetros y repuestos ordenados. Menos cosas que se aflojan en carrera.", gives: { fiab: 7 }, base: 1500, w: 1, d: 1 },
   { id: "dino", name: "Dinamómetro", tier: 1, blurb: "Rodillos para medir y ajustar el motor antes de cada fecha.", gives: { motor: 6 }, base: 2200, w: 2, d: 2 },
   { id: "mesa", name: "Mesa de alineación", tier: 1, blurb: "Placas niveladas para medir convergencia, caída y alturas. Mejora la lectura de cada tanda.", gives: { chasis: 3 }, special: "setup", base: 1600, w: 2, d: 2 },
-  { id: "simulador", name: "Simulador", tier: 2, blurb: "Butaca, pantallas y modelo del auto. Más tandas de prueba y pilotos que mejoran más rápido.", gives: {}, special: "sim", base: 26000, w: 2, d: 2 },
-  { id: "fatiga", name: "Banco de fatiga", tier: 2, blurb: "Somete piezas a miles de ciclos antes de que lo haga la pista.", gives: { fiab: 7, motor: 2 }, base: 22000, w: 2, d: 1 },
-  { id: "compuestos", name: "Sala de compuestos", tier: 2, blurb: "Moldes, mantas de carbono y una estufa para curarlas. Alerones y piezas livianas propias.", gives: { aero: 7, chasis: 3 }, base: 30000, w: 2, d: 2 },
-  { id: "tunel", name: "Túnel de viento", tier: 3, blurb: "Maqueta a escala sobre cinta rodante. La aerodinámica deja de ser intuición.", gives: { aero: 8 }, base: 320000, w: 4, d: 2 },
-  { id: "motores", name: "Banco de motores", tier: 3, blurb: "Celda insonorizada para desarrollar el motor y su durabilidad.", gives: { motor: 8, fiab: 3 }, base: 280000, w: 2, d: 2 },
-  { id: "cfd", name: "Supercomputadora", tier: 4, blurb: "Racks de cálculo para mecánica de fluidos. Cientos de variantes por noche.", gives: { aero: 9 }, base: 3200000, w: 3, d: 1 },
-  { id: "autoclave", name: "Autoclave", tier: 4, blurb: "Horno a presión para monocascos de carbono más rígidos y livianos.", gives: { chasis: 9, fiab: 2 }, base: 2800000, w: 3, d: 2 },
-  { id: "potencia", name: "Celda de potencia", tier: 4, blurb: "Unidad de potencia completa funcionando en banco, con recuperación de energía.", gives: { motor: 9, fiab: 2 }, base: 3000000, w: 2, d: 2 }
+  { id: "simulador", name: "Simulador", tier: 2, blurb: "Butaca, pantallas y modelo del auto. Más tandas de prueba y pilotos que mejoran más rápido.", gives: {}, special: "sim", base: 18000, w: 2, d: 2 },
+  { id: "fatiga", name: "Banco de fatiga", tier: 2, blurb: "Somete piezas a miles de ciclos antes de que lo haga la pista.", gives: { fiab: 7, motor: 2 }, base: 15000, w: 2, d: 1 },
+  { id: "compuestos", name: "Sala de compuestos", tier: 2, blurb: "Moldes, mantas de carbono y una estufa para curarlas. Alerones y piezas livianas propias.", gives: { aero: 7, chasis: 3 }, base: 21000, w: 2, d: 2 },
+  { id: "tunel", name: "Túnel de viento", tier: 3, blurb: "Maqueta a escala sobre cinta rodante. La aerodinámica deja de ser intuición.", gives: { aero: 8 }, base: 240000, w: 4, d: 2 },
+  { id: "motores", name: "Banco de motores", tier: 3, blurb: "Celda insonorizada para desarrollar el motor y su durabilidad.", gives: { motor: 8, fiab: 3 }, base: 210000, w: 2, d: 2 },
+  { id: "cfd", name: "Supercomputadora", tier: 4, blurb: "Racks de cálculo para mecánica de fluidos. Cientos de variantes por noche.", gives: { aero: 9 }, base: 2400000, w: 3, d: 1 },
+  { id: "autoclave", name: "Autoclave", tier: 4, blurb: "Horno a presión para monocascos de carbono más rígidos y livianos.", gives: { chasis: 9, fiab: 2 }, base: 2100000, w: 3, d: 2 },
+  { id: "potencia", name: "Celda de potencia", tier: 4, blurb: "Unidad de potencia completa funcionando en banco, con recuperación de energía.", gives: { motor: 9, fiab: 2 }, base: 2100000, w: 2, d: 2 }
 ];
 
 export function equipmentCost(item: Equipment, level: number) {
