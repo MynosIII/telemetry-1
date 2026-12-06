@@ -85,6 +85,7 @@ export class Qualifying {
     this.onTrack.clear();
     for (const entry of this.entries) {
       if (!entry.out) entry.best = null;
+      if (entry.out) this.runs.delete(entry.id);
       if (entry.id === this.player || entry.out) continue;
       const length = Qualifying.LENGTH[segment];
       const first = length - (60 + this.random() * 200);
