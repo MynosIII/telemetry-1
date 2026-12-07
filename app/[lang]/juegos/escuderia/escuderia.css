@@ -253,3 +253,37 @@ label.es-field input { min-height: 42px; padding: 8px 12px; background: #0b0b0b;
 .es-node em { color: #8f8f8f; font-size: 11.5px; font-style: normal; }
 .es-node button { justify-self: start; min-height: 32px; padding: 5px 12px; font-size: 13px; }
 .es-node-tag { justify-self: start; color: #3ccf6a; font-size: 12px; font-weight: 650; }
+
+/* Mercado Lento */
+.ml-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 10px 14px; background: #ffe600; border-radius: 6px; }
+.ml-mark { width: 170px; height: auto; display: block; }
+.ml-search { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.ml-search button { min-height: 34px; padding: 6px 12px; background: #fff; color: #333; border: 1px solid rgba(0,0,0,.12); border-radius: 18px; font-size: 13px; }
+.ml-search button[aria-pressed=true] { background: #2d3277; color: #fff; border-color: #2d3277; }
+.ml-note { margin: 12px 2px; }
+.ml-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.ml-card { display: grid; grid-template-rows: auto 1fr; background: #f5f5f5; color: #333; border-radius: 6px; overflow: hidden; border: 2px solid transparent; }
+.ml-card.is-installed { border-color: #00a650; }
+.ml-logo { display: grid; place-items: center; padding: 18px 12px; background: #fff; border-bottom: 1px solid #e6e6e6; }
+.ml-logo svg { width: 100%; max-width: 200px; height: auto; }
+.ml-body { display: grid; gap: 6px; align-content: start; padding: 12px 14px 14px; }
+.ml-body h3 { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.35; color: #333; }
+.ml-stars { margin: 0; display: flex; align-items: center; gap: 8px; }
+.ml-starbox { position: relative; display: inline-block; font-size: 13px; letter-spacing: 1px; line-height: 1; }
+.ml-starbox::before { content: "★★★★★"; color: #d0d0d0; }
+.ml-starbox i { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: nowrap; color: #3483fa; font-style: normal; }
+.ml-starbox i::before { content: "★★★★★"; }
+.ml-stars small { color: #777; font-size: 12px; }
+.ml-price { margin: 2px 0 0; font-size: 22px; font-weight: 400; color: #333; }
+.ml-terms { margin: 0; color: #00a650; font-size: 13px; }
+.ml-gives { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; }
+.escuderia .ml-gives .is-good { color: #00a650; }
+.escuderia .ml-gives .is-bad { color: #e0322b; }
+.ml-motto { margin: 2px 0 6px; color: #777; font-size: 12.5px; font-style: italic; }
+.ml-card .pw-primary { background: #3483fa; border-color: #3483fa; }
+.ml-card .pw-button { background: #e9e9e9; color: #777; border-color: #ddd; }
+.ml-card button { min-height: 38px; border-radius: 6px; }
+.ml-installed { color: #00a650; font-weight: 650; font-size: 14px; }
+@media (max-width: 600px) {
+  .ml-search { flex-basis: 100%; }
+}
