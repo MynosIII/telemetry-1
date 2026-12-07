@@ -175,6 +175,17 @@ function Game() {
     go({ phase: "race" });
   };
 
+  // Same race again from the grid: same plan and fuel, new luck (championship rounds keep theirs).
+  const attempts = useRef(0);
+  const restartRace = () => {
+    if (!race || !weekend) return;
+    attempts.current += 1;
+    const seed = weekend.mode === "champ" ? race.cfg.seed : weekend.seed + 7 + attempts.current * 7919;
+    setRace(new Race({ ...race.cfg, plan: race.cfg.plan.map((stint) => ({ ...stint })), seed }));
+    setResults(null);
+    go({ phase: "race" });
+  };
+
   const finishRace = () => {
     if (!race || !weekend) return;
     let scored = 0;
@@ -268,14 +279,15 @@ function Game() {
                 {!weekend.weekendFormat ? <GridPreview grid={weekend.grid} player={weekend.driver} /> : null}
               </StrategyView>
           )}
-          {weekend.phase === "race" && race && <RaceView race={race} title={title} onFinish={finishRace} />}
+          {weekend.phase === "race" && race && <RaceView key={race.cfg.seed} race={race} title={title} onFinish={finishRace} onRestart={restartRace} />}
           {weekend.phase === "results" && results && (
             <Results
               rows={results}
               weekend={weekend}
               title={title}
               champ={weekend.mode === "champ" ? champ : null}
-              onAgain={() => startWeekend(weekend.mode, weekend.track.id, weekend.driver, weekend.weekendFormat, weekend.length, weekend.difficulty)}
+              onRestart={restartRace}
+              onOther={() => startWeekend(weekend.mode, PIT_TRACKS.filter((track) => track.id !== weekend.track.id)[Math.floor(Math.random() * (PIT_TRACKS.length - 1))].id, weekend.driver, weekend.weekendFormat, weekend.length, weekend.difficulty)}
               onMenu={() => { setWeekend(null); setScreen("menu"); }}
               onStandings={() => setScreen("standings")}
             />
@@ -562,8 +574,8 @@ function Verdict({ mine, driver, summary }: { mine: ResultRow; driver: string; s
   );
 }
 
-function Results({ rows, weekend, title, champ, onAgain, onMenu, onStandings }: {
-  rows: ResultRow[]; weekend: Weekend; title: string; champ: Champ | null; onAgain: () => void; onMenu: () => void; onStandings: () => void;
+function Results({ rows, weekend, title, champ, onRestart, onOther, onMenu, onStandings }: {
+  rows: ResultRow[]; weekend: Weekend; title: string; champ: Champ | null; onRestart: () => void; onOther: () => void; onMenu: () => void; onStandings: () => void;
 }) {
   const { t, lang } = useLang();
   const mine = rows.find((row) => row.id === weekend.driver)!;
@@ -623,7 +635,8 @@ function Results({ rows, weekend, title, champ, onAgain, onMenu, onStandings }: 
         ) : (
           <>
             <button type="button" className="pw-button" onClick={onMenu}>{t("Menú", "Menu")}</button>
-            <button type="button" className="pw-primary" onClick={onAgain}>{t("Correr de nuevo", "Race again")}</button>
+            <button type="button" className="pw-button" onClick={onRestart}>{t("Reiniciar", "Restart")}</button>
+            <button type="button" className="pw-primary" onClick={onOther}>{t("Otra carrera", "Another race")}</button>
           </>
         )}
       </div>

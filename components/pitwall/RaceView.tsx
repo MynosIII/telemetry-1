@@ -8,7 +8,7 @@ import { pointWet, radarCells, radarView, rainArrivals } from "@/lib/pitwall/wea
 import { Track3D } from "./Track3D";
 import { SpeedControl, Tyre, compoundLabel, useLang } from "./ui";
 
-export function RaceView({ race, title, onFinish }: { race: Race; title: string; onFinish: () => void }) {
+export function RaceView({ race, title, onFinish, onRestart }: { race: Race; title: string; onFinish: () => void; onRestart?: () => void }) {
   const { t } = useLang();
   const [speed, setSpeed] = useState(1);
   const [, setFrame] = useState(0);
@@ -98,6 +98,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
             {view3d ? <Track3D race={race} /> : <TrackMap race={race} />}
             {!race.lightsOut ? <StartLights race={race} /> : null}
             <RaceBanner race={race} />
+            <RaceEnd race={race} onFinish={onFinish} onRestart={onRestart} />
           </section>
           <div className={`pw-m-pane${tab === "car" ? " is-active" : ""}`}>
             <CarPanel race={race} car={player} />
@@ -508,6 +509,48 @@ function wetSegments(geo: Race["cfg"]["geo"], arrivals: number[] | null, race: R
     out.push({ d, opacity: Math.min(1, 0.25 + wet) });
   }
   return out;
+}
+
+/**
+ * When your race is over (chequered flag, or out of it) the result goes big over the map or 3D view,
+ * with a restart right there. Out early, the rest of the race can be run to the flag in one go.
+ */
+function RaceEnd({ race, onFinish, onRestart }: { race: Race; onFinish: () => void; onRestart?: () => void }) {
+  const { t, lang } = useLang();
+  const outAt = useRef<number | null>(null);
+  const player = race.player;
+  if (player.retired && outAt.current === null) outAt.current = performance.now();
+  if (!player.retired) outAt.current = null;
+  const crashed = !!player.retired && /accidente|crash/i.test(player.retired);
+  const show = race.done || (!!player.retired && performance.now() - (outAt.current ?? 0) > (crashed ? 3500 : 1500));
+  if (!show) return null;
+  const running = race.order.filter((car) => !car.retired);
+  const pos = player.retired ? null : running.indexOf(player) + 1;
+  const moved = pos ? player.grid - pos : 0;
+  const toFlag = () => {
+    for (let guard = 0; !race.done && guard < 20000; guard++) race.step(0.5, 40);
+    onFinish();
+  };
+  const reason = player.retired === disqualified(lang) ? "DSQ" : player.retired;
+  return (
+    <div className="pw-end" role="dialog" aria-label={t("Fin de carrera", "End of race")}>
+      <p className={`pw-end-pos${pos ? "" : " is-out"}`}>{pos ? `P${pos}` : t("Abandono", "Retired")}</p>
+      <p className="pw-end-line">
+        {pos
+          ? `${player.driver.name} · ${t("largó", "started")} P${player.grid}${moved > 0 ? t(`, ${moved} ganados`, `, ${moved} gained`) : moved < 0 ? t(`, ${-moved} perdidos`, `, ${-moved} lost`) : ""}`
+          : `${player.driver.name} · ${reason}`}
+      </p>
+      {race.done ? (
+        <ol className="pw-end-podium">
+          {running.slice(0, 3).map((car) => <li key={car.driver.id} className={car.player ? "is-player" : undefined}><i style={{ background: car.team.color }} />{car.driver.name}</li>)}
+        </ol>
+      ) : null}
+      <div className="pw-end-actions">
+        {onRestart ? <button type="button" className="pw-button" onClick={onRestart}>{t("Reiniciar", "Restart")}</button> : null}
+        <button type="button" className="pw-primary" onClick={race.done ? onFinish : toFlag}>{t("Ver resultado", "See result")}</button>
+      </div>
+    </div>
+  );
 }
 
 function RaceBanner({ race }: { race: Race }) {
