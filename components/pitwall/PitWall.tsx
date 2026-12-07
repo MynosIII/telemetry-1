@@ -6,6 +6,8 @@ import { formatLap, mulberry32, rollTyreTruth, type Compound, type Stint, type T
 import { DIFFICULTIES, Race, disqualified, type Difficulty, type Weather } from "@/lib/pitwall/race";
 import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
 import { quickGrid, rollWeather } from "@/lib/pitwall/weekend";
+import { GameTutorial, TutorialButton } from "@/components/games/GameTutorial";
+import { PITWALL_TUTORIAL } from "@/components/games/tutorials";
 import { FlagIcon, MedalIcon, ShuffleIcon, SignalHighIcon, SignalLowIcon, SignalMediumIcon, ThumbsDownIcon, TrophyIcon } from "./icons";
 import { RaceView } from "./RaceView";
 import { LangContext, Tyre, useDocumentLang, useLang } from "./ui";
@@ -218,6 +220,7 @@ function Game() {
 
   return (
     <div className="pitwall" ref={top}>
+      <GameTutorial id="pitwall" name="PitWall" steps={PITWALL_TUTORIAL} />
       {screen === "menu" && (
         <Menu
           champ={champ}
@@ -326,6 +329,7 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
           <li>{t("Con tres avisos por límites de pista llega la bandera blanca y negra; después, 5 segundos por cada uno.", "Three track limits warnings bring the black and white flag; after that, 5 seconds each.")}</li>
         </ul>
       </details>
+      <TutorialButton id="pitwall" />
     </div>
   );
 }

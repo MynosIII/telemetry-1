@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { LIVERY_COLORS, category } from "@/lib/escuderia/data";
 import { SAVE_KEY, cat, money, newGame, type Game } from "@/lib/escuderia/engine";
+import { GameTutorial, TutorialButton } from "@/components/games/GameTutorial";
+import { ESCUDERIA_TUTORIAL } from "@/components/games/tutorials";
 import { CarTab, FinanceTab, RaceTab, SponsorTab, TeamTab, WorkshopTab } from "./Panels";
 
 type Tab = "fecha" | "taller" | "auto" | "equipo" | "sponsors" | "finanzas";
@@ -50,13 +52,15 @@ export function Escuderia() {
     return next;
   });
 
+  const tutorial = <GameTutorial id="escuderia" name="Escudería" steps={ESCUDERIA_TUTORIAL} />;
   if (!ready) return <div className="escuderia" />;
-  if (!game) return <div className="escuderia"><NewTeam onStart={(g) => { setGame(g); setTab("equipo"); }} /></div>;
-  if (game.phase === "over") return <div className="escuderia"><Bankrupt game={game} onReset={() => setGame(null)} /></div>;
+  if (!game) return <div className="escuderia">{tutorial}<NewTeam onStart={(g) => { setGame(g); setTab("equipo"); }} /></div>;
+  if (game.phase === "over") return <div className="escuderia">{tutorial}<Bankrupt game={game} onReset={() => setGame(null)} /></div>;
 
   const c = cat(game);
   return (
     <div className="escuderia">
+      {tutorial}
       <header className="es-bar">
         <div className="es-team">
           <i style={{ background: game.colors[0], borderColor: game.colors[1] }} />
@@ -79,6 +83,7 @@ export function Escuderia() {
             {id === "sponsors" && game.offers.length > 0 && <small>{game.offers.length}</small>}
           </button>
         ))}
+        <TutorialButton id="escuderia" className="tut-open es-tabs-help" />
       </nav>
       <div className="es-body">
         {tab === "fecha" && <RaceTab game={game} act={act} />}
@@ -126,6 +131,7 @@ function NewTeam({ onStart }: { onStart: (game: Game) => void }) {
       <div className="es-actions">
         <button className="pw-primary" type="button" onClick={() => onStart(newGame(name, colors))}>Abrir el garage</button>
       </div>
+      <TutorialButton id="escuderia" />
       <details className="es-help">
         <summary>Cómo se juega</summary>
         <ul>
