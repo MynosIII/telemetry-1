@@ -75,6 +75,12 @@ export type Game = {
   tree?: string[];
   /** Parts bought in Mercado Lento, by slot, for this class. */
   parts?: Partial<Record<Slot, string>>;
+  /** Condition of each installed part, 0–100. */
+  partCond?: Partial<Record<Slot, number>>;
+  /** Parts on the shelf: spares, worn ones waiting for repair and scrap. */
+  storage?: Stored[];
+  /** Places in the guardería for the cars of the programs. */
+  garage?: number;
   /** Teams the escudería keeps running in lower classes, each with its team principal. */
   programs?: Program[];
   /** Youth drivers under contract, racing in the programs. */
@@ -289,38 +295,173 @@ export function effective(game: Game) {
   };
 }
 
-/* ---------- Mercado Lento ---------- */
+/* ---------- Mercado Lento, the depósito and the guardería ---------- */
+
+export type Stored = { id: string; cond: number };
 
 export function partKind(game: Game): PartKind {
-  return game.cat === "kart" ? "kart" : "formula";
+  return game.cat;
+}
+
+/** Condition of the part in a slot, 0–100. */
+export function partCond(game: Game, slot: Slot) {
+  return game.partCond?.[slot] ?? 100;
+}
+
+/** A worn part gives less: full value down to 60 % condition, then fading to a third. */
+export function wearFactor(cond: number) {
+  return cond >= 60 ? 1 : 0.33 + (cond / 60) * 0.67;
 }
 
 export function installedParts(game: Game) {
-  return Object.values(game.parts ?? {}).map((id) => productById(id!)).filter((p) => !!p && p.kind === partKind(game));
+  return (Object.entries(game.parts ?? {}) as [Slot, string][])
+    .map(([slot, id]) => ({ slot, product: productById(id), cond: partCond(game, slot) }))
+    .filter((p) => !!p.product && p.product.kind === partKind(game));
 }
 
 export function partsBonus(game: Game, area: Area) {
-  return installedParts(game).reduce((sum, product) => sum + (product!.gives[area] ?? 0), 0);
+  return installedParts(game).reduce((sum, p) => sum + (p.product!.gives[area] ?? 0) * wearFactor(p.cond), 0);
 }
 
 export function partPrice(game: Game, id: string) {
-  return round100((productById(id)?.price ?? 0) * cat(game).build);
+  const product = productById(id);
+  return product ? round100(product.price * category(product.kind).build) : 0;
+}
+
+export function storageCap(game: Game) {
+  return 4 + perkSum(game, (perk) => perk.storage);
+}
+
+/** What a part fetches when you take it apart and sell what's usable. */
+export function salvageValue(game: Game, id: string, cond: number) {
+  const share = 0.25 + perkSum(game, (perk) => perk.salvage);
+  return round100(partPrice(game, id) * share * (0.2 + (cond / 100) * 0.8));
+}
+
+export function repairCost(game: Game, id: string, cond: number) {
+  return round100(partPrice(game, id) * ((100 - cond) / 100) * 0.45 * (1 - perkSum(game, (perk) => perk.repair)));
 }
 
 export function partBlock(game: Game, id: string): string | null {
   const product = productById(id);
-  if (!product || product.kind !== partKind(game)) return "No sirve para esta categoría";
-  if (game.parts?.[product.slot] === id) return "Ya está puesto";
+  if (!product) return "No existe";
+  if (product.kind !== partKind(game) && (game.storage?.length ?? 0) >= storageCap(game)) return "El depósito está lleno";
+  if (game.parts?.[product.slot] === id && partCond(game, product.slot) >= 100) return "Ya está puesto";
   if (game.money < partPrice(game, id)) return "No alcanza la plata";
   return null;
 }
 
-/** Buying a part puts it on the car; whatever was in that slot goes to the shelf. */
+/** Moves whatever is in a slot to the depósito, or sells it for scrap when the shelves are full. */
+function shelve(game: Game, slot: Slot, notes?: string[]) {
+  const id = game.parts?.[slot];
+  if (!id) return;
+  const cond = partCond(game, slot);
+  const storage = game.storage ?? [];
+  if (storage.length < storageCap(game)) game.storage = [...storage, { id, cond }];
+  else {
+    const value = salvageValue(game, id, cond);
+    game.money += value;
+    notes?.push(`Sin lugar en el depósito: ${productById(id)?.name ?? "la pieza"} se vendió como repuesto por ${money(value)}.`);
+  }
+  delete game.parts![slot];
+  if (game.partCond) delete game.partCond[slot];
+}
+
+/** Buying a part puts it on the car; whatever was in that slot goes to the depósito. */
 export function buyPart(game: Game, id: string) {
   if (partBlock(game, id)) return;
   const product = productById(id)!;
   game.money -= partPrice(game, id);
+  // A part for another class waits in the depósito.
+  if (product.kind !== partKind(game)) {
+    game.storage = [...(game.storage ?? []), { id, cond: product.cond }];
+    return;
+  }
+  shelve(game, product.slot);
   game.parts = { ...(game.parts ?? {}), [product.slot]: id };
+  game.partCond = { ...(game.partCond ?? {}), [product.slot]: product.cond };
+}
+
+export function repairInstalled(game: Game, slot: Slot) {
+  const id = game.parts?.[slot];
+  if (!id) return;
+  const cost = repairCost(game, id, partCond(game, slot));
+  if (game.money < cost) return;
+  game.money -= cost;
+  game.partCond = { ...(game.partCond ?? {}), [slot]: 100 };
+}
+
+export function repairStored(game: Game, index: number) {
+  const item = game.storage?.[index];
+  if (!item) return;
+  const cost = repairCost(game, item.id, item.cond);
+  if (game.money < cost) return;
+  game.money -= cost;
+  item.cond = 100;
+}
+
+export function sellStored(game: Game, index: number) {
+  const item = game.storage?.[index];
+  if (!item) return;
+  game.money += salvageValue(game, item.id, item.cond);
+  game.storage = game.storage!.filter((_, i) => i !== index);
+}
+
+export function installBlock(game: Game, item: Stored): string | null {
+  const product = productById(item.id);
+  if (!product || product.kind !== partKind(game)) return "Es de otra categoría";
+  if (item.cond <= 0) return "Está rota";
+  return null;
+}
+
+/** Swaps a part from the depósito onto the car; the one on the car takes its place on the shelf. */
+export function installStored(game: Game, index: number) {
+  const item = game.storage?.[index];
+  if (!item || installBlock(game, item)) return;
+  const product = productById(item.id)!;
+  const current = game.parts?.[product.slot];
+  const currentCond = partCond(game, product.slot);
+  game.storage = game.storage!.filter((_, i) => i !== index);
+  if (current) game.storage.push({ id: current, cond: currentCond });
+  game.parts = { ...(game.parts ?? {}), [product.slot]: item.id };
+  game.partCond = { ...(game.partCond ?? {}), [product.slot]: item.cond };
+}
+
+/** Every race wears what's on the car. A part that reaches zero breaks and goes to the depósito as scrap. */
+export function wearParts(game: Game, notes: string[]) {
+  const rate = (game.cat === "kart" ? 7 : 6) * (1 - perkSum(game, (perk) => perk.wear));
+  for (const { slot, product, cond } of installedParts(game)) {
+    const next = Math.max(0, Math.round(cond - rate * (0.7 + Math.random() * 0.6)));
+    game.partCond = { ...(game.partCond ?? {}), [slot]: next };
+    if (next === 0) {
+      notes.push(`Se rompió: ${product!.name}. Quedó en el depósito para desarmar.`);
+      shelve(game, slot, notes);
+    } else if (cond >= 35 && next < 35) notes.push(`${product!.name} está muy gastado (${next} %): conviene repararlo.`);
+  }
+}
+
+/** Places in the guardería each class's car takes: two karts share one; a Formula 1 car takes two. */
+export const GARAGE_PER_CAR: Record<CatId, number> = { kart: 0.5, f4: 1, f3: 1, f2: 2, f1: 2 };
+/** The race shop always fits the main team: 4 places. */
+export const WORKSHOP_PLACES = 4;
+
+export function garageNeed(game: Game) {
+  return (game.programs ?? []).reduce((sum, p) => sum + GARAGE_PER_CAR[p.cat] * category(p.cat).cars, 0);
+}
+
+export function garagePlaces(game: Game) {
+  return game.garage ?? Math.max(1, Math.ceil(garageNeed(game)));
+}
+
+export function garageCost(game: Game) {
+  return round100(40000 * Math.pow(2.2, garagePlaces(game) - 1));
+}
+
+export function buyGarage(game: Game) {
+  const cost = garageCost(game);
+  if (game.money < cost) return;
+  game.money -= cost;
+  game.garage = garagePlaces(game) + 1;
 }
 
 export { PRODUCTS };
@@ -511,6 +652,8 @@ export function programBlock(game: Game, catId: CatId): string | null {
   if (!programClasses(game).includes(catId)) return "Solo en categorías por debajo de la tuya";
   if (game.programs?.some((p) => p.cat === catId)) return "Ya tenés un equipo ahí";
   if ((game.programs?.length ?? 0) >= 2) return "Como mucho dos equipos aparte del principal";
+  const need = GARAGE_PER_CAR[catId] * category(catId).cars;
+  if (garageNeed(game) + need > garagePlaces(game)) return `Falta lugar en la guardería (${need.toLocaleString("es-AR")} ${need === 1 ? "lugar" : "lugares"})`;
   if (game.money < programOpenCost(catId)) return "No alcanza la plata";
   return null;
 }
@@ -518,6 +661,7 @@ export function programBlock(game: Game, catId: CatId): string | null {
 export function openProgram(game: Game, catId: CatId) {
   if (programBlock(game, catId)) return;
   game.money -= programOpenCost(catId);
+  game.garage = garagePlaces(game);
   game.programs = [...(game.programs ?? []), { cat: catId, principal: null, points: 0, last: null }];
 }
 
@@ -1066,6 +1210,7 @@ export function applyRace(game: Game, grid: Entry[], finish: Finish[], extraNote
   lines.push([`Alquiler: ${facility(game.tier).name.toLowerCase()}`, -facility(game.tier).rent]);
   const programNotes: string[] = [];
   runPrograms(game, lines, programNotes);
+  wearParts(game, programNotes);
   const total = lines.reduce((sum, [, value]) => sum + value, 0);
   game.money += total;
 
@@ -1190,8 +1335,11 @@ export function startSeason(game: Game, promote: boolean) {
     game.cat = next.id;
     // A new class has its own engine rules: the team starts from its stock engine.
     game.engine = undefined;
+    // The old class's parts don't fit the new car: they go to the depósito, to sell or for the program below.
+    for (const slot of Object.keys(game.parts ?? {}) as Slot[]) shelve(game, slot);
     game.tree = [];
     game.parts = {};
+    game.partCond = {};
     const [lo] = next.carRange;
     for (const area of AREAS) game.car[area] = Math.max(game.car[area], lo);
     game.rep = clamp(game.rep + 4, 0, 100);

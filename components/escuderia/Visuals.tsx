@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { CATEGORIES, type CatId } from "@/lib/escuderia/data";
-import { cat, money, teamStandings, trackFor, YOU, type Game } from "@/lib/escuderia/engine";
+import { GARAGE_PER_CAR, WORKSHOP_PLACES, buyGarage, cat, garageCost, garageNeed, garagePlaces, money, teamStandings, trackFor, YOU, type Game } from "@/lib/escuderia/engine";
+import type { Act } from "./Escuderia";
 import { geoKey, loadEsCircuits, outlinePath } from "@/lib/escuderia/circuits";
 
 /* ---------- tab icons ---------- */
@@ -152,5 +153,46 @@ export function Career({ game }: { game: Game }) {
         </li>
       ))}
     </ol>
+  );
+}
+
+/* ---------- guardería ---------- */
+
+/** The guardería as boxes: each program car takes its share; two karts fit in one place. */
+export function GaragePanel({ game, act }: { game: Game; act: Act }) {
+  const places = garagePlaces(game);
+  // Each place has two halves. Formula cars take whole places; karts fill any free half.
+  const halves: (string | null)[] = Array(places * 2).fill(null);
+  const whole: { label: string; places: number }[] = [];
+  let karts = 0;
+  for (const p of game.programs ?? []) {
+    const c = CATEGORIES.find((k) => k.id === p.cat)!;
+    if (p.cat === "kart") karts += c.cars;
+    else for (let i = 0; i < c.cars; i++) whole.push({ label: c.short, places: GARAGE_PER_CAR[p.cat] });
+  }
+  let at = 0;
+  for (const car of whole) for (let k = 0; k < car.places * 2 && at < halves.length; k++) halves[at++] = car.label;
+  for (let i = 0; i < halves.length && karts > 0; i++) if (!halves[i]) { halves[i] = "Kart"; karts--; }
+  const cost = garageCost(game);
+  return (
+    <section className="es-panel es-garage">
+      <header className="es-panel-head">
+        <h2>Guardería</h2>
+        <p>Donde viven los autos de los equipos aparte. Un lugar guarda dos karts, un Fórmula 4 o un Fórmula 3; un Fórmula 2 o un Fórmula 1 ocupan dos. El auto principal va en el taller, que tiene {WORKSHOP_PLACES} lugares.</p>
+      </header>
+      <ol className="es-garage-grid" aria-label={`${places} lugares`}>
+        {Array.from({ length: places }, (_, i) => (
+          <li key={i}>
+            {halves[i * 2] && halves[i * 2] !== "Kart" && halves[i * 2] === halves[i * 2 + 1]
+              ? <span className="is-full is-whole">{halves[i * 2]}</span>
+              : [halves[i * 2], halves[i * 2 + 1]].map((label, h) => <span key={h} className={label ? "is-full" : undefined}>{label ?? ""}</span>)}
+          </li>
+        ))}
+      </ol>
+      <p className="pw-muted">Ocupados {garageNeed(game).toLocaleString("es-AR")} de {places}.</p>
+      <div className="es-actions es-actions-left">
+        <button type="button" className="pw-button" disabled={game.money < cost} onClick={() => act(buyGarage)}>Ampliar un lugar · {money(cost)}</button>
+      </div>
+    </section>
   );
 }

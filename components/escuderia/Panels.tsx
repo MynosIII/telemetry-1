@@ -13,7 +13,7 @@ import {
   type Driver, type Game, type Role, type Staff
 } from "@/lib/escuderia/engine";
 import { Car3D, type Livery } from "./Car3D";
-import { CashChart, Career, Helmet, TrackMap } from "./Visuals";
+import { CashChart, Career, GaragePanel, Helmet, TrackMap } from "./Visuals";
 import { GridView, WallView } from "./RaceDay";
 import { EngineShop } from "./EngineShop";
 import { DevTree } from "./DevTree";
@@ -349,6 +349,7 @@ export function WorkshopTab({ game, act, goCar }: { game: Game; act: Act; goCar:
           </div>
         )}
       </aside>
+      <GaragePanel game={game} act={act} />
       <DevTree game={game} act={act} />
     </div>
   );

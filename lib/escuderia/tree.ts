@@ -6,7 +6,7 @@
 
 import type { Area } from "./data";
 
-export type Branch = "motor" | "chasis" | "aero" | "fiab" | "pista";
+export type Branch = "motor" | "chasis" | "aero" | "fiab" | "pista" | "taller";
 
 export type Perk = {
   /** Points over the regulations' ceiling for an area. */
@@ -19,6 +19,14 @@ export type Perk = {
   read?: number;
   /** Share fewer retirements. */
   dnf?: number;
+  /** Share cheaper repairs. */
+  repair?: number;
+  /** Extra places in the depósito. */
+  storage?: number;
+  /** Extra share of a part's price recovered when it's taken apart. */
+  salvage?: number;
+  /** Share slower wear of parts. */
+  wear?: number;
 };
 
 export type TreeNode = {
@@ -39,7 +47,7 @@ export type TreeNode = {
 };
 
 export const BRANCH_LABEL: Record<Branch, string> = {
-  motor: "Motor", chasis: "Chasis", aero: "Aerodinámica", fiab: "Fiabilidad", pista: "Pista y fábrica"
+  motor: "Motor", chasis: "Chasis", aero: "Aerodinámica", fiab: "Fiabilidad", pista: "Pista y fábrica", taller: "Taller y depósito"
 };
 
 export const TREE: TreeNode[] = [
@@ -61,6 +69,10 @@ export const TREE: TreeNode[] = [
 
   { id: "p1", branch: "pista", step: 1, name: "Planilla de tandas", blurb: "+1 tanda de prueba por fecha.", cost: 3, perk: { runs: 1 } },
   { id: "p2", branch: "pista", step: 2, name: "Lectura de neumáticos", blurb: "Lo que dice el piloto después de cada tanda es más preciso.", cost: 7, needs: "p1", machine: ["mesa", 1], perk: { read: 0.25 } },
+  { id: "t1", branch: "taller", step: 1, name: "Banco de reparación", blurb: "Reparar piezas cuesta 30 % menos y el depósito suma 2 lugares.", cost: 2, machine: ["banco", 1], perk: { repair: 0.3, storage: 2 } },
+  { id: "t2", branch: "taller", step: 2, name: "Recuperación de piezas", blurb: "Al desarmar una pieza recuperás el doble y se gastan 15 % más despacio.", cost: 5, needs: "t1", machine: ["herramientas", 2], perk: { salvage: 0.25, wear: 0.15 } },
+  { id: "t3", branch: "taller", step: 3, name: "Reacondicionado propio", blurb: "Reparar cuesta otro 30 % menos, 3 lugares más en el depósito y las piezas duran 20 % más.", cost: 10, needs: "t2", machine: ["herramientas", 4], perk: { repair: 0.3, storage: 3, wear: 0.2 } },
+
   { id: "p3", branch: "pista", step: 3, name: "Oficina técnica", blurb: "El auto se desarrolla 20 % más rápido entre fechas.", cost: 15, needs: "p2", designer: true, perk: { dev: 0.2 } }
 ];
 
