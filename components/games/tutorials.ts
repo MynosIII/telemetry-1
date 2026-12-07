@@ -43,8 +43,8 @@ export const ESCUDERIA_TUTORIAL: TutorialStep[] = [
   },
   {
     clip: "escuderia-fecha",
-    es: ["Cada fecha", "Ajustás el auto, probás con tandas y leés lo que dice el piloto. Después corrés y cobrás."],
-    en: ["Each round", "Adjust the car, try it in practice runs and read what the driver says. Then race and get paid."]
+    es: ["Cada fecha", "Ajustás el auto, probás con tandas y leés lo que dice el piloto. Después clasificás y elegís: ver la carrera dando órdenes, dirigirla desde el muro (de F3 para arriba) o simularla."],
+    en: ["Each round", "Adjust the car, try it in practice runs and read what the driver says. Then qualify and choose: watch the race giving orders, run it from the pit wall (F3 and up) or simulate it."]
   },
   {
     clip: "escuderia-taller",

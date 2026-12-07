@@ -3,6 +3,7 @@ import Link from "next/link";
 import { GameLogo } from "@/components/GameLogo";
 import { Escuderia } from "@/components/escuderia/Escuderia";
 import { escuderia } from "@/lib/games";
+import "../pitwall/pitwall.css";
 import "./escuderia.css";
 
 export const metadata: Metadata = {

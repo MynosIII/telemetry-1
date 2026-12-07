@@ -594,7 +594,7 @@ function conceptPenalty(game: Game) {
   return Math.abs(game.design.concept - trackFor(game).twist) * 0.35;
 }
 
-const BASE_LAP: Record<CatId, number> = { kart: 52.4, f4: 96.2, f3: 91.8, f2: 88.5, f1: 82.3 };
+export const BASE_LAP: Record<CatId, number> = { kart: 52.4, f4: 96.2, f3: 91.8, f2: 88.5, f1: 82.3 };
 
 function lapTime(game: Game, setup: [number, number]) {
   const pace = carRating(game) * 0.62 + (game.drivers[0] ? driverRating(game, game.drivers[0]) : 40) * 0.38;
@@ -638,51 +638,84 @@ export function raceBlock(game: Game): string | null {
   return null;
 }
 
-type Entry = { id: string; name: string; team: string; teamId: string; color: string; you: boolean; score: number; cons: number; dnf: number };
+export type Entry = {
+  id: string; name: string; team: string; teamId: string; color: string; you: boolean;
+  /** Race pace on the 0–100 scale of the category: car, driver and how well the car is set up. */
+  score: number; cons: number; dnf: number; car: number; driver: number;
+};
+/** One car's race, in finishing order: finishers first, then the retirements. */
+export type Finish = { id: string; out?: string };
 
-const FAILURES = ["Motor", "Caja de cambios", "Suspensión", "Electrónica", "Frenos", "Pinchazo", "Choque", "Choque"];
+export const FAILURES = ["Motor", "Caja de cambios", "Suspensión", "Electrónica", "Frenos", "Pinchazo", "Choque", "Choque"];
 
-export function runRace(game: Game) {
-  if (raceBlock(game)) return;
-  game.sponsorNote = undefined;
+/** The same weekend always plays the same: reloading the page doesn't reroll the race. */
+export function raceRandom(game: Game, salt = 0) {
+  return mulberry32(game.seed + game.season * 7919 + game.round * 104729 + salt);
+}
+
+/** Everyone on the grid with their pace for this weekend. */
+export function raceField(game: Game, random = raceRandom(game, 1)): Entry[] {
   const c = cat(game);
-  const track = trackFor(game);
   const mech = staffOf(game, "mecanico");
   const carR = carRating(game);
   const fiabR = reliabilityRating(game);
   const entries: Entry[] = [];
   const yourBonus = setupBonus(game) - conceptPenalty(game) + (mech ? mech.skill / 40 : 0);
   for (const driver of game.drivers) {
+    const drv = driverRating(game, driver);
     entries.push({
       id: driver.id, name: driver.name, team: game.name, teamId: YOU, color: carColors(game)[0], you: true,
-      score: carR * 0.62 + driverRating(game, driver) * 0.38 + yourBonus, cons: driver.cons,
+      score: carR * 0.62 + drv * 0.38 + yourBonus, cons: driver.cons, car: carR + yourBonus / 0.62, driver: drv,
       dnf: c.dnf * clamp(1.9 - fiabR / 80, 0.35, 2.6) * (1 - (mech ? mech.skill / 300 : 0))
     });
   }
   for (const rival of game.rivals) {
     for (const d of rival.drivers) {
+      const drv = driverRating(game, d, false);
+      const setup = 1 + random() * 4;
       entries.push({
         id: d.id, name: d.name, team: rival.name, teamId: rival.id, color: rival.color, you: false,
-        score: rival.car * 0.62 + driverRating(game, d, false) * 0.38 + rand(1, 5), cons: d.cons, dnf: c.dnf
+        score: rival.car * 0.62 + drv * 0.38 + setup, cons: d.cons, dnf: c.dnf, car: rival.car + setup / 0.62, driver: drv
       });
     }
   }
-  const grid = entries.map((e) => ({ e, q: e.score + gauss() * 2.5 })).sort((a, b) => b.q - a.q).map((x) => x.e);
+  return entries;
+}
+
+/** Saturday: one flying lap each. */
+export function qualifying(game: Game, field = raceField(game), random = raceRandom(game, 2)): Entry[] {
+  const noise = () => {
+    let u = 0;
+    while (u === 0) u = random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
+  };
+  return field.map((e) => ({ e, q: e.score + noise() * 2.5 })).sort((a, b) => b.q - a.q).map((x) => x.e);
+}
+
+/** Points, money, reputation and the week of work after a race, whoever ran it. */
+export function applyRace(game: Game, grid: Entry[], finish: Finish[], extraNotes: string[] = []) {
+  if (raceBlock(game)) return;
+  game.sponsorNote = undefined;
+  const c = cat(game);
+  const track = trackFor(game);
+  const byId = new Map(grid.map((e) => [e.id, e]));
   const gridPos = new Map(grid.map((e, i) => [e.id, i + 1]));
-  const race = grid.map((e, i) => {
-    const out = Math.random() < e.dnf ? pick(FAILURES) : undefined;
-    return { e, out, r: e.score + gauss() * (3 + (100 - e.cons) / 14) - i * 0.35 };
-  });
-  const finishers = race.filter((x) => !x.out).sort((a, b) => b.r - a.r);
-  const retired = race.filter((x) => x.out);
   const rows: ResultRow[] = [];
-  finishers.forEach((x, i) => {
-    const pts = POINTS[i] ?? 0;
-    rows.push({ pos: i + 1, name: x.e.name, team: x.e.team, color: x.e.color, you: x.e.you, grid: gridPos.get(x.e.id)!, points: pts });
-    game.points[x.e.id] = (game.points[x.e.id] ?? 0) + pts;
-    game.teamPoints[x.e.teamId] = (game.teamPoints[x.e.teamId] ?? 0) + pts;
-  });
-  for (const x of retired) rows.push({ pos: null, name: x.e.name, team: x.e.team, color: x.e.color, you: x.e.you, grid: gridPos.get(x.e.id)!, points: 0, out: x.out });
+  let place = 0;
+  for (const f of finish) {
+    const e = byId.get(f.id);
+    if (!e) continue;
+    if (f.out) {
+      rows.push({ pos: null, name: e.name, team: e.team, color: e.color, you: e.you, grid: gridPos.get(e.id)!, points: 0, out: f.out });
+      continue;
+    }
+    const pts = POINTS[place] ?? 0;
+    place += 1;
+    rows.push({ pos: place, name: e.name, team: e.team, color: e.color, you: e.you, grid: gridPos.get(e.id)!, points: pts });
+    game.points[e.id] = (game.points[e.id] ?? 0) + pts;
+    game.teamPoints[e.teamId] = (game.teamPoints[e.teamId] ?? 0) + pts;
+  }
+  rows.sort((a, b) => (a.pos ?? 999) - (b.pos ?? 999));
 
   const mine = rows.filter((r) => r.you);
   const bestPos = Math.min(...mine.map((r) => r.pos ?? 99));
@@ -713,6 +746,7 @@ export function runRace(game: Game) {
   for (const r of mine) {
     notes.push(r.pos ? `${r.name}: largó ${r.grid}º y terminó ${r.pos}º.` : `${r.name}: largó ${r.grid}º y abandonó (${r.out!.toLowerCase()}).`);
   }
+  notes.push(...extraNotes);
   const focus = focusArea(game);
 
   game.ledger.unshift({ label: `${track.name} · temporada ${game.season}`, lines });
