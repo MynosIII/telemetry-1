@@ -66,7 +66,37 @@ export type PitTrack = {
   incidents: number;
   /** Which side of the car works hardest: [FL, FR, RL, RR]. */
   load: [number, number, number, number];
+  /**
+   * Laps the per-lap rates (wear, incidents, track limits, rubber, weather) were tuned for, divided by the
+   * laps actually raced. 1 on the base calendar; above 1 in a shorter race, below 1 in the full distance.
+   */
+  lapScale?: number;
 };
+
+export type RaceLength = "short" | "medium" | "full";
+export const RACE_LENGTHS: RaceLength[] = ["short", "medium", "full"];
+
+/** Real race distance of each Grand Prix, in laps. */
+const FULL_LAPS: Record<string, number> = {
+  australia: 58, china: 56, japon: 53, bahrein: 57, arabia: 50, miami: 57, canada: 70, monaco: 78, espana: 66,
+  austria: 71, "gran-bretana": 52, belgica: 44, hungria: 70, "paises-bajos": 72, italia: 53, madrid: 57,
+  azerbaiyan: 51, singapur: 62, "estados-unidos": 56, mexico: 71, brasil: 71, "las-vegas": 50, qatar: 57, "abu-dabi": 58
+};
+
+export function lapsFor(track: PitTrack, length: RaceLength) {
+  return length === "short" ? 15 : length === "medium" ? 25 : FULL_LAPS[track.id] ?? track.laps * 3;
+}
+
+/**
+ * The track as raced over `length`. Tyres, incidents and weather are rescaled so a stint, a shower or the
+ * chance of a crash take the same share of the race whatever its length.
+ */
+export function withLength(track: PitTrack, length: RaceLength): PitTrack {
+  const base = trackById(track.id);
+  const laps = lapsFor(base, length);
+  const lapScale = base.laps / laps;
+  return { ...base, laps, abrasion: base.abrasion * lapScale, lapScale };
+}
 
 const LEFT: [number, number, number, number] = [1.06, 0.97, 1.02, 0.95];
 const RIGHT: [number, number, number, number] = [0.97, 1.06, 0.95, 1.02];

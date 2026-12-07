@@ -8,7 +8,7 @@ import "./pitwall.css";
 
 export const metadata: Metadata = {
   title: "PitWall",
-  description: "Sé el ingeniero de carrera: órdenes al piloto, telemetría, neumáticos, nafta y estrategia en carreras de tres minutos."
+  description: "Sé el ingeniero de carrera: órdenes al piloto, telemetría, neumáticos, nafta y estrategia en carreras de 15 o 25 vueltas, o a distancia real."
 };
 
 export default function PitWallPage() {

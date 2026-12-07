@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PIT_DRIVERS, PIT_TEAMS, PIT_TRACKS, POINTS, championshipCalendar, teamOf, trackById, type PitTrack } from "@/lib/pitwall/data";
+import { PIT_DRIVERS, PIT_TEAMS, PIT_TRACKS, POINTS, RACE_LENGTHS, championshipCalendar, lapsFor, teamOf, trackById, withLength, type PitTrack, type RaceLength } from "@/lib/pitwall/data";
 import { formatLap, mulberry32, rollTyreTruth, type Compound, type Stint, type TyreTruth } from "@/lib/pitwall/model";
 import { Race, disqualified, type Weather } from "@/lib/pitwall/race";
 import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
@@ -19,6 +19,8 @@ type Champ = {
   round: number;
   driver: string;
   weekend: boolean;
+  /** Race distance for every round; older saves have none and run the short race. */
+  length?: RaceLength;
   points: Record<string, number>;
   /** Fixes each round's weekend, so leaving and coming back does not reroll the weather or the grid. */
   seed?: number;
@@ -36,6 +38,7 @@ type Weekend = {
   grid: string[] | null;
   phase: Phase;
   weekendFormat: boolean;
+  length: RaceLength;
 };
 
 type ResultRow = { id: string; pos: number | null; gap: number; lapsDown: number; retired: string | null; stints: Compound[]; points: number; grid: number; best: number | null };
@@ -74,14 +77,15 @@ export function PitWall() {
   );
 }
 
-function newWeekend(mode: GameMode, track: PitTrack, driver: string, weekendFormat: boolean, fixedSeed?: number): Weekend {
+function newWeekend(mode: GameMode, base: PitTrack, driver: string, weekendFormat: boolean, length: RaceLength, fixedSeed?: number): Weekend {
+  const track = withLength(base, length);
   const seed = fixedSeed ?? Math.floor(Math.random() * 1e9);
   const random = mulberry32(seed ^ 0x9e3779b9);
   const truth = rollTyreTruth(random);
   const weather = rollWeather(track, random);
   const known = mode === "casual" ? { SOFT: truth.SOFT, MEDIUM: truth.MEDIUM, HARD: truth.HARD } : {};
   const phase: Phase = weekendFormat ? "practice" : "strategy";
-  return { mode, track, driver, seed, truth, weather, known, grid: weekendFormat ? null : quickGrid(track, random).map((e) => e.id), phase, weekendFormat };
+  return { mode, track, driver, seed, truth, weather, known, grid: weekendFormat ? null : quickGrid(track, random).map((e) => e.id), phase, weekendFormat, length };
 }
 
 function Game() {
@@ -122,9 +126,9 @@ function Game() {
     scrollTop();
   };
 
-  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean, seed?: number) => {
+  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean, length: RaceLength, seed?: number) => {
     const track = trackId ? trackById(trackId) : PIT_TRACKS[Math.floor(Math.random() * PIT_TRACKS.length)];
-    setWeekend(newWeekend(m, track, driver, format, seed));
+    setWeekend(newWeekend(m, track, driver, format, length, seed));
     setRace(null);
     setResults(null);
     setScreen("weekend");
@@ -162,11 +166,11 @@ function Game() {
     go({ phase: "results" });
   };
 
-  const startChampionship = (count: number, driver: string, format: boolean) => {
-    const next: Champ = { v: 1, rounds: championshipCalendar(count), round: 0, driver, weekend: format, points: {}, log: [], seed: Math.floor(Math.random() * 1e9) };
+  const startChampionship = (count: number, driver: string, format: boolean, length: RaceLength) => {
+    const next: Champ = { v: 1, rounds: championshipCalendar(count), round: 0, driver, weekend: format, length, points: {}, log: [], seed: Math.floor(Math.random() * 1e9) };
     setChamp(next);
     saveChamp(next);
-    startWeekend("champ", next.rounds[0], driver, format, roundSeed(next));
+    startWeekend("champ", next.rounds[0], driver, format, length, roundSeed(next));
   };
 
   const nextRound = (c: Champ) => {
@@ -180,7 +184,7 @@ function Game() {
       setChamp(current);
       saveChamp(current);
     }
-    startWeekend("champ", current.rounds[current.round], current.driver, current.weekend, roundSeed(current));
+    startWeekend("champ", current.rounds[current.round], current.driver, current.weekend, current.length ?? "short", roundSeed(current));
   };
 
   const title = weekend ? (lang === "en" ? weekend.track.en : weekend.track.es) : "";
@@ -199,9 +203,9 @@ function Game() {
         <Setup
           mode={mode}
           onBack={() => setScreen("menu")}
-          onStart={(trackId, driver, count, format) => {
-            if (mode === "champ") startChampionship(count, driver, format);
-            else startWeekend(mode, trackId, driver, mode === "pro");
+          onStart={(trackId, driver, count, format, length) => {
+            if (mode === "champ") startChampionship(count, driver, format, length);
+            else startWeekend(mode, trackId, driver, mode === "pro", length);
           }}
         />
       )}
@@ -239,7 +243,7 @@ function Game() {
               weekend={weekend}
               title={title}
               champ={weekend.mode === "champ" ? champ : null}
-              onAgain={() => startWeekend(weekend.mode, weekend.track.id, weekend.driver, weekend.weekendFormat)}
+              onAgain={() => startWeekend(weekend.mode, weekend.track.id, weekend.driver, weekend.weekendFormat, weekend.length)}
               onMenu={() => { setWeekend(null); setScreen("menu"); }}
               onStandings={() => setScreen("standings")}
             />
@@ -281,7 +285,10 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
         <summary>{t("Cómo se juega", "How to play")}</summary>
         <ul>
           <li>{t("Push gana tiempo pero calienta y gasta las gomas. Bajá el ritmo para cuidarlas.", "Push gains time but heats and wears the tyres. Slow down to save them.")}</li>
+          <li>{t("Push también gasta bastante más nafta: si atacás mucho, después vas a tener que ahorrar.", "Push also burns a lot more fuel: attack too much and you'll have to save later.")}</li>
           <li>{t("Lift & coast ahorra nafta y enfría el motor, a costa de tiempo por vuelta.", "Lift & coast saves fuel and cools the engine, at a cost per lap.")}</li>
+          <li>{t("Detrás de otro auto (hasta unos 8 segundos) el aire sucio te frena y recalienta las gomas. A menos de un segundo tenés el modo overtake y pasar es más fácil. En aire limpio se rueda más rápido: elegí bien dónde salís de boxes.", "Behind another car (up to about 8 seconds) dirty air slows you and overheats the tyres. Under a second you get overtake mode and passing is easier. Clean air is faster: choose where you rejoin from the pits.")}</li>
+          <li>{t("Preguntale al piloto por las gomas, el auto, el motor o el clima, y a estrategia dónde salís si parás o qué muestra el radar.", "Ask the driver about the tyres, the car, the engine or the weather, and strategy where you'd rejoin or what the radar shows.")}</li>
           <li>{t("El desgaste no se ve en pista: lo dicen los tiempos, las temperaturas y el piloto. Al parar, boxes te informa el de cada rueda.", "Wear isn't shown on track: lap times, temperatures and the driver tell you. At the stop the crew reports each tyre.")}</li>
           <li>{t("Box hay que pedirlo antes del final de la vuelta. Bajo safety car, parar cuesta mucho menos.", "Call box before the end of the lap. Under the safety car a stop costs much less.")}</li>
           <li>{t("Con tres avisos por límites de pista llega la bandera blanca y negra; después, 5 segundos por cada uno.", "Three track limits warnings bring the black and white flag; after that, 5 seconds each.")}</li>
@@ -291,12 +298,17 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
   );
 }
 
-function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; onStart: (trackId: string | null, driver: string, count: number, format: boolean) => void }) {
+function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; onStart: (trackId: string | null, driver: string, count: number, format: boolean, length: RaceLength) => void }) {
   const { t, lang } = useLang();
   const [driver, setDriver] = useState("colapinto");
   const [trackId, setTrackId] = useState<string>("");
   const [count, setCount] = useState(5);
   const [format, setFormat] = useState(false);
+  const [length, setLength] = useState<RaceLength>("short");
+  const chosen = trackId ? trackById(trackId) : null;
+  const lengthLabel = (value: RaceLength) => value === "full"
+    ? (chosen && mode !== "champ" ? t(`Distancia real (${lapsFor(chosen, "full")} vueltas)`, `Full distance (${lapsFor(chosen, "full")} laps)`) : t("Distancia real", "Full distance"))
+    : t(`${lapsFor(PIT_TRACKS[0], value)} vueltas`, `${lapsFor(PIT_TRACKS[0], value)} laps`);
   const titles: Record<GameMode, string> = { casual: "Casual", pro: "Pro", champ: t("Campeonato", "Championship") };
   return (
     <div className="pw-stage">
@@ -342,10 +354,16 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
             </select>
           </label>
         )}
+        <fieldset className="pw-choice">
+          <legend>{t("Largo de carrera", "Race length")}</legend>
+          {RACE_LENGTHS.map((value) => (
+            <button key={value} type="button" aria-pressed={length === value} onClick={() => setLength(value)}>{lengthLabel(value)}</button>
+          ))}
+        </fieldset>
       </div>
       <div className="pw-actions">
         <button type="button" className="pw-button" onClick={onBack}>{t("Volver", "Back")}</button>
-        <button type="button" className="pw-primary" onClick={() => onStart(trackId || null, driver, count, format)}>{t("Empezar", "Start")}</button>
+        <button type="button" className="pw-primary" onClick={() => onStart(trackId || null, driver, count, format, length)}>{t("Empezar", "Start")}</button>
       </div>
     </div>
   );

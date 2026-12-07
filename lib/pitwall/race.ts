@@ -1,10 +1,11 @@
 import { PIT_DRIVERS, teamOf, type PitDriver, type PitTeam, type PitTrack } from "./data";
 import {
-  DRY, FUEL_PACE, MODE_FUEL, MODE_PACE, MODE_WEAR, TYRES, carPace, driverTyreCare, fuelPerLap, gaussian, mulberry32,
+  DIRTY_PACE, DIRTY_PASS, DIRTY_WEAR, DRY, FUEL_PACE, OVERTAKE_GAP, OVERTAKE_PACE, OVERTAKE_PASS, dirtyLevel, MODE_FUEL, MODE_PACE, MODE_WEAR, TYRES, carPace, driverTyreCare, fuelPerLap, gaussian, mulberry32,
   planIsLegal, rankPlans, tempPenalty, tempWear, tyreTempTarget, wearPenalty, wetPenalty,
   type Compound, type Lang, type Mode, type Stint, type TyreTruth
 } from "./model";
 import { indexAtFraction, type TrackGeometry } from "./track";
+import { firstWetCorner, rainShape, wetAt, windAngle } from "./weather";
 
 export type RadioFrom = "driver" | "race" | "strategy" | "you" | "pit";
 export type RadioMessage = { id: number; lap: number; from: RadioFrom; text: string; tone?: "warn" | "bad" | "good"; wear?: number[] };
@@ -59,12 +60,30 @@ export type Car = {
   plan: Stint[];
   planOffset: number;
   pace: number;
-  dirty: boolean;
+  /** Dirty air from the car ahead, 0 (clean) to 1 (under a second). */
+  dirty: number;
+  /** Seconds to the car ahead on the road, null when nobody is ahead. */
+  gapAhead: number | null;
+  /** Overtake mode: under a second behind the car ahead, from the second lap. */
+  overtake: boolean;
+  /** Lap-time factor off the line: reaction and getaway. */
+  launch: number;
+  /** Wear at the start of the current lap and how much the last full lap took. */
+  lapWearStart: number;
+  lastLapWear: number;
   punctured: boolean;
   flags: Set<string>;
 };
 
 export type Flag = "green" | "sc" | "vsc" | "chequered";
+
+/** What the engineer can ask on the radio: the first six go to the driver, the rest to the strategists. */
+export type Question = "tyres" | "balance" | "engine" | "weather" | "ahead" | "behind" | "life" | "pitExit" | "radar";
+export const DRIVER_QUESTIONS: Question[] = ["tyres", "balance", "engine", "weather", "ahead", "behind"];
+export const STRATEGY_QUESTIONS: Question[] = ["life", "pitExit", "radar"];
+
+/** Where the car would rejoin after a stop this lap. */
+export type PitExit = { position: number; ahead: Car | null; gapAhead: number | null; behind: Car | null; gapBehind: number | null; loss: number };
 
 const L = (lang: Lang, es: string, en: string) => (lang === "en" ? en : es);
 const NAMES: Record<Compound, [string, string]> = {
@@ -88,6 +107,11 @@ export class Race {
   problemCorners: number[];
   /** Speed, throttle and brake through the player's current and previous lap. */
   trace = { current: [] as number[], previous: [] as number[], throttle: [] as number[], brake: [] as number[] };
+  /** Real seconds on the grid before the race starts, and when the lights go out. */
+  startClock = 0;
+  lightsOutAt = 5;
+  /** Direction the weather comes from, radians in map space. */
+  windAngle = 0;
   private random: () => number;
   private ticks = 0;
   private nextId = 1;
@@ -113,11 +137,19 @@ export class Race {
         fuel, mode: "normal", careful: null, box: null, pitTimer: 0, inPit: false, stops: 0,
         stints: [{ compound: plan[0].compound, from: 0, to: null }],
         strikes: 0, penalty: 0, retired: null, finished: false, finishTime: 0,
-        plan, planOffset: Math.round(gaussian(this.random) * 1.2),
-        pace: carPace(team.perf, driver.rating), dirty: false, punctured: false, flags: new Set()
+        plan, planOffset: Math.round((gaussian(this.random) * 1.2) / this.lapScale),
+        pace: carPace(team.perf, driver.rating), dirty: 0, gapAhead: null, overtake: false, launch: 1.2, lapWearStart: 0, lastLapWear: 0, punctured: false, flags: new Set()
       } satisfies Car;
     });
     this.order = [...this.cars];
+    for (const car of this.cars) {
+      const dice = this.dice(car, 0, 6);
+      // Most starts are clean; now and then someone bogs down or gets a flyer.
+      const reaction = gaussian(dice) * 0.025 + (dice() < 0.08 ? 0.07 : 0) - (car.driver.rating - 85) * 0.0012;
+      car.launch = 1.2 + reaction;
+    }
+    this.lightsOutAt = 4.6 + this.random() * 1.6;
+    this.windAngle = windAngle(cfg.seed);
     const corners = cfg.geo.corners.map((c) => c.number);
     const pickCorner = () => corners[Math.floor(this.random() * corners.length)] ?? 1;
     const first = pickCorner();
@@ -141,6 +173,20 @@ export class Race {
 
   get lang() {
     return this.cfg.lang;
+  }
+
+  /** Per-lap rates were tuned on the base distance: above 1 in a shorter race, below 1 in a longer one. */
+  get lapScale() {
+    return this.cfg.track.lapScale ?? 1;
+  }
+
+  /** Red lights showing on the gantry (0–5), and whether they have gone out. */
+  get lights() {
+    return Math.max(0, Math.min(5, Math.floor(this.startClock - 0.4)));
+  }
+
+  get lightsOut() {
+    return this.startClock >= this.lightsOutAt;
   }
 
   planText(plan: Stint[]) {
@@ -200,6 +246,200 @@ export class Race {
     this.say("driver", L(lang, des, den));
   }
 
+  /** Seconds a stop costs now (the pit lane is slower than the field only under green). */
+  stopLoss() {
+    const loss = this.cfg.track.pitLoss + 2.4;
+    return this.flag === "sc" ? loss / 1.6 : this.flag === "vsc" ? loss / 1.5 : loss;
+  }
+
+  /** Where the player would come out if the car boxed on this lap. */
+  pitExit(): PitExit {
+    const car = this.player;
+    const loss = this.stopLoss();
+    const lap = this.lapTimeOf(car);
+    // Everyone else on the road, by how far ahead of us they are in seconds; after the stop we drop back by `loss`.
+    const others = this.order
+      .filter((other) => other !== car && !other.retired && !other.finished)
+      .map((other) => ({ other, gap: (other.dist - car.dist) * lap + (other.inPit ? -other.pitTimer : 0) }))
+      .map(({ other, gap }) => ({ other, after: gap + loss }))
+      .sort((a, b) => a.after - b.after);
+    const front = others.filter((entry) => entry.after > 0);
+    const back = others.filter((entry) => entry.after <= 0);
+    const ahead = front[0] ?? null;
+    const behind = back[back.length - 1] ?? null;
+    return {
+      position: this.order.filter((other) => other.finished).length + front.length + 1,
+      ahead: ahead?.other ?? null,
+      gapAhead: ahead ? ahead.after : null,
+      behind: behind?.other ?? null,
+      gapBehind: behind ? -behind.after : null,
+      loss
+    };
+  }
+
+  /** The engineer asks; the driver or the strategists answer from what the car and the race are doing. */
+  ask(question: Question) {
+    const car = this.player;
+    if (car.retired || car.finished) return;
+    const lang = this.lang;
+    const t = (es: string, en: string) => L(lang, es, en);
+    const askText: Record<Question, [string, string]> = {
+      tyres: ["¿Cómo están las gomas?", "How are the tyres?"],
+      balance: ["¿Cómo se siente el auto?", "How does the car feel?"],
+      engine: ["¿Cómo va el motor?", "How's the engine?"],
+      weather: ["¿Cómo ves el clima?", "How's the weather looking?"],
+      ahead: ["¿Podés pasarlo?", "Can you pass him?"],
+      behind: ["¿Cómo viene el de atrás?", "How's the car behind?"],
+      life: ["¿Cuánto les queda a las gomas?", "How long will the tyres last?"],
+      pitExit: ["¿Dónde salimos si paramos ahora?", "Where do we come out if we box now?"],
+      radar: ["¿Qué muestra el radar?", "What's the radar showing?"]
+    };
+    this.say("you", t(...askText[question]));
+    const { lo, hi } = TYRES[car.compound];
+    const temps = car.temps;
+    const avg = (temps[0] + temps[1] + temps[2] + temps[3]) / 4;
+    const wetTyre = car.compound === "INTERMEDIATE" || car.compound === "WET";
+    const index = this.order.indexOf(car);
+    const ahead = this.order[index - 1];
+    const behind = this.order[index + 1];
+    const lapNow = Math.floor(car.dist);
+    const pick = (options: string[]) => options[(lapNow + options.length) % options.length];
+
+    if (car.inPit && question !== "radar" && question !== "life") {
+      this.say("driver", t("Estoy en boxes, preguntame afuera.", "I'm in the pit lane, ask me when I'm out."));
+      return;
+    }
+
+    switch (question) {
+      case "tyres": {
+        // The driver feels grip, not percentages.
+        const w = car.wear;
+        let feel = w < 0.25 ? pick([t("Están bien, mucho agarre todavía.", "They're good, plenty of grip."), t("Bien, las gomas responden.", "Fine, the tyres feel strong.")])
+          : w < 0.5 ? t("Bien, empieza a notarse algo de degradación.", "Okay, starting to feel some degradation.")
+            : w < 0.7 ? t("Están cayendo. Pierdo tracción en las salidas.", "They're going off. Losing traction on exit.")
+              : w < 0.86 ? t("Muy gastadas. Patino en cada curva.", "Very worn. Sliding in every corner.")
+                : t("¡No queda nada! Así no llego.", "Nothing left! I won't make it like this.");
+        if (avg > hi + 3) feel += " " + (temps[0] + temps[1] > temps[2] + temps[3] ? t("Las delanteras están muy calientes.", "The fronts are too hot.") : t("Las traseras se recalientan.", "The rears are overheating."));
+        else if (avg < lo - 4) feel += " " + t("Están frías, no entran en temperatura.", "They're cold, not switching on.");
+        if (car.dirty > 0.5 && ahead) feel += " " + t(`Atrás de ${ahead.driver.code} se calientan más.`, `Behind ${ahead.driver.code} they heat up more.`);
+        this.say("driver", feel, w >= 0.7 ? "warn" : undefined);
+        return;
+      }
+      case "balance": {
+        const front = (temps[0] + temps[1]) / 2;
+        const rear = (temps[2] + temps[3]) / 2;
+        const parts: string[] = [];
+        if (this.wet > 0.3 && !wetTyre) parts.push(t("¡No hay agarre, es una pista de patinaje!", "No grip, it's like ice out here!"));
+        else if (this.wet > 0.05 && !wetTyre) parts.push(t("Hay agua en algunos sectores, cuesta encontrar agarre.", "Water in places, hard to find grip."));
+        else if (wetTyre && this.wet < 0.2) parts.push(t("La pista se seca y estas gomas se están destruyendo.", "The track is drying and these tyres are getting destroyed."));
+        if (front > rear + 6) parts.push(t("Subvira en las curvas lentas.", "Understeer in the slow corners."));
+        else if (rear > front + 6) parts.push(t("Sobrevira a la salida, la cola se mueve.", "Oversteer on exit, the rear is moving."));
+        if (car.dirty > 0.5 && ahead) parts.push(t(`Pegado a ${ahead.driver.code} pierdo carga en las curvas rápidas.`, `Close to ${ahead.driver.code} I lose downforce in the fast corners.`));
+        else if (car.dirty === 0) parts.push(t("En aire limpio el auto va bien.", "In clean air the car feels good."));
+        if (car.fuel < 10) parts.push(t("Liviano, el auto está más vivo.", "Light now, the car is more alive."));
+        if (!parts.length) parts.push(t("El balance está bien, sin quejas.", "Balance is good, no complaints."));
+        this.say("driver", parts.join(" "));
+        return;
+      }
+      case "engine": {
+        const e = car.engine;
+        const text = e > 124 ? t("¡Pierde potencia y huele a quemado! Hay que enfriarlo ya.", "It's losing power and I can smell burning! We need to cool it now.")
+          : e > 119 ? t("Lo siento caliente, perdemos algo en las rectas.", "It feels hot, losing a bit on the straights.")
+            : t("El motor está perfecto.", "Engine feels perfect.");
+        const margin = this.fuelMargin(car);
+        const fuel = margin < -0.15 ? t(` El tablero dice que no nos alcanza la nafta: ${Math.abs(margin).toFixed(1)} vueltas cortos.`, ` The dash says we're short on fuel: ${Math.abs(margin).toFixed(1)} laps.`)
+          : margin > 0.8 ? t(" Tengo nafta de sobra para atacar.", " I've got fuel to spare to attack.") : "";
+        this.say("driver", text + fuel, e > 124 || margin < -0.15 ? "bad" : e > 119 ? "warn" : undefined);
+        return;
+      }
+      case "weather": {
+        const { rainLap } = this.cfg.weather;
+        const lap = this.firstRunning()?.dist ?? 0;
+        let text: string;
+        if (this.wet > 0.6) text = t("Llueve fuerte, casi no veo nada con el spray.", "Raining hard, I can barely see in the spray.");
+        else if (this.wet > 0.3) text = t("Llueve parejo, la pista está mojada en todos lados.", "Steady rain, the track is wet everywhere.");
+        else if (this.wet > 0.05) text = rainLap !== null && lap > rainLap + rainShape(this.cfg.weather, this.lapScale).ramp
+          ? t("Paró de llover, se va formando la línea seca.", "It's stopped, a dry line is coming.")
+          : t(`Caen unas gotas, sobre todo en la curva ${this.firstWetCorner()}.`, `A few drops, mostly at turn ${this.firstWetCorner()}.`);
+        else if (rainLap !== null && rainLap - lap < 3 / this.lapScale && rainLap > lap) text = t("Se puso muy oscuro de un lado del circuito.", "It's gone really dark on one side of the circuit.");
+        else if (this.cfg.weather.forecast >= 0.2) text = t("Hay nubes, pero por ahora seco.", "Some clouds, but dry for now.");
+        else text = t("Seco, ni una nube.", "Dry, not a cloud.");
+        this.say("driver", text);
+        return;
+      }
+      case "ahead": {
+        if (!ahead || ahead.retired) { this.say("driver", t("No hay nadie adelante, voy solo.", "Nobody ahead, I'm on my own.")); return; }
+        const gap = car.gapAhead ?? 99;
+        const delta = this.cleanLap(ahead) - this.cleanLap(car);
+        const need = this.cfg.track.overtake + DIRTY_PASS - OVERTAKE_PASS;
+        let text: string;
+        if (gap > 4) text = t(`${ahead.driver.code} está lejos, a ${gap.toFixed(1)} s.`, `${ahead.driver.code} is a long way up the road, ${gap.toFixed(1)} s.`);
+        else if (delta < 0.1) text = t(`${ahead.driver.code} va igual o más rápido. No lo voy a pasar.`, `${ahead.driver.code} is as quick or quicker. I can't get him.`);
+        else if (delta < need) text = t(`Soy más rápido pero no alcanza: en las curvas pierdo el aire. Necesito más diferencia de gomas.`, `I'm quicker but not enough: I lose the air in the corners. I need a bigger tyre offset.`);
+        else text = car.overtake
+          ? t(`Con el overtake lo tengo, dame una vuelta.`, `With overtake mode I've got him, give me a lap.`)
+          : t(`Soy más rápido. Si me pongo a menos de un segundo, con el overtake lo paso.`, `I'm quicker. Get me under a second and overtake mode will do it.`);
+        if (ahead.tyreAge > car.tyreAge + 6 && ahead.compound === car.compound) text += " " + t("Tiene gomas mucho más viejas.", "His tyres are much older.");
+        this.say("driver", text);
+        return;
+      }
+      case "behind": {
+        if (!behind || behind.retired || behind.inPit) { this.say("driver", t("No tengo a nadie cerca atrás.", "Nobody close behind.")); return; }
+        const gap = behind.gapAhead ?? 99;
+        const faster = this.cleanLap(behind) < this.cleanLap(car) - 0.2;
+        const text = gap > 3 ? t(`${behind.driver.code} a ${gap.toFixed(1)} s, sin presión.`, `${behind.driver.code} ${gap.toFixed(1)} s back, no pressure.`)
+          : gap < OVERTAKE_GAP ? (faster ? t(`¡${behind.driver.code} está encima con el overtake y es más rápido!`, `${behind.driver.code} is right on me with overtake mode and he's quicker!`) : t(`${behind.driver.code} pegado, pero lo aguanto.`, `${behind.driver.code} is close, but I can hold him.`))
+            : faster ? t(`${behind.driver.code} se acerca, viene más rápido.`, `${behind.driver.code} is closing, he's quicker.`) : t(`${behind.driver.code} cerca, mismo ritmo.`, `${behind.driver.code} close, same pace.`);
+        this.say("driver", text, gap < OVERTAKE_GAP && faster ? "warn" : undefined);
+        return;
+      }
+      case "life": {
+        // From the lap times the strategists read the wear with some error.
+        const rate = TYRES[car.compound].wear * this.cfg.track.abrasion * this.cfg.truth[car.compound] * driverTyreCare(car.driver.rating);
+        const noise = 1 + (this.dice(car, lapNow, 7)() - 0.5) * 0.2;
+        const left = Math.max(0, Math.floor(((0.75 - car.wear) / rate) * noise));
+        const toGo = this.cfg.track.laps - lapNow;
+        const text = left >= toGo ? t(`Llegan al final con este ritmo (quedan ${toGo} vueltas).`, `They'll make the end at this pace (${toGo} laps to go).`)
+          : left <= 0 ? t("Ya están pasadas. Cada vuelta afuera nos cuesta mucho.", "They're past it. Every lap out costs us a lot.")
+            : t(`Unas ${left} vueltas antes de que caigan, según los tiempos.`, `About ${left} laps before they drop off, from the lap times.`);
+        this.say("strategy", text, left <= 1 && left < toGo ? "warn" : undefined);
+        return;
+      }
+      case "pitExit": {
+        const exit = this.pitExit();
+        let text = t(`Saldríamos P${exit.position}`, `We'd come out P${exit.position}`);
+        if (exit.ahead && exit.gapAhead !== null) {
+          text += exit.gapAhead < 1.5
+            ? t(`, ${exit.gapAhead.toFixed(1)} s detrás de ${exit.ahead.driver.code}: aire sucio.`, `, ${exit.gapAhead.toFixed(1)} s behind ${exit.ahead.driver.code}: dirty air.`)
+            : exit.gapAhead < 4
+              ? t(`, ${exit.gapAhead.toFixed(1)} s detrás de ${exit.ahead.driver.code}, todavía en su estela.`, `, ${exit.gapAhead.toFixed(1)} s behind ${exit.ahead.driver.code}, still in his wake.`)
+              : t(`, con ${exit.gapAhead.toFixed(1)} s de aire limpio hasta ${exit.ahead.driver.code}.`, `, with ${exit.gapAhead.toFixed(1)} s of clean air to ${exit.ahead.driver.code}.`);
+        } else text += t(", con la pista libre adelante.", ", with a clear track ahead.");
+        if (exit.behind && exit.gapBehind !== null && exit.gapBehind < 1.5) text += " " + t(`${exit.behind.driver.code} sale pegado atrás.`, `${exit.behind.driver.code} would be right behind.`);
+        if (this.flag === "sc" || this.flag === "vsc") text += " " + t("Bajo neutralización la parada cuesta menos.", "Under neutralisation the stop is cheaper.");
+        this.say("strategy", text);
+        return;
+      }
+      case "radar": {
+        const { rainLap, forecast } = this.cfg.weather;
+        const lap = this.firstRunning()?.dist ?? 0;
+        const { ramp, hold } = rainShape(this.cfg.weather, this.lapScale);
+        let text: string;
+        if (rainLap === null) text = forecast >= 0.2 ? t("Hay celdas cerca, pero se mueven de costado. No deberían pasar por el circuito.", "There are cells nearby, but they're moving across. They shouldn't hit the circuit.") : t("Radar limpio, nada en camino.", "Radar is clear, nothing coming.");
+        else if (lap < rainLap) {
+          const eta = Math.max(1, Math.round(rainLap - lap));
+          const strength = this.cfg.weather.peak > 0.65 ? t("fuerte", "heavy") : this.cfg.weather.peak > 0.45 ? t("moderada", "moderate") : t("débil", "light");
+          text = t(`Lluvia ${strength} en ~${eta} ${eta === 1 ? "vuelta" : "vueltas"}, entra por la curva ${this.firstWetCorner()}. Dura unas ${Math.round(ramp + hold)} vueltas.`, `${strength.charAt(0).toUpperCase() + strength.slice(1)} rain in ~${eta} ${eta === 1 ? "lap" : "laps"}, arriving at turn ${this.firstWetCorner()}. Lasts about ${Math.round(ramp + hold)} laps.`);
+        } else if (lap < rainLap + ramp + hold) {
+          const left = Math.max(1, Math.round(rainLap + ramp + hold - lap));
+          text = t(`Sigue lloviendo unas ${left} ${left === 1 ? "vuelta" : "vueltas"} más; después se va.`, `Rain for about ${left} more ${left === 1 ? "lap" : "laps"}, then it moves away.`);
+        } else text = this.wet > 0.2 ? t("La lluvia ya pasó. La pista se va secando.", "The rain has passed. The track is drying.") : t("Ya no hay lluvia en el radar.", "No more rain on the radar.");
+        this.say("strategy", text);
+        return;
+      }
+    }
+  }
+
   fuelMargin(car: Car) {
     const remaining = this.cfg.track.laps - car.dist;
     return car.fuel / fuelPerLap(this.cfg.track) - remaining;
@@ -210,20 +450,33 @@ export class Race {
     const avgTemp = (car.temps[0] + car.temps[1] + car.temps[2] + car.temps[3]) / 4;
     let time = track.baseLap - 2.1 + car.pace + TYRES[car.compound].pace + wetPenalty(car.compound, this.wet)
       + wearPenalty(car.wear) + tempPenalty(avgTemp, car.compound) + car.fuel * FUEL_PACE + MODE_PACE[car.mode]
-      + car.lapNoise - Math.min(1, this.leaderLap * 0.012);
+      + car.lapNoise - Math.min(1, this.leaderLap * 0.012 * this.lapScale);
     if (car.careful !== null) time += 0.08;
-    if (car.dirty) time += 0.15;
+    time += car.dirty * DIRTY_PACE - (car.overtake ? OVERTAKE_PACE : 0);
     if (car.engine > 124) time += 0.5;
     if (car.punctured) time += 25;
     if (car.fuel <= 0) time += 60;
     return time;
   }
 
+  /** Lap time with the air around the car taken out: the pace it has to attack or defend with. */
+  cleanLap(car: Car) {
+    return this.lapTimeOf(car) - car.dirty * DIRTY_PACE + (car.overtake ? OVERTAKE_PACE : 0);
+  }
+
   step(realDt: number, speed: number) {
     if (this.done) return;
+    if (!this.lightsOut) {
+      // Formation done, the field sits on the grid while the lights come on one by one.
+      // The grid always plays in real time, so the start can be watched.
+      if (speed > 0) this.startClock += Math.min(realDt, 0.1);
+      if (this.lightsOut) this.say("race", L(this.lang, "Se apagan las luces. ¡Largada!", "Lights out. Away we go!"));
+      return;
+    }
     this.started = true;
     const track = this.cfg.track;
-    const scale = track.baseLap / (200 / track.laps);
+    // About ten and a half real seconds a lap at ×1, whatever the distance.
+    const scale = track.baseLap / 10.5;
     let remaining = Math.min(realDt, 0.1) * scale * speed;
     while (remaining > 0) {
       const dt = Math.min(remaining, 0.4);
@@ -254,14 +507,14 @@ export class Race {
       let lapTime = this.lapTimeOf(car);
       if (this.flag === "vsc") lapTime = Math.max(lapTime, track.baseLap * 1.35);
       if (this.flag === "sc") lapTime = Math.max(lapTime, track.baseLap * (car === this.firstRunning() ? 1.45 : 1.25));
-      if (!this.started || this.time < 1) lapTime *= 1.2;
+      if (car.dist < 0.12) lapTime *= car.launch;
       const frac = dt / lapTime;
       car.dist += frac;
 
       const mode = neutral ? "conserve" : car.mode;
       const wearRate = TYRES[car.compound].wear * track.abrasion * this.cfg.truth[car.compound] * MODE_WEAR[mode]
         * tempWear((car.temps[0] + car.temps[1] + car.temps[2] + car.temps[3]) / 4, car.compound)
-        * driverTyreCare(car.driver.rating) * (car.dirty ? 1.1 : 1) * (neutral ? 0.3 : 1)
+        * driverTyreCare(car.driver.rating) * (1 + car.dirty * DIRTY_WEAR) * (neutral ? 0.3 : 1)
         * (car.compound !== "INTERMEDIATE" && car.compound !== "WET" ? 1 - this.wet * 0.4 : this.wet < 0.25 ? 2.4 : 1);
       car.wear += wearRate * frac;
       car.fuel = Math.max(0, car.fuel - burn * MODE_FUEL[car.mode] * (neutral ? 0.45 : 1) * frac);
@@ -269,7 +522,7 @@ export class Race {
       const target = tyreTempTarget(car.compound, car.mode, track, car.wear, this.wet, car.dirty) - (this.flag === "sc" ? 22 : this.flag === "vsc" ? 15 : 0);
       const k = Math.min(1, frac / 0.35);
       for (let i = 0; i < 4; i++) car.temps[i] += (target + (track.load[i] - 1) * 60 - car.temps[i]) * k;
-      const engineTarget = 104 + (track.trackTemp - 30) * 0.4 + (car.mode === "push" ? 9 : car.mode === "lac" ? -7 : car.mode === "conserve" ? -3 : 0) + (car.dirty ? 7 : 0) - (neutral ? 12 : 0);
+      const engineTarget = 104 + (track.trackTemp - 30) * 0.4 + (car.mode === "push" ? 9 : car.mode === "lac" ? -7 : car.mode === "conserve" ? -3 : 0) + car.dirty * 5 - (neutral ? 12 : 0);
       car.engine += (engineTarget - car.engine) * Math.min(1, frac / 0.6);
 
       // Sector and lap lines (counted once, even if traffic pushes the car back a little).
@@ -286,6 +539,10 @@ export class Race {
     this.leaderLap = Math.max(0, Math.floor(this.firstRunning()?.dist ?? 0));
     if (this.flag !== "green" && this.flag !== "chequered" && this.leaderLap >= this.flagUntilLap) this.endNeutral();
     if (this.cars.every((car) => car.finished || car.retired)) this.finish();
+  }
+
+  firstWetCorner() {
+    return firstWetCorner(this.cfg.geo, this.windAngle);
   }
 
   firstRunning() {
@@ -305,6 +562,8 @@ export class Race {
     car.tyreAge += 1;
     const dice = this.dice(car, lapNumber, 1);
     car.lapNoise = gaussian(dice) * 0.15 * (1 + (90 - car.driver.rating) * 0.02);
+    if (car.tyreAge > 1) car.lastLapWear = car.wear - car.lapWearStart;
+    car.lapWearStart = car.wear;
 
     if (this.flag === "chequered" || lapNumber >= track.laps) {
       if (this.flag !== "chequered") {
@@ -343,7 +602,7 @@ export class Race {
     // Track limits.
     if (!car.inPit && this.flag === "green") {
       const active = this.problemCorners[lapNumber > track.laps / 2 ? 1 : 0];
-      const base = { push: 0.16, normal: 0.05, conserve: 0.02, lac: 0.01 }[car.mode] * (car.player ? 1 : 0.6);
+      const base = { push: 0.16, normal: 0.05, conserve: 0.02, lac: 0.01 }[car.mode] * (car.player ? 1 : 0.6) * this.lapScale;
       const careful = car.careful === active ? 0.15 : 1;
       if (dice() < base * careful * (1 + (88 - car.driver.rating) * 0.03)) {
         car.strikes += 1;
@@ -369,6 +628,7 @@ export class Race {
         const exposure = 0.3 + (car.mode === "push" ? 1.8 : 0) + (slickInWet ? 4 : 0) + (car.wear > 0.9 ? 2 : 0);
         risk = 0.0022 * track.incidents * exposure * (1 + this.wet * 3) * (this.cfg.casual ? 0.6 : 1);
       }
+      risk *= this.lapScale;
       if (car.engine > 124) risk += (car.engine - 124) * 0.01;
       if (dice() < risk) this.retire(car, car.engine > 124 && dice() < 0.5 ? L(lang, "Motor", "Engine") : L(lang, "Accidente", "Crash"));
     }
@@ -438,18 +698,16 @@ export class Race {
   }
 
   private updateWeather() {
-    const { rainLap, peak, hold } = this.cfg.weather;
+    const { rainLap } = this.cfg.weather;
     const lap = (this.firstRunning()?.dist ?? 0);
     if (rainLap === null) return;
     const before = this.wet;
-    if (lap < rainLap) this.wet = 0;
-    else if (lap < rainLap + 2) this.wet = peak * ((lap - rainLap) / 2);
-    else if (lap < rainLap + 2 + hold) this.wet = peak;
-    else this.wet = Math.max(0, peak - (lap - rainLap - 2 - hold) * 0.14);
+    this.wet = wetAt(this.cfg.weather, lap, this.lapScale);
+    const { ramp } = rainShape(this.cfg.weather, this.lapScale);
     const lang = this.lang;
-    if (before === 0 && this.wet > 0) this.say("driver", L(lang, `Empieza a llover en la curva ${this.problemCorners[0]}.`, `It's starting to rain at turn ${this.problemCorners[0]}.`), "warn");
+    if (before === 0 && this.wet > 0) this.say("driver", L(lang, `Empieza a llover en la curva ${this.firstWetCorner()}.`, `It's starting to rain at turn ${this.firstWetCorner()}.`), "warn");
     if (before < 0.3 && this.wet >= 0.3) this.say("race", L(lang, "Pista declarada mojada.", "Track declared wet."));
-    if (before > 0.2 && this.wet <= 0.2 && lap > rainLap + 2) this.say("driver", L(lang, "Se está secando, ya hay una línea seca.", "It's drying, there's a dry line now."));
+    if (before > 0.2 && this.wet <= 0.2 && lap > rainLap + ramp) this.say("driver", L(lang, "Se está secando, ya hay una línea seca.", "It's drying, there's a dry line now."));
     if (Math.floor(lap) === rainLap - 3 && !this.radio.some((m) => m.text.includes("~3"))) {
       this.say("strategy", L(lang, "Lluvia en ~3 vueltas según el radar.", "Rain in ~3 laps on the radar."));
     }
@@ -460,17 +718,28 @@ export class Race {
     const neutral = this.flag === "sc" || this.flag === "vsc";
     const track = this.cfg.track;
     let ahead: Car | null = null;
+    const clean = (car: Car) => this.cleanLap(car);
     for (const car of sorted) {
       if (car.retired) continue;
-      if (car.inPit || car.finished) { car.dirty = false; continue; }
-      if (!ahead) { ahead = car; car.dirty = false; continue; }
+      if (car.inPit || car.finished) { car.dirty = 0; car.overtake = false; car.gapAhead = null; continue; }
+      if (!ahead) { ahead = car; car.dirty = 0; car.overtake = false; car.gapAhead = null; continue; }
       const myLap = this.lapTimeOf(car);
       const gapSeconds = (ahead.dist - car.dist) * myLap;
-      car.dirty = !neutral && gapSeconds < 1;
+      car.gapAhead = gapSeconds;
+      car.dirty = neutral || car.dist < 0.3 ? 0 : dirtyLevel(gapSeconds);
+      const overtake = !neutral && this.flag !== "chequered" && car.dist >= 1 && gapSeconds < OVERTAKE_GAP;
+      if (car.player && overtake && !car.overtake && !car.flags.has(`om-${ahead.driver.id}`)) {
+        car.flags.add(`om-${ahead.driver.id}`);
+        this.say("driver", L(this.lang, `Overtake disponible sobre ${ahead.driver.code}.`, `Overtake mode on ${ahead.driver.code}.`));
+      }
+      car.overtake = overtake;
       const minGap = (this.flag === "sc" ? 0.6 : 0.25) / myLap;
       if (car.dist > ahead.dist - minGap) {
-        const delta = this.lapTimeOf(ahead) - myLap;
-        const chance = neutral || this.flag === "chequered" ? 0 : Math.max(0, Math.min(0.35, (delta - track.overtake) * 0.1 + (car.mode === "push" ? 0.04 : 0))) * dt;
+        // Pace on clean air against what the move needs: the wake in the corners makes it harder,
+        // overtake mode on the straight makes it easier.
+        const delta = clean(ahead) - clean(car);
+        const need = track.overtake + DIRTY_PASS - (car.overtake ? OVERTAKE_PASS : 0);
+        const chance = neutral || this.flag === "chequered" ? 0 : Math.max(0, Math.min(0.35, (delta - need) * 0.1 + (car.mode === "push" ? 0.04 : 0))) * dt;
         if (this.dice(car, this.ticks, 4)() < chance) {
           car.dist = Math.max(car.dist, ahead.dist + 0.0008);
           if (car.player) this.say("driver", L(this.lang, `¡Adentro! Pasé a ${ahead.driver.code}.`, `Got him! Passed ${ahead.driver.code}.`), "good");
@@ -526,7 +795,7 @@ export class Race {
     const nextStint = car.plan[stintIndex + 1];
     const neutral = this.flag === "sc" || this.flag === "vsc";
     const tyreLife = nextStint ? this.lapsLeftInStint(car, lap) * TYRES[nextStint.compound].wear * this.cfg.track.abrasion * this.cfg.truth[nextStint.compound] : 9;
-    if (neutral && nextStint && !car.box && this.wet < 0.3 && planned - lap >= 1 && planned - lap <= 6 && tyreLife < 0.85 && !car.flags.has(`sc-call-${this.scCount}`)) {
+    if (neutral && nextStint && !car.box && this.wet < 0.3 && planned - lap >= 1 && planned - lap <= 6 / this.lapScale && tyreLife < 0.85 && !car.flags.has(`sc-call-${this.scCount}`)) {
       car.flags.add(`sc-call-${this.scCount}`);
       this.say("strategy", L(lang, `${this.flag === "sc" ? "Safety car" : "VSC"}: parar ahora cuesta la mitad. Los ${compoundName(lang, nextStint.compound)} llegan al final de la tanda.`, `${this.flag === "sc" ? "Safety car" : "VSC"}: a stop now costs half. The ${compoundName(lang, nextStint.compound)} will last the stint.`));
     } else if (nextStint && planned - lap === 1 && !car.box && this.wet < 0.3) {
@@ -561,13 +830,14 @@ export class Race {
     const dryCompound = car.compound !== "INTERMEDIATE" && car.compound !== "WET";
     if (this.wet > 0.32 && dryCompound && dice() < 0.6) car.box = this.wet > 0.75 ? "WET" : "INTERMEDIATE";
     else if (this.wet > 0.75 && car.compound === "INTERMEDIATE" && dice() < 0.4) car.box = "WET";
-    else if (this.wet < 0.2 && !dryCompound && this.cfg.weather.rainLap !== null && lap > this.cfg.weather.rainLap + 2 && dice() < 0.55) {
-      car.box = remaining < 10 ? "SOFT" : "MEDIUM";
+    else if (this.wet < 0.2 && !dryCompound && this.cfg.weather.rainLap !== null && lap > this.cfg.weather.rainLap + rainShape(this.cfg.weather, this.lapScale).ramp && dice() < 0.55) {
+      car.box = remaining < 10 / this.lapScale ? "SOFT" : "MEDIUM";
     } else if (dryCompound && this.wet < 0.3) {
       if (next && lap >= planned + car.planOffset - 1 && remaining > 1) car.box = next.compound;
-      else if (next && (this.flag === "sc" || this.flag === "vsc") && planned + car.planOffset - lap <= 6 && remaining > 3 && dice() < 0.6
+      else if (next && (this.flag === "sc" || this.flag === "vsc") && planned + car.planOffset - lap <= 6 / this.lapScale && remaining > 3 && dice() < 0.6
         && this.lapsLeftInStint(car, lap) * TYRES[next.compound].wear * track.abrasion * this.cfg.truth[next.compound] < 0.85) car.box = next.compound;
-      else if (car.wear > 0.86 && remaining > 2) car.box = remaining < 8 ? "SOFT" : remaining < 14 ? "MEDIUM" : "HARD";
+      // Box before the tyre goes past the end: what's left has to cover another lap at the last lap's rate.
+      else if ((car.wear > 0.86 || car.wear + car.lastLapWear * 1.4 > 0.96) && remaining > 2) car.box = remaining < 8 / this.lapScale ? "SOFT" : remaining < 14 / this.lapScale ? "MEDIUM" : "HARD";
       else if (remaining <= 2 && !planIsLegal(car.stints.map((s) => ({ compound: s.compound, laps: 1 })))) car.box = next && next.compound !== car.compound ? next.compound : DRY.find((c) => c !== car.compound)!;
     }
     if (car.box && car.box === car.compound && dryCompound && car.stints.length === 1 && remaining > 2) {
