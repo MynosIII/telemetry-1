@@ -24,7 +24,27 @@ export type RaceConfig = {
   weather: Weather;
   seed: number;
   casual: boolean;
+  /** How well the other teams run their races. Defaults to "normal". */
+  difficulty?: Difficulty;
 };
+
+export type Difficulty = "easy" | "normal" | "hard";
+export const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard"];
+
+/**
+ * The rival pit walls. pick: how strongly they take the best plans (higher is better); offset: laps their
+ * stops drift from the plan; sc: chance they use a cheap stop under the safety car; scShare: share of the
+ * stint they need done to take it; free: chance of an extra stop for fresh tyres under the safety car;
+ * cleanAir: they time the stop to rejoin in clean air; pace: seconds a lap given away by worse calls.
+ */
+const AI_LEVEL: Record<Difficulty, { pick: number; offset: number; sc: number; scShare: number; free: number; cleanAir: boolean; pace: number }> = {
+  easy: { pick: 1, offset: 2, sc: 0.3, scShare: 0.75, free: 0, cleanAir: false, pace: 0.3 },
+  normal: { pick: 2, offset: 1.2, sc: 0.75, scShare: 0.5, free: 0.35, cleanAir: false, pace: 0 },
+  hard: { pick: 4, offset: 0.5, sc: 0.97, scShare: 0.4, free: 0.8, cleanAir: true, pace: -0.1 }
+};
+
+/** Big race-control boards: safety car, rain, green flag. */
+export type Banner = { id: number; kind: "sc" | "vsc" | "green" | "rain" | "wet" | "drying" | "chequered"; text: string };
 
 export type Car = {
   driver: PitDriver;
@@ -112,6 +132,7 @@ export class Race {
   lightsOutAt = 5;
   /** Direction the weather comes from, radians in map space. */
   windAngle = 0;
+  banner: Banner | null = null;
   private random: () => number;
   private ticks = 0;
   private nextId = 1;
@@ -126,7 +147,7 @@ export class Race {
       const driver = PIT_DRIVERS.find((d) => d.id === id)!;
       const team = teamOf(driver.team);
       const player = id === cfg.player;
-      const pick = ranked[Math.min(ranked.length - 1, Math.floor(Math.pow(this.random(), 2) * ranked.length))];
+      const pick = ranked[Math.min(ranked.length - 1, Math.floor(Math.pow(this.random(), this.ai.pick) * ranked.length))];
       const plan = player ? cfg.plan : pick.plan;
       const fuel = player ? cfg.fuel : burn * cfg.track.laps + 0.6 + this.random() * 1.2;
       return {
@@ -137,7 +158,7 @@ export class Race {
         fuel, mode: "normal", careful: null, box: null, pitTimer: 0, inPit: false, stops: 0,
         stints: [{ compound: plan[0].compound, from: 0, to: null }],
         strikes: 0, penalty: 0, retired: null, finished: false, finishTime: 0,
-        plan, planOffset: Math.round((gaussian(this.random) * 1.2) / this.lapScale),
+        plan, planOffset: Math.round((gaussian(this.random) * this.ai.offset) / this.lapScale),
         pace: carPace(team.perf, driver.rating), dirty: 0, gapAhead: null, overtake: false, launch: 1.2, lapWearStart: 0, lastLapWear: 0, punctured: false, flags: new Set()
       } satisfies Car;
     });
@@ -176,6 +197,15 @@ export class Race {
   }
 
   /** Per-lap rates were tuned on the base distance: above 1 in a shorter race, below 1 in a longer one. */
+  get ai() {
+    return AI_LEVEL[this.cfg.difficulty ?? "normal"];
+  }
+
+  /** Show a race-control board. */
+  board(kind: Banner["kind"], text: string) {
+    this.banner = { id: this.nextId++, kind, text };
+  }
+
   get lapScale() {
     return this.cfg.track.lapScale ?? 1;
   }
@@ -253,8 +283,7 @@ export class Race {
   }
 
   /** Where the player would come out if the car boxed on this lap. */
-  pitExit(): PitExit {
-    const car = this.player;
+  pitExit(car: Car = this.player): PitExit {
     const loss = this.stopLoss();
     const lap = this.lapTimeOf(car);
     // Everyone else on the road, by how far ahead of us they are in seconds; after the stop we drop back by `loss`.
@@ -452,6 +481,7 @@ export class Race {
       + wearPenalty(car.wear) + tempPenalty(avgTemp, car.compound) + car.fuel * FUEL_PACE + MODE_PACE[car.mode]
       + car.lapNoise - Math.min(1, this.leaderLap * 0.012 * this.lapScale);
     if (car.careful !== null) time += 0.08;
+    if (!car.player) time += this.ai.pace;
     time += car.dirty * DIRTY_PACE - (car.overtake ? OVERTAKE_PACE : 0);
     if (car.engine > 124) time += 0.5;
     if (car.punctured) time += 25;
@@ -569,6 +599,7 @@ export class Race {
       if (this.flag !== "chequered") {
         this.flag = "chequered";
         this.say("race", L(lang, "Bandera a cuadros.", "Chequered flag."));
+        this.board("chequered", L(lang, "BANDERA A CUADROS", "CHEQUERED FLAG"));
       }
       car.finished = true;
       car.finishTime = this.time;
@@ -688,12 +719,14 @@ export class Race {
       this.flag = sc ? "sc" : "vsc";
       this.flagUntilLap = this.leaderLap + (sc ? 3 : 2);
       this.say("race", sc ? L(lang, "SAFETY CAR desplegado.", "SAFETY CAR deployed.") : L(lang, "SAFETY CAR VIRTUAL desplegado.", "VIRTUAL SAFETY CAR deployed."), "warn");
+      this.board(sc ? "sc" : "vsc", sc ? "SAFETY CAR" : L(lang, "SAFETY CAR VIRTUAL", "VIRTUAL SAFETY CAR"));
     }
   }
 
   private endNeutral() {
     const lang = this.lang;
     this.say("race", this.flag === "sc" ? L(lang, "El safety car entra. Bandera verde.", "Safety car in. Green flag.") : L(lang, "VSC terminado. Bandera verde.", "VSC ending. Green flag."));
+    this.board("green", L(lang, "PISTA LIBRE", "TRACK CLEAR"));
     this.flag = "green";
   }
 
@@ -705,9 +738,19 @@ export class Race {
     this.wet = wetAt(this.cfg.weather, lap, this.lapScale);
     const { ramp } = rainShape(this.cfg.weather, this.lapScale);
     const lang = this.lang;
-    if (before === 0 && this.wet > 0) this.say("driver", L(lang, `Empieza a llover en la curva ${this.firstWetCorner()}.`, `It's starting to rain at turn ${this.firstWetCorner()}.`), "warn");
-    if (before < 0.3 && this.wet >= 0.3) this.say("race", L(lang, "Pista declarada mojada.", "Track declared wet."));
-    if (before > 0.2 && this.wet <= 0.2 && lap > rainLap + ramp) this.say("driver", L(lang, "Se está secando, ya hay una línea seca.", "It's drying, there's a dry line now."));
+    if (before === 0 && this.wet > 0) {
+      this.say("driver", L(lang, `Empieza a llover en la curva ${this.firstWetCorner()}.`, `It's starting to rain at turn ${this.firstWetCorner()}.`), "warn");
+      this.say("race", L(lang, `Lluvia en la curva ${this.firstWetCorner()}.`, `Rain at turn ${this.firstWetCorner()}.`));
+      this.board("rain", L(lang, `LLUVIA · CURVA ${this.firstWetCorner()}`, `RAIN · TURN ${this.firstWetCorner()}`));
+    }
+    if (before < 0.3 && this.wet >= 0.3) {
+      this.say("race", L(lang, "Pista declarada mojada.", "Track declared wet."));
+      this.board("wet", L(lang, "PISTA MOJADA", "TRACK DECLARED WET"));
+    }
+    if (before > 0.2 && this.wet <= 0.2 && lap > rainLap + ramp) {
+      this.say("driver", L(lang, "Se está secando, ya hay una línea seca.", "It's drying, there's a dry line now."));
+      this.board("drying", L(lang, "PISTA SECÁNDOSE", "TRACK DRYING"));
+    }
     if (Math.floor(lap) === rainLap - 3 && !this.radio.some((m) => m.text.includes("~3"))) {
       this.say("strategy", L(lang, "Lluvia en ~3 vueltas según el radar.", "Rain in ~3 laps on the radar."));
     }
@@ -833,9 +876,31 @@ export class Race {
     else if (this.wet < 0.2 && !dryCompound && this.cfg.weather.rainLap !== null && lap > this.cfg.weather.rainLap + rainShape(this.cfg.weather, this.lapScale).ramp && dice() < 0.55) {
       car.box = remaining < 10 / this.lapScale ? "SOFT" : "MEDIUM";
     } else if (dryCompound && this.wet < 0.3) {
-      if (next && lap >= planned + car.planOffset - 1 && remaining > 1) car.box = next.compound;
-      else if (next && (this.flag === "sc" || this.flag === "vsc") && planned + car.planOffset - lap <= 6 / this.lapScale && remaining > 3 && dice() < 0.6
-        && this.lapsLeftInStint(car, lap) * TYRES[next.compound].wear * track.abrasion * this.cfg.truth[next.compound] < 0.85) car.box = next.compound;
+      const ai = this.ai;
+      const neutral = this.flag === "sc" || this.flag === "vsc";
+      const due = planned + car.planOffset;
+      const stintStart = car.stints[car.stints.length - 1].from;
+      const stintShare = (lap - stintStart) / Math.max(1, due - stintStart);
+      if (next && ai.cleanAir && !neutral && lap >= due - 3 && lap < due - 1 && remaining > 3) {
+        // The best pit walls move the stop a lap or two to rejoin in clean air.
+        const exit = this.pitExit(car);
+        if (exit.gapAhead === null || exit.gapAhead > 2.5) car.box = next.compound;
+      }
+      if (car.box) { /* already called */ }
+      else if (next && lap >= due - 1 && remaining > 1) car.box = next.compound;
+      else if (next && neutral && remaining > 3 && (stintShare >= ai.scShare || due - lap <= 6 / this.lapScale) && dice() < ai.sc) {
+        // Cheap stop under the safety car: take it if some compound lasts to the end of the next stint.
+        const lapsAfter = this.lapsLeftInStint(car, lap);
+        const lasts = (compound: Compound) => lapsAfter * TYRES[compound].wear * track.abrasion * this.cfg.truth[compound] < 0.85;
+        const choice = [next.compound, "MEDIUM", "HARD"].find((c) => lasts(c as Compound)) as Compound | undefined;
+        if (choice) car.box = choice;
+      } else if (!next && neutral && remaining > 3 && car.wear > 0.35 && dice() < ai.free) {
+        // No stop left in the plan: fresh tyres for the restart if it costs no places (or the risk is worth it).
+        const fresh = (["SOFT", "MEDIUM", "HARD"] as Compound[]).find((c) => remaining * TYRES[c].wear * track.abrasion * this.cfg.truth[c] < 0.8);
+        const exit = this.pitExit(car);
+        const now = this.order.filter((other) => !other.retired).indexOf(car) + 1;
+        if (fresh && exit.position <= now + (ai.cleanAir ? 0 : 1)) car.box = fresh;
+      }
       // Box before the tyre goes past the end: what's left has to cover another lap at the last lap's rate.
       else if ((car.wear > 0.86 || car.wear + car.lastLapWear * 1.4 > 0.96) && remaining > 2) car.box = remaining < 8 / this.lapScale ? "SOFT" : remaining < 14 / this.lapScale ? "MEDIUM" : "HARD";
       else if (remaining <= 2 && !planIsLegal(car.stints.map((s) => ({ compound: s.compound, laps: 1 })))) car.box = next && next.compound !== car.compound ? next.compound : DRY.find((c) => c !== car.compound)!;

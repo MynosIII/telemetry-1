@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ALL_COMPOUNDS, TYRES, fuelPerLap, formatLap, type Compound, type Mode } from "@/lib/pitwall/model";
 import { DRIVER_QUESTIONS, STRATEGY_QUESTIONS, compoundName, disqualified, type Car, type Question, type Race, type RadioMessage } from "@/lib/pitwall/race";
 import { gearFor, indexAtFraction } from "@/lib/pitwall/track";
-import { radarCells, radarView } from "@/lib/pitwall/weather";
+import { pointWet, radarCells, radarView, rainArrivals } from "@/lib/pitwall/weather";
 import { Track3D } from "./Track3D";
 import { SpeedControl, Tyre, compoundLabel, useLang } from "./ui";
 
@@ -14,6 +14,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
   const [, setFrame] = useState(0);
   const [boxCompound, setBoxCompound] = useState<Compound>(() => race.player.plan[1]?.compound ?? "HARD");
   const [view3d, setView3d] = useState(false);
+  const [tab, setTab] = useState<MobileTab>("car");
   const speedRef = useRef(speed);
   speedRef.current = speed;
 
@@ -77,8 +78,10 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
       <div className="pw-wall">
         <div className="pw-col-orders">
           <Orders race={race} boxCompound={boxCompound} setBoxCompound={setBoxCompound} />
-          <Questions race={race} />
-          <RadioFeed messages={race.radio} />
+          <div className={`pw-m-pane${tab === "radio" ? " is-active" : ""}`}>
+            <Questions race={race} />
+            <RadioFeed messages={race.radio} />
+          </div>
         </div>
         <div className="pw-col-car">
           <section className="replay-panel pw-map-panel">
@@ -88,10 +91,22 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
             </div>
             {view3d ? <Track3D race={race} /> : <TrackMap race={race} />}
             {!race.lightsOut ? <StartLights race={race} /> : null}
+            <RaceBanner race={race} />
           </section>
-          <CarPanel race={race} car={player} />
+          <div className={`pw-m-pane${tab === "car" ? " is-active" : ""}`}>
+            <CarPanel race={race} car={player} />
+          </div>
         </div>
-        <Tower race={race} />
+        <div className={`pw-m-pane${tab === "table" ? " is-active" : ""}`}>
+          <Tower race={race} />
+        </div>
+        {/* Phone layout: the latest radio call and tabs between the map and the orders. */}
+        <RadioTicker messages={race.radio} onOpen={() => setTab("radio")} />
+        <div className="pw-m-tabs" role="tablist" aria-label={t("Paneles", "Panels")}>
+          {([["car", t("Auto", "Car")], ["radio", t("Radio y preguntas", "Radio and questions")], ["table", t("Posiciones", "Standings")]] as [MobileTab, string][]).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -159,6 +174,20 @@ const FROM: Record<RadioMessage["from"], [string, string]> = {
   driver: ["", ""], race: ["Dirección de carrera", "Race control"], strategy: ["Estrategia", "Strategy"], you: ["Vos", "You"], pit: ["Boxes", "Pit crew"]
 };
 
+type MobileTab = "car" | "radio" | "table";
+
+function RadioTicker({ messages, onOpen }: { messages: RadioMessage[]; onOpen: () => void }) {
+  const { lang, t } = useLang();
+  const last = [...messages].reverse().find((message) => message.from !== "you");
+  if (!last) return null;
+  return (
+    <button type="button" className={`pw-m-ticker pw-from-${last.from}${last.tone ? ` is-${last.tone}` : ""}`} onClick={onOpen}>
+      <small>{t("V", "L")}{last.lap} · {last.from === "driver" ? t("Piloto", "Driver") : FROM[last.from][lang === "en" ? 1 : 0]}</small>
+      <span>{last.text}</span>
+    </button>
+  );
+}
+
 function RadioFeed({ messages }: { messages: RadioMessage[] }) {
   const { lang, t } = useLang();
   const recent = messages.slice(-30).reverse();
@@ -202,6 +231,7 @@ function TrackMap({ race }: { race: Race }) {
   const [follow, setFollow] = useState(false);
   const [radar, setRadar] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const arrivals = useMemo(() => rainArrivals(geo, race.cfg.weather, race.cfg.seed, race.lapScale), [geo, race]);
   const followRef = useRef(follow);
   followRef.current = follow;
 
@@ -331,6 +361,7 @@ function TrackMap({ race }: { race: Race }) {
   const cells = radar ? radarCells(geo, race.cfg.weather, race.cfg.seed, race.cfg.track.laps, lap, race.lapScale) : [];
   const zoom = view.current.w / home.current.w;
   const scale = Math.max(0.5, zoom);
+  const wetChunks = wetSegments(geo, arrivals, race, lap);
   return (
     <div className="pw-map-wrap">
       <svg
@@ -360,8 +391,9 @@ function TrackMap({ race }: { race: Race }) {
             ))}
           </g>
         ) : null}
-        <path d={geo.path} className="pw-map-track" />
-        <path d={geo.path} className="pw-map-line" />
+        <path d={geo.path} className={`pw-map-track${race.flag === "sc" || race.flag === "vsc" ? " is-neutral" : ""}`} />
+        {wetChunks.map((chunk, i) => <path key={i} d={chunk.d} className="pw-map-wet" style={{ opacity: chunk.opacity }} />)}
+        <path d={geo.path} className={`pw-map-line${race.flag === "sc" || race.flag === "vsc" ? " is-neutral" : ""}`} />
         <line x1={start.x + (nx / nl) * 22} y1={start.y + (ny / nl) * 22} x2={start.x - (nx / nl) * 22} y2={start.y - (ny / nl) * 22} className="pw-map-start" />
         {geo.corners.map((corner) => {
           const i = corner.index;
@@ -383,7 +415,7 @@ function TrackMap({ race }: { race: Race }) {
       <div className="pw-map-tools" role="toolbar" aria-label={t("Vista del mapa", "Map view")}>
         <button type="button" onClick={() => zoomAt(1 / 1.4)} aria-label={t("Acercar", "Zoom in")}>+</button>
         <button type="button" onClick={() => zoomAt(1.4)} aria-label={t("Alejar", "Zoom out")}>−</button>
-        <button type="button" onClick={reset} disabled={!zoomed && !follow}>{t("Ajustar", "Fit")}</button>
+        <button type="button" onClick={reset} disabled={!zoomed && !follow} aria-label={t("Ajustar", "Fit")}><span className="pw-wide">{t("Ajustar", "Fit")}</span><span className="pw-narrow" aria-hidden="true">⤢</span></button>
         <button type="button" aria-pressed={follow} onClick={toggleFollow}>{t("Seguir", "Follow")}</button>
         <button type="button" aria-pressed={radar} onClick={toggleRadar}>Radar</button>
       </div>
@@ -392,6 +424,44 @@ function TrackMap({ race }: { race: Race }) {
           {cells.length ? <><i className="pw-rain-1" />{t("Débil", "Light")}<i className="pw-rain-2" />{t("Moderada", "Moderate")}<i className="pw-rain-3" />{t("Fuerte", "Heavy")}</> : t("Sin lluvia en el radar", "No rain on the radar")}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Short stretches of the outline painted by how wet they are. */
+function wetSegments(geo: Race["cfg"]["geo"], arrivals: number[] | null, race: Race, lap: number) {
+  if (!arrivals) return [];
+  const n = geo.px.length;
+  const STEP = 6;
+  const out: { d: string; opacity: number }[] = [];
+  for (let i = 0; i < n; i += STEP) {
+    const mid = Math.min(n - 1, i + STEP / 2);
+    const wet = pointWet(arrivals[mid], race.cfg.weather, lap, race.lapScale);
+    if (wet < 0.03) continue;
+    let d = "";
+    for (let k = i; k <= i + STEP; k++) {
+      const j = k % n;
+      d += `${k === i ? "M" : "L"}${geo.px[j].toFixed(1)},${geo.py[j].toFixed(1)}`;
+    }
+    out.push({ d, opacity: Math.min(1, 0.25 + wet) });
+  }
+  return out;
+}
+
+function RaceBanner({ race }: { race: Race }) {
+  const banner = race.banner;
+  const [visible, setVisible] = useState<number | null>(null);
+  useEffect(() => {
+    if (!banner) return;
+    setVisible(banner.id);
+    const timer = window.setTimeout(() => setVisible((current) => (current === banner.id ? null : current)), 5000);
+    return () => window.clearTimeout(timer);
+  }, [banner?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!banner || visible !== banner.id) return null;
+  return (
+    <div className={`pw-banner is-${banner.kind}`} role="status">
+      <small>{race.lang === "en" ? "Race control" : "Dirección de carrera"}</small>
+      <b>{banner.text}</b>
     </div>
   );
 }

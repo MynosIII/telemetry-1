@@ -64,9 +64,33 @@
 .pw-setup-row { display: flex; flex-wrap: wrap; gap: 16px 28px; margin-top: 16px; }
 .pw-choice { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
 .pw-choice legend { width: 100%; margin-bottom: 6px; color: #8f8f8f; font-size: 12px; }
+.pw-choice-note { width: 100%; margin: 4px 0 0; color: #8f8f8f; font-size: 12px; line-height: 1.4; max-width: 46ch; }
 .pw-select { display: grid; gap: 6px; min-width: 260px; }
 .pw-select span { color: #8f8f8f; font-size: 12px; }
 .pw-select select { min-height: 40px; padding: 8px 10px; background: #0b0b0b; color: #fff; border: 1px solid #353535; border-radius: 4px; font-size: 14px; }
+
+/* Setup, one step at a time */
+.pw-setup { max-width: 980px; }
+.pw-setup-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
+.pw-setup-steps li > * { display: grid; gap: 2px; width: 100%; min-height: 52px; padding: 8px 10px; background: #0f0f0f; border: 1px solid #222; border-top: 2px solid #2a2a2a; border-radius: 4px; text-align: left; }
+.pw-setup-steps small { color: #7f7f7f; font-size: 11px; }
+.pw-setup-steps b { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; color: #6f6f6f; }
+.pw-setup-steps li.is-done b { color: #e5e5e5; }
+.pw-setup-steps li.is-done button:hover { border-color: #555; }
+.pw-setup-steps li.is-current > * { border-top-color: var(--red); background: #151515; }
+.pw-setup-steps li.is-current small { color: #fff; font-weight: 650; }
+.pw-setup-pane h3 { margin: 18px 0 10px; font-size: 17px; font-weight: 650; }
+.pw-setup-pane h3:first-child { margin-top: 0; }
+.pw-drivers { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.pw-drivers button, .pw-options button { display: grid; gap: 2px; padding: 10px 12px; background: #0f0f0f; border: 1px solid #262626; border-radius: 4px; text-align: left; }
+.pw-drivers button { border-left: 3px solid var(--team); }
+.pw-drivers button:hover, .pw-options button:hover { border-color: #555; }
+.pw-drivers button[aria-pressed=true], .pw-options button[aria-pressed=true] { border-color: #fff; background: #1c1c1c; }
+.pw-drivers button[aria-pressed=true] { border-left-color: var(--team); }
+.pw-drivers b, .pw-options b { font-size: 14px; font-weight: 650; }
+.pw-drivers small, .pw-options small { color: #8f8f8f; font-size: 12px; line-height: 1.4; }
+.pw-options { display: grid; gap: 6px; max-width: 560px; }
+.pw-options button { min-height: 52px; }
 
 /* Practice */
 .pw-practice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -198,6 +222,18 @@
 .pw-map-track { fill: none; stroke: #222; stroke-width: 26; stroke-linejoin: round; }
 .pw-map-line { fill: none; stroke: #4a4a4a; stroke-width: 6; stroke-linejoin: round; }
 .pw-map-start { stroke: #fff; stroke-width: 5; }
+.pw-map-wet { fill: none; stroke: #2f7fc9; stroke-width: 22; stroke-linecap: round; }
+.pw-map-line.is-neutral { stroke: #ffd12e; }
+.pw-map-track.is-neutral { stroke: #3b3313; }
+.pw-banner { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); z-index: 3; display: grid; gap: 2px; min-width: 220px; padding: 8px 16px 9px; background: #0b0b0b; border: 1px solid #333; border-left: 6px solid #777; border-radius: 4px; text-align: left; pointer-events: none; }
+.pw-banner small { color: #9a9a9a; font-size: 11px; }
+.pw-banner b { font-size: 17px; letter-spacing: .04em; }
+.pw-banner.is-sc, .pw-banner.is-vsc { border-left-color: #ffd12e; }
+.pw-banner.is-sc b, .pw-banner.is-vsc b { color: #ffd12e; }
+.pw-banner.is-green { border-left-color: #3ccf6a; }
+.pw-banner.is-rain, .pw-banner.is-wet, .pw-banner.is-drying { border-left-color: #2f7fc9; }
+.pw-banner.is-rain b, .pw-banner.is-wet b { color: #7db8ec; }
+.pw-banner.is-chequered { border-left-color: #f2f2f2; }
 .pw-map-corner { fill: #6f6f6f; font: 600 24px Arial, sans-serif; text-anchor: middle; }
 .pw-dot circle { stroke: #0b0b0b; stroke-width: 4; }
 .pw-dot.is-player circle { stroke: #fff; stroke-width: 5; }
@@ -270,46 +306,85 @@
 
 @media (max-width: 1280px) {
   .pw-wall { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
-  .pw-wall > .pw-tower { grid-column: 1 / -1; }
+  .pw-wall .pw-tower { grid-column: 1 / -1; }
   .pw-car-grid { grid-template-columns: auto minmax(0, 1fr); }
   .pw-laps { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 
+/* Desktop: panels sit in their columns; the phone tabs and ticker are not used. */
+.pw-m-pane { display: contents; }
+.pw-m-tabs, .pw-m-ticker, .pw-narrow { display: none; }
+
 @media (max-width: 900px) {
   .pw-practice, .pw-strategy, .pw-quali, .pw-standings { grid-template-columns: minmax(0, 1fr); }
   .pw-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .pw-wall { grid-template-columns: minmax(0, 1fr); }
-  .pw-col-orders { display: contents; }
-  .pw-orders { position: sticky; bottom: 0; z-index: 5; order: 0; padding: 10px; box-shadow: 0 -8px 20px rgba(0, 0, 0, .6); }
-  .pw-col-car { order: -2; }
-  .pw-radio { order: 1; }
-  .pw-wall > .pw-tower { order: 2; }
-  .pw-orders .pw-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .pw-mode { min-height: 42px; font-size: 12px; padding: 4px; }
-  .pw-box { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding-top: 8px; }
-  .pw-boxcall { min-height: 42px; font-size: 14px; }
-  .pw-box-tyres button { width: 32px; height: 34px; }
+  /* Phone race screen: map, last radio call, tabs, one panel, and the orders pinned at the bottom. */
+  .pw-race .pw-status { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 8px 10px; }
+  .pw-race .pw-status .replay-weather { gap: 14px; margin: 0; }
+  .pw-race .pw-status .replay-weather dt { font-size: 10px; }
+  .pw-race .pw-status .replay-weather dd { font-size: 13px; }
+  .pw-race .pw-status-end { margin: 0 !important; width: auto !important; justify-self: end; }
+  .pw-race .pw-speed button { min-width: 34px; height: 30px; padding: 0 6px; font-size: 12px; }
+  .pw-wall { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 8px; }
+  .pw-col-orders, .pw-col-car { display: contents; }
+  .pw-map-panel { order: 1; padding: 4px; }
+  .pw-m-ticker { order: 2; display: grid; gap: 2px; padding: 7px 10px; background: #111; border: 1px solid #262626; border-left: 2px solid #2a2a2a; border-radius: 4px; text-align: left; }
+  .pw-m-ticker.pw-from-driver { border-left-color: #f2f2f2; }
+  .pw-m-ticker.is-warn { border-left-color: #ffd12e; }
+  .pw-m-ticker.is-bad { border-left-color: #ff5a4f; }
+  .pw-m-ticker small { color: #7f7f7f; font-size: 11px; }
+  .pw-m-ticker span { display: -webkit-box; overflow: hidden; color: #e5e5e5; font-size: 13px; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pw-m-tabs { order: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid #262626; }
+  .pw-m-tabs button { min-height: 40px; padding: 6px 4px; background: none; border: 0; border-bottom: 2px solid transparent; color: #9a9a9a !important; font-size: 13px; font-weight: 600; }
+  .pw-m-tabs button[aria-selected=true] { color: #fff !important; border-bottom-color: var(--red); }
+  .pw-m-pane { order: 4; display: none; }
+  .pw-m-pane.is-active { display: grid; gap: 8px; }
+  .pw-orders { order: 5; position: sticky; bottom: 0; z-index: 5; gap: 8px; padding: 8px; box-shadow: 0 -8px 20px rgba(0, 0, 0, .7); }
+  .pw-orders .pw-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .pw-mode { min-height: 38px; font-size: 12px; line-height: 1.15; padding: 3px; }
+  .pw-box-tyres { gap: 3px; }
+  .pw-boxcall { font-size: 13px; }
+  .pw-box { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px; padding-top: 6px; }
+  .pw-boxcall { min-height: 40px; font-size: 14px; }
+  .pw-box-tyres button { width: 30px; height: 34px; }
   .pw-plan { font-size: 12px; }
-  .pw-radio ol { max-height: 260px; }
-  .pw-map { height: 300px; }
-  .pw-3d-canvas { height: 340px; }
+  .pw-radio ol { max-height: none; }
+  .pw-map { height: 240px; }
+  .pw-3d-canvas { height: 260px; }
   .pw-3d-tools { top: auto; bottom: 4px; }
-  .pw-questions { order: 1; }
+  .pw-map-tools button, .pw-view-switch button { height: 28px; padding: 0 8px; font-size: 12px; }
+  .pw-view-switch { top: 8px; left: 8px; }
+  .pw-wide { display: none; }
+  .pw-narrow { display: inline; }
+  .pw-banner { top: 40px; min-width: 0; width: max-content; max-width: 90%; padding: 6px 12px; }
+  .pw-banner b { font-size: 15px; }
+  .pw-lights { bottom: 8px; padding: 6px 10px; }
+  .pw-lights i { width: 16px; height: 16px; }
+  .pw-car { padding: 10px; }
+  .pw-car-grid { grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .pw-laps { grid-column: 1 / -1; }
 }
 
 @media (max-width: 600px) {
   .pitwall { padding-inline: 10px; }
+  .pw-setup-steps { gap: 4px; }
+  .pw-setup-steps li > * { min-height: 46px; padding: 6px 7px; }
+  .pw-setup-steps b { font-size: 12px; }
+  .pw-drivers { grid-template-columns: 1fr 1fr; }
+  .pw-drivers button { padding: 8px 10px; }
+  .pw-drivers b { font-size: 13px; }
+  .pw-drivers small { font-size: 11px; }
+  .pw-setup-actions { position: sticky; bottom: 0; margin: 14px -10px 0; padding: 10px; background: #0b0b0b; border-top: 1px solid #222; }
+  .pw-setup-actions button { flex: 1; }
   .pw-mode-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 16px 6px; }
   .pw-mode-row b { font-size: 22px; }
   .pw-status { gap: 8px 16px; }
   .pw-status-end { margin-left: 0; width: 100%; }
   .pw-readouts { grid-template-columns: auto auto; }
   .pw-pedals { grid-column: 1 / -1; }
-  .pw-car-grid { grid-template-columns: minmax(0, 1fr); }
-  .pw-tyres { justify-self: center; }
-  .pw-box { grid-template-columns: minmax(0, 1fr); }
-  .pw-box-tyres { justify-content: space-between; }
-  .pw-box-tyres button { flex: 1; }
+  .pw-tyres { grid-template-columns: 50px 50px; grid-template-rows: 54px 54px; gap: 26px 30px; }
+  .pw-stats { gap: 8px 10px; }
+  .pw-stats dd { font-size: 14px; }
   .pw-hide-sm, .pw-col-last { display: none; }
   .pw-tower .tower-row { grid-template-columns: 22px minmax(48px, 1fr) 56px 56px 46px 18px !important; }
   .pw-stints li { grid-template-columns: 56px minmax(0, 1fr); }

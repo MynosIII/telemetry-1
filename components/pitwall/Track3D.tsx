@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type * as THREE_NS from "three";
 import type { Car, Race } from "@/lib/pitwall/race";
 import { floatIndexAtFraction, type TrackGeometry } from "@/lib/pitwall/track";
+import { pointWet, rainArrivals } from "@/lib/pitwall/weather";
 import { useLang } from "./ui";
 
 type Camera = "chase" | "tv" | "free";
@@ -126,7 +127,12 @@ function mount(
   ground.position.y = -0.05;
   scene.add(ground);
 
-  scene.add(buildTrack(THREE, geo, world, keep));
+  const track = buildTrack(THREE, geo, world, keep);
+  scene.add(track.group);
+  const arrivals = rainArrivals(geo, race.cfg.weather, race.cfg.seed, race.lapScale);
+  const asphaltBase = track.asphalt.attributes.color.array.slice() as Float32Array;
+  const wetColor = new THREE.Color("#2a5f94");
+  let paintClock = 1;
   scene.add(buildScenery(THREE, geo, world, centre.span, keep));
 
   // Cars.
@@ -240,6 +246,26 @@ function mount(
     const size = mode === "chase" ? 2.6 : 9;
     label.sprite.scale.set(size, size * 0.375, 1);
 
+    // Wet asphalt turns blue where the shower has reached; the run-off goes yellow under the safety car.
+    paintClock += dt;
+    if (arrivals && paintClock > 0.3) {
+      paintClock = 0;
+      const lapNow = race.firstRunning()?.dist ?? 0;
+      const colors = track.asphalt.attributes.color.array as Float32Array;
+      for (let i = 0; i < arrivals.length; i++) {
+        const w = Math.min(1, pointWet(arrivals[i], race.cfg.weather, lapNow, race.lapScale) * 1.1);
+        for (let v = 0; v < 6; v++) {
+          const o = (i * 6 + v) * 3;
+          colors[o] = asphaltBase[o] + (wetColor.r - asphaltBase[o]) * w;
+          colors[o + 1] = asphaltBase[o + 1] + (wetColor.g - asphaltBase[o + 1]) * w;
+          colors[o + 2] = asphaltBase[o + 2] + (wetColor.b - asphaltBase[o + 2]) * w;
+        }
+      }
+      track.asphalt.attributes.color.needsUpdate = true;
+    }
+    const neutral = race.flag === "sc" || race.flag === "vsc";
+    track.neutral.visible = neutral;
+
     // Weather.
     const wet = race.wet;
     const sky = dry.clone().lerp(wetSky, Math.min(1, wet * 1.4));
@@ -324,8 +350,14 @@ function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) 
   };
 
   const half = TRACK_WIDTH / 2;
-  group.add(strip(-half - 4, half + 4, 0.01, () => "#34383a")); // run-off verge
-  group.add(strip(-half, half, 0.03, (i) => (i === 0 ? "#e8e8e8" : i % 2 ? "#2e2f33" : "#2b2c30")));
+  const verge = strip(-half - 4, half + 4, 0.01, () => "#34383a"); // run-off
+  group.add(verge);
+  // Under the safety car the run-off is painted yellow.
+  const neutral = strip(-half - 4, half + 4, 0.015, () => "#9c7f14");
+  neutral.visible = false;
+  group.add(neutral);
+  const asphalt = strip(-half, half, 0.03, (i) => (i === 0 ? "#e8e8e8" : i % 2 ? "#2e2f33" : "#2b2c30"));
+  group.add(asphalt);
   // Kerbs near each corner, alternating red and white.
   const near = new Set<number>();
   for (const corner of geo.corners) for (let d = -7; d <= 7; d++) near.add((corner.index + d + n) % n);
@@ -335,7 +367,7 @@ function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) 
   // Barriers.
   group.add(strip(half + 9, half + 9, 0, () => "#5d6269", 1.1));
   group.add(strip(-half - 9, -half - 9, 0, () => "#5d6269", 1.1));
-  return group;
+  return { group, asphalt: asphalt.geometry as THREE_NS.BufferGeometry, neutral };
 }
 
 /** Trees, grandstands and a pit building, kept clear of the track. */
