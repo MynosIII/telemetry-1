@@ -5,7 +5,7 @@ import {
   type Compound, type Lang, type Mode, type Stint, type TyreTruth
 } from "./model";
 import { indexAtFraction, type TrackGeometry } from "./track";
-import { firstWetCorner, rainShape, wetAt, windAngle } from "./weather";
+import { firstWetCorner, radarWeather, rainShape, wetAt, windAngle } from "./weather";
 
 export type RadioFrom = "driver" | "race" | "strategy" | "you" | "pit";
 export type RadioMessage = { id: number; lap: number; from: RadioFrom; text: string; tone?: "warn" | "bad" | "good"; wear?: number[] };
@@ -38,13 +38,14 @@ export const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard"];
  * cleanAir: they time the stop to rejoin in clean air; pace: seconds a lap given away by worse calls.
  */
 /**
- * `rain`: chance per sector of reacting once the track is wet enough for intermediates.
+ * `rain`: chance per sector of making a weather tyre call once the numbers say it pays.
  * `gamble`: share of the grid that boxes for intermediates a lap before the rain arrives.
+ * `margin`: how many pit stops of time a weather tyre change must save over the next laps before the wall calls it.
  */
-const AI_LEVEL: Record<Difficulty, { pick: number; offset: number; sc: number; scShare: number; free: number; cleanAir: boolean; pace: number; rain: number; gamble: number }> = {
-  easy: { pick: 1, offset: 2, sc: 0.3, scShare: 0.75, free: 0, cleanAir: false, pace: 0.3, rain: 0.35, gamble: 0.05 },
-  normal: { pick: 2, offset: 1.2, sc: 0.75, scShare: 0.5, free: 0.35, cleanAir: false, pace: 0, rain: 0.7, gamble: 0.15 },
-  hard: { pick: 4, offset: 0.5, sc: 0.97, scShare: 0.4, free: 0.8, cleanAir: true, pace: -0.1, rain: 0.95, gamble: 0.3 }
+const AI_LEVEL: Record<Difficulty, { pick: number; offset: number; sc: number; scShare: number; free: number; cleanAir: boolean; pace: number; rain: number; gamble: number; margin: number }> = {
+  easy: { pick: 1, offset: 2, sc: 0.3, scShare: 0.75, free: 0, cleanAir: false, pace: 0.3, rain: 0.35, gamble: 0.05, margin: 1.6 },
+  normal: { pick: 2, offset: 1.2, sc: 0.75, scShare: 0.5, free: 0.35, cleanAir: false, pace: 0, rain: 0.7, gamble: 0.15, margin: 1.2 },
+  hard: { pick: 4, offset: 0.5, sc: 0.97, scShare: 0.4, free: 0.8, cleanAir: true, pace: -0.1, rain: 0.95, gamble: 0.3, margin: 1 }
 };
 
 /** Big race-control boards: safety car, rain, green flag. */
@@ -205,6 +206,11 @@ export class Race {
   /** Per-lap rates were tuned on the base distance: above 1 in a shorter race, below 1 in a longer one. */
   get ai() {
     return AI_LEVEL[this.cfg.difficulty ?? "normal"];
+  }
+
+  /** The rain radar as the pit walls see it on `lap`: right in shape, not always right in timing. */
+  radarAt(lap: number) {
+    return radarWeather(this.cfg.weather, this.cfg.seed, lap, this.lapScale);
   }
 
   /** Show a race-control board. */
@@ -456,14 +462,15 @@ export class Race {
         return;
       }
       case "radar": {
-        const { rainLap, forecast } = this.cfg.weather;
         const lap = this.firstRunning()?.dist ?? 0;
-        const { ramp, hold } = rainShape(this.cfg.weather, this.lapScale);
+        const seen = this.radarAt(lap);
+        const { rainLap, forecast } = seen;
+        const { ramp, hold } = rainShape(seen, this.lapScale);
         let text: string;
         if (rainLap === null) text = forecast >= 0.2 ? t("Hay celdas cerca, pero se mueven de costado. No deberían pasar por el circuito.", "There are cells nearby, but they're moving across. They shouldn't hit the circuit.") : t("Radar limpio, nada en camino.", "Radar is clear, nothing coming.");
         else if (lap < rainLap) {
           const eta = Math.max(1, Math.round(rainLap - lap));
-          const strength = this.cfg.weather.peak > 0.65 ? t("fuerte", "heavy") : this.cfg.weather.peak > 0.45 ? t("moderada", "moderate") : t("débil", "light");
+          const strength = seen.peak > 0.65 ? t("fuerte", "heavy") : seen.peak > 0.45 ? t("moderada", "moderate") : t("débil", "light");
           text = t(`Lluvia ${strength} en ~${eta} ${eta === 1 ? "vuelta" : "vueltas"}, entra por la curva ${this.firstWetCorner()}. Dura unas ${Math.round(ramp + hold)} vueltas.`, `${strength.charAt(0).toUpperCase() + strength.slice(1)} rain in ~${eta} ${eta === 1 ? "lap" : "laps"}, arriving at turn ${this.firstWetCorner()}. Lasts about ${Math.round(ramp + hold)} laps.`);
         } else if (lap < rainLap + ramp + hold) {
           const left = Math.max(1, Math.round(rainLap + ramp + hold - lap));
@@ -777,7 +784,8 @@ export class Race {
       this.say("driver", L(lang, "Se está secando, ya hay una línea seca.", "It's drying, there's a dry line now."));
       this.board("drying", L(lang, "PISTA SECÁNDOSE", "TRACK DRYING"));
     }
-    if (Math.floor(lap) === rainLap - 3 && !this.radio.some((m) => m.text.includes("~3"))) {
+    const seen = this.radarAt(lap).rainLap!;
+    if (this.wet === 0 && seen - lap <= 3 && seen - lap > 2 && !this.radio.some((m) => m.text.includes("~3"))) {
       this.say("strategy", L(lang, "Lluvia en ~3 vueltas según el radar.", "Rain in ~3 laps on the radar."));
     }
   }
@@ -890,7 +898,10 @@ export class Race {
 
   /**
    * Weather calls, checked at every sector line so a pit wall can bring the car in on the lap the rain
-   * arrives. Some gamble on intermediates a lap early when the radar shows a real shower coming.
+   * arrives. Each wall reads the same radar the player sees (with its errors) and weighs the lap time of
+   * every tyre over the next laps against the cost of a stop: inters as soon as they are quicker, full
+   * wets only when it rains hard enough and long enough to pay for them, slicks again once the line dries.
+   * Some gamble on intermediates a lap early when the radar shows a real shower coming.
    */
   private aiWeather(car: Car, sector: number) {
     if (car.box) return false;
@@ -898,36 +909,44 @@ export class Race {
     if (weather.rainLap === null) return false;
     const lap = sector / 3;
     const remaining = this.cfg.track.laps - lap;
-    if (remaining < 1) return false;
+    const rainTyre = car.compound === "INTERMEDIATE" || car.compound === "WET";
+    if (remaining < 1) return rainTyre;
     const ai = this.ai;
-    const dice = this.dice(car, sector, 6);
-    const slick = car.compound !== "INTERMEDIATE" && car.compound !== "WET";
-    const { ramp } = rainShape(weather, this.lapScale);
-    if (slick) {
-      if (this.wet > 0.4 || (this.wet > 0.22 && dice() < ai.rain)) {
-        car.box = this.wet > 0.7 || (weather.peak > 0.8 && this.wet > 0.5) ? "WET" : "INTERMEDIATE";
-        return true;
-      }
+    const seen = this.radarAt(lap);
+    // What the track will be like over the next laps: what it is now, then what the radar says.
+    const now = wetAt(seen, lap, this.lapScale);
+    const wetIn = (k: number) => Math.max(0, Math.min(1, wetAt(seen, lap + k, this.lapScale) + (this.wet - now) * Math.max(0, 1 - k)));
+    const horizon = Math.min(remaining, 8 / this.lapScale);
+    const lapCost = (compound: Compound, wet: number) => TYRES[compound].pace + wetPenalty(compound, wet);
+    const stintCost = (compound: Compound) => {
+      let total = 0;
+      for (let k = 0.5; k < horizon; k++) total += lapCost(compound, wetIn(k));
+      return total;
+    };
+    const slick: Compound = remaining < 10 / this.lapScale ? "SOFT" : "MEDIUM";
+    const stay = stintCost(car.compound);
+    let best: Compound | null = null;
+    let bestCost = stay - this.cfg.track.pitLoss * ai.margin;
+    for (const option of ["INTERMEDIATE", "WET", slick] as Compound[]) {
+      if (option === car.compound || (!rainTyre && option !== "INTERMEDIATE" && option !== "WET")) continue;
+      // Only switch once the new tyre is already the quicker one on the lap out of the pits.
+      if (lapCost(option, wetIn(1)) >= lapCost(car.compound, wetIn(1))) continue;
+      const cost = stintCost(option);
+      if (cost < bestCost) { best = option; bestCost = cost; }
+    }
+    if (best && this.dice(car, sector, 6)() < ai.rain) {
+      car.box = best;
+      return true;
+    }
+    if (!rainTyre) {
       // A lap before the shower: the gamblers come in now (one draw per car and race).
-      const eta = weather.rainLap - lap;
+      const eta = (seen.rainLap ?? lap) - lap;
       const gambler = this.dice(car, 0, 7)() < ai.gamble;
-      if (gambler && weather.peak > 0.45 && eta > 0 && eta <= 1.1 && remaining > 3 / this.lapScale) {
+      if (gambler && seen.peak > 0.45 && eta > 0 && eta <= 1.1 && remaining > 3 / this.lapScale) {
         car.box = "INTERMEDIATE";
         return true;
       }
       return false;
-    }
-    if (car.compound === "INTERMEDIATE" && this.wet > 0.75 && dice() < ai.rain * 0.6) {
-      car.box = "WET";
-      return true;
-    }
-    if (car.compound === "WET" && this.wet < 0.5 && lap > weather.rainLap + ramp && dice() < ai.rain) {
-      car.box = "INTERMEDIATE";
-      return true;
-    }
-    if (this.wet < 0.2 && lap > weather.rainLap + ramp && dice() < ai.rain * 0.8) {
-      car.box = remaining < 10 / this.lapScale ? "SOFT" : "MEDIUM";
-      return true;
     }
     // Still on rain tyres and nothing to change yet: no dry-weather plan applies.
     return true;
