@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { trackById, withLength, type PitDriver, type PitTeam } from "@/lib/pitwall/data";
-import { mulberry32, rollTyreTruth, type Compound, type Stint } from "@/lib/pitwall/model";
+import { useEffect, useMemo, useState } from "react";
+import { trackById, withLength, type PitDriver, type PitTeam, type PitTrack } from "@/lib/pitwall/data";
+import { RACE_FUEL, mulberry32, rollTyreTruth, type Compound, type Stint } from "@/lib/pitwall/model";
 import { Race } from "@/lib/pitwall/race";
-import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
+import { buildTrack, loadCircuits, type CarKind, type TrackGeometry } from "@/lib/pitwall/track";
 import { rollWeather } from "@/lib/pitwall/weekend";
 import { applyRace, cat, staffOf, trackFor, type Entry, type Finish, type Game } from "@/lib/escuderia/engine";
-import { Broadcast, PACES, PACE_HELP, PACE_LABEL, type RaceCar } from "@/lib/escuderia/race";
+import type { CatId } from "@/lib/escuderia/data";
 import { RaceView } from "@/components/pitwall/RaceView";
 import { StrategyView } from "@/components/pitwall/WeekendViews";
 import type { Act } from "./Escuderia";
@@ -19,10 +19,11 @@ const surname = (name: string) => {
 
 /* ---------------- Clasificación ---------------- */
 
-export function GridView({ game, grid, onWatch, onSim, onWall }: {
-  game: Game; grid: Entry[]; onWatch: () => void; onSim: () => void; onWall: (() => void) | null;
+export function GridView({ game, grid, onRace, onSim }: {
+  game: Game; grid: Entry[]; onRace: () => void; onSim: () => void;
 }) {
   const track = trackFor(game);
+  const noPits = NO_PITS.includes(game.cat);
   return (
     <section className="es-panel es-quali">
       <header className="es-panel-head">
@@ -40,196 +41,18 @@ export function GridView({ game, grid, onWatch, onSim, onWall }: {
         ))}
       </ol>
       <div className="es-modes">
-        <button type="button" className="es-mode is-main" onClick={onWatch}>
-          <strong>Ver la carrera</strong>
-          <span>Vuelta a vuelta, con órdenes a tus pilotos y alguna decisión en el medio.</span>
+        <button type="button" className="es-mode is-main" onClick={onRace}>
+          <strong>Correr la carrera</strong>
+          <span>{noPits
+            ? "En la pista, desde el muro: ritmo, gomas, límites de pista y radio con tu piloto. Sin paradas."
+            : "Desde el muro, como en PitWall: neumáticos, paradas, nafta, clima y radio con tu piloto."}</span>
         </button>
-        {onWall ? (
-          <button type="button" className="es-mode" onClick={onWall}>
-            <strong>Dirigir desde el muro</strong>
-            <span>La carrera entera en PitWall: neumáticos, paradas, nafta y radio con tu piloto.</span>
-          </button>
-        ) : null}
         <button type="button" className="es-mode" onClick={onSim}>
           <strong>Simular</strong>
           <span>Directo al resultado.</span>
         </button>
       </div>
     </section>
-  );
-}
-
-/* ---------------- Transmisión ---------------- */
-
-const W = 640;
-const H = 250;
-const R = 92;
-const STRAIGHT = W - 2 * R - 60;
-
-/** A point on the stadium-shaped track, fraction 0..1 from the start line. */
-function stadium(f: number): [number, number] {
-  const perimeter = 2 * STRAIGHT + 2 * Math.PI * R;
-  let d = (((f % 1) + 1) % 1) * perimeter;
-  const x0 = 30 + R;
-  const y0 = 18 + R;
-  if (d < STRAIGHT) return [x0 + d, 18];
-  d -= STRAIGHT;
-  if (d < Math.PI * R) {
-    const a = -Math.PI / 2 + d / R;
-    return [x0 + STRAIGHT + Math.cos(a) * R, y0 + Math.sin(a) * R];
-  }
-  d -= Math.PI * R;
-  if (d < STRAIGHT) return [x0 + STRAIGHT - d, y0 + R];
-  d -= STRAIGHT;
-  const a = Math.PI / 2 + d / R;
-  return [x0 + Math.cos(a) * R, y0 + Math.sin(a) * R];
-}
-
-const SPEEDS = [1, 2, 4];
-
-export function BroadcastView({ game, grid, act, onDone }: { game: Game; grid: Entry[]; act: Act; onDone: () => void }) {
-  const race = useMemo(() => new Broadcast(game, grid), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [speed, setSpeed] = useState(1);
-  const [paused, setPaused] = useState(false);
-  const [, setFrame] = useState(0);
-  const progress = useRef(0);
-  const state = useRef({ speed, paused });
-  state.current = { speed, paused };
-  const lapSeconds = 2.6;
-
-  useEffect(() => {
-    let raf = 0;
-    let last = performance.now();
-    const loop = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
-      if (!state.current.paused && !race.prompt && !race.done) {
-        progress.current += (dt * state.current.speed) / lapSeconds;
-        if (progress.current >= 1) {
-          progress.current = 0;
-          race.step();
-        }
-      }
-      setFrame((n) => (n + 1) % 1e6);
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [race]);
-
-  const finish = () => {
-    while (!race.done) {
-      if (race.prompt) race.answer(false);
-      race.step();
-    }
-    progress.current = 0;
-    setFrame((n) => n + 1);
-  };
-
-  const close = () => {
-    act((g) => applyRace(g, grid, race.result(), race.notes()));
-    onDone();
-  };
-
-  const order = race.order;
-  const leader = order[0];
-  const lapTime = leader.lastLap ?? 90;
-  const mine = race.cars.filter((c) => c.e.you);
-  const p = race.done ? 0 : progress.current;
-  const prompt = race.prompt;
-  const promptCar = prompt ? race.cars.find((c) => c.e.id === prompt.carId)! : null;
-  const promptFront = prompt ? race.cars.find((c) => c.e.id === prompt.aheadId)! : null;
-
-  return (
-    <section className="es-panel es-tv">
-      <header className="es-tv-head">
-        <div>
-          <h2>{trackFor(game).name}</h2>
-          <p>{race.done ? "Bandera a cuadros" : race.lap === 0 ? "Largada" : `Vuelta ${Math.min(race.lap + 1, race.laps)} de ${race.laps}`}</p>
-        </div>
-        <div className="es-tv-controls" role="group" aria-label="Velocidad">
-          {!race.done && (
-            <>
-              <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>{paused ? "Seguir" : "Pausa"}</button>
-              {SPEEDS.map((s) => <button key={s} type="button" aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>)}
-              <button type="button" onClick={finish}>Ir al final</button>
-            </>
-          )}
-          {race.done && <button type="button" className="pw-primary" onClick={close}>Ver resultado</button>}
-        </div>
-      </header>
-      <div className="es-tv-body">
-        <div className="es-tv-track">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Posiciones en pista">
-            <rect x={30} y={18} width={W - 60} height={2 * R} rx={R} className="es-tv-asphalt" />
-            <rect x={30} y={18} width={W - 60} height={2 * R} rx={R} className="es-tv-line" />
-            <line x1={30 + R + 40} x2={30 + R + 40} y1={6} y2={30} className="es-tv-start" />
-            {[...order].reverse().filter((c) => !c.out).map((car) => {
-              // Gaps drawn wider than they are, so the field reads as a race and not a blob.
-              const behind = Math.min(0.92, (race.gap(car) / lapTime) * 2.5);
-              const [x, y] = stadium(p - behind + 0.06);
-              return (
-                <g key={car.e.id} transform={`translate(${x} ${y})`} className={car.e.you ? "es-dot is-you" : "es-dot"}>
-                  <circle r={car.e.you ? 8 : 6} fill={car.e.color} />
-                  {car.e.you ? <text y={-12}>{surname(car.e.name).slice(0, 3).toUpperCase()}</text> : null}
-                </g>
-              );
-            })}
-          </svg>
-          <ul className="es-feed" aria-live="polite">
-            {[...race.feed].reverse().slice(0, 7).map((item, i) => (
-              <li key={race.feed.length - i} className={item.tone ? `is-${item.tone}` : undefined}>
-                <small>{item.lap ? `V${item.lap}` : "—"}</small> {item.text}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <ol className="es-tower">
-          {order.map((car, i) => (
-            <li key={car.e.id} className={`${car.e.you ? "is-you" : ""}${car.out ? " is-out" : ""}`}>
-              <b>{car.out ? "Ab" : i + 1}</b>
-              <i style={{ background: car.e.color }} />
-              <span>{surname(car.e.name)}</span>
-              <code>{car.out ? car.out : i === 0 ? (race.fastest?.id === car.e.id ? "VR" : "") : `+${race.gap(car).toFixed(1)}`}</code>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="es-pace">
-        {mine.map((car) => <PaceCard key={car.e.id} race={race} car={car} position={order.indexOf(car) + 1} />)}
-      </div>
-      {prompt && promptCar && promptFront && (
-        <div className="es-call" role="dialog" aria-label="Decisión">
-          <p><b>Vuelta {prompt.lap}.</b> {promptCar.e.name} está pegado a {promptFront.e.name} y no le alcanza para pasarlo limpio.</p>
-          <p className="pw-muted">Si se tira: {Math.round(prompt.chance * 100)} % de que salga bien. Si sale mal pierde tiempo, y a veces se tocan.</p>
-          <div className="es-actions es-actions-left">
-            <button type="button" className="pw-primary" onClick={() => race.answer(true)}>Que se tire</button>
-            <button type="button" className="pw-button" onClick={() => race.answer(false)}>Que espere</button>
-          </div>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function PaceCard({ race, car, position }: { race: Broadcast; car: RaceCar; position: number }) {
-  const wear = Math.min(100, (car.wear / (0.006 * 1.9 * race.laps)) * 100);
-  return (
-    <div className={`es-pace-card${car.out ? " is-out" : ""}`}>
-      <div className="es-pace-who">
-        <i style={{ background: car.e.color }} />
-        <strong>{car.e.name}</strong>
-        <span>{car.out ? `Abandonó: ${car.out.toLowerCase()}` : `${position}º`}</span>
-      </div>
-      <div className="es-wear" title="Desgaste de gomas"><span>Gomas</span><i style={{ width: `${100 - wear}%` }} /></div>
-      <div className="es-choice" role="group" aria-label={`Ritmo de ${car.e.name}`}>
-        {PACES.map((pace) => (
-          <button key={pace} type="button" title={PACE_HELP[pace]} aria-pressed={car.pace === pace} disabled={!!car.out || race.done} onClick={() => race.setPace(car.e.id, pace)}>
-            {PACE_LABEL[pace]}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -248,51 +71,88 @@ function toPit(entries: Entry[]) {
   });
 }
 
+/** Sprint categories: one set of tyres, no stops. */
+export const NO_PITS: CatId[] = ["kart", "f4"];
+const KIND: Record<CatId, CarKind> = { kart: "kart", f4: "f4", f3: "f1", f2: "f1", f1: "f1" };
+const SPRINT_LAPS: Partial<Record<CatId, number>> = { kart: 12, f4: 14 };
+
+let esCircuits: Promise<Record<string, { name: string; line: [number, number][] }>> | null = null;
+/** PitWall's Formula 1 circuits plus Escudería's kartódromos and Argentine autódromos. */
+function loadAll() {
+  esCircuits ??= Promise.all([loadCircuits(), fetch("/maps/escuderia-circuits.json").then((r) => r.json())]).then(([a, b]) => ({ ...a, ...b }));
+  return esCircuits;
+}
+
+/** The race as PitWall runs it: a Grand Prix circuit, or a sprint on a kartódromo or an Argentine autódromo. */
+function pitTrackOf(game: Game, geo: TrackGeometry): PitTrack {
+  const track = trackFor(game);
+  if (track.pit) return withLength(trackById(track.pit), "short");
+  const kart = game.cat === "kart";
+  const load: PitTrack["load"] = track.twist >= 6 ? [1.05, 0.98, 1.02, 0.95] : [0.97, 0.97, 1.04, 1.02];
+  return {
+    id: `es-${track.geo}`, geo: track.geo!, es: track.name, en: track.name, laps: SPRINT_LAPS[game.cat] ?? 14,
+    baseLap: Math.round(geo.lapTime * 1.04 * 10) / 10,
+    // A medium lasts the race at standard pace; pushing all the way finds the cliff in the last laps.
+    abrasion: 0.85 + track.bumps * 0.015,
+    overtake: kart ? 0.3 : 0.5, pitLoss: 30, trackTemp: 38, rain: 0, incidents: kart ? 1.3 : 1.1, load, lapScale: 1
+  };
+}
+
 export function WallView({ game, grid, act, onDone }: { game: Game; grid: Entry[]; act: Act; onDone: () => void }) {
-  const pitId = trackFor(game).pit!;
-  const track = useMemo(() => withLength(trackById(pitId), "short"), [pitId]);
+  const esTrack = trackFor(game);
+  const noPits = NO_PITS.includes(game.cat);
+  const [geo, setGeo] = useState<TrackGeometry | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [race, setRace] = useState<Race | null>(null);
+  const player = grid.find((e) => e.you)!;
+  const geoKey = esTrack.pit ? trackById(esTrack.pit).geo : esTrack.geo;
+
+  useEffect(() => {
+    if (!geoKey) { setFailed(true); return; }
+    loadAll().then((all) => setGeo(buildTrack(all[geoKey].line, KIND[game.cat]))).catch(() => setFailed(true));
+  }, [geoKey, game.cat]);
+
   const setup = useMemo(() => {
+    if (!geo) return null;
+    const track = pitTrackOf(game, geo);
     const random = mulberry32(game.seed + game.season * 31 + game.round * 977);
     const truth = rollTyreTruth(random);
     const weather = rollWeather(track, random);
     // A good track engineer knows the tyres; without one you only know the medium.
     const engineer = staffOf(game, "pista");
     const known: Partial<Record<Compound, number>> = engineer && engineer.skill >= 55 ? { SOFT: truth.SOFT, MEDIUM: truth.MEDIUM, HARD: truth.HARD } : { MEDIUM: truth.MEDIUM };
-    return { truth, weather, known, seed: Math.floor(random() * 1e9) };
-  }, [track]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [geo, setGeo] = useState<TrackGeometry | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [race, setRace] = useState<Race | null>(null);
-  const player = grid.find((e) => e.you)!;
-
-  useEffect(() => {
-    loadCircuits().then((all) => setGeo(buildTrack(all[track.geo].line))).catch(() => setFailed(true));
-  }, [track.geo]);
+    return { track, truth, weather, known, seed: Math.floor(random() * 1e9) };
+  }, [geo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (plan: Stint[], fuel: number) => {
-    if (!geo) return;
+    if (!geo || !setup) return;
     setRace(new Race({
-      track, geo, lang: "es", grid: grid.map((e) => e.id), player: player.id, truth: setup.truth, plan, fuel,
-      weather: setup.weather, seed: setup.seed, casual: false, difficulty: "normal", entrants: toPit(grid)
+      track: setup.track, geo, lang: "es", grid: grid.map((e) => e.id), player: player.id, truth: setup.truth, plan, fuel,
+      weather: setup.weather, seed: setup.seed, casual: false, difficulty: "normal", entrants: toPit(grid), noPits
     }));
   };
+
+  // Sprints go straight to the lights: one set of mediums and a full tank.
+  useEffect(() => {
+    if (noPits && setup && !race) start([{ compound: "MEDIUM", laps: setup.track.laps }], RACE_FUEL * 1.2);
+  }, [setup]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = () => {
     if (!race) return;
     const rows = race.results();
     const result: Finish[] = rows.map((row) => (row.retired ? { id: row.car.driver.id, out: row.retired } : { id: row.car.driver.id }));
-    act((g) => applyRace(g, grid, result, ["Carrera dirigida desde el muro."]));
+    act((g) => applyRace(g, grid, result, ["Carrera corrida desde el muro."]));
     onDone();
   };
 
-  if (failed) return <section className="es-panel"><p>No se pudo cargar el circuito. Probá ver la carrera o simularla.</p><button className="pw-button" type="button" onClick={onDone}>Volver</button></section>;
-  if (!geo) return <section className="es-panel"><p className="pw-muted">Cargando el circuito…</p></section>;
+  if (failed) return <section className="es-panel"><p>No se pudo cargar el circuito. Probá simular la carrera.</p><button className="pw-button" type="button" onClick={onDone}>Volver</button></section>;
+  if (!geo || !setup) return <section className="es-panel"><p className="pw-muted">Cargando el circuito…</p></section>;
   return (
     <div className="pitwall es-wall">
       {race ? (
-        <RaceView race={race} title={`${cat(game).name} · ${trackFor(game).name}`} onFinish={finish} />
+        <RaceView race={race} title={`${cat(game).name} · ${esTrack.name}`} onFinish={finish} />
       ) : (
-        <StrategyView track={track} known={setup.known} weather={setup.weather} gridPos={grid.indexOf(player) + 1} editable measured onStart={start}>
+        <StrategyView track={setup.track} known={setup.known} weather={setup.weather} gridPos={grid.indexOf(player) + 1} editable measured onStart={start}>
           <p className="pw-muted">
             Manejás el auto de {player.name}; el otro corre con la estrategia del equipo.
             {Object.keys(setup.known).length < 3 ? " Sin un ingeniero de pista bueno solo conocés el neumático medio." : ""}

@@ -6,9 +6,11 @@ import { SAVE_KEY, cat, money, newGame, type Game } from "@/lib/escuderia/engine
 import { GameTutorial, TutorialButton } from "@/components/games/GameTutorial";
 import { ESCUDERIA_TUTORIAL } from "@/components/games/tutorials";
 import { CarTab, FinanceTab, RaceTab, SponsorTab, TeamTab, WorkshopTab } from "./Panels";
+import { ShopTab } from "./Shop";
+import { SeasonStrip, TabIcon } from "./Visuals";
 
-type Tab = "fecha" | "taller" | "auto" | "equipo" | "sponsors" | "finanzas";
-const TABS: [Tab, string][] = [["fecha", "Fecha"], ["taller", "Taller"], ["auto", "Auto"], ["equipo", "Equipo"], ["sponsors", "Sponsors"], ["finanzas", "Finanzas"]];
+type Tab = "fecha" | "taller" | "auto" | "tienda" | "equipo" | "sponsors" | "finanzas";
+const TABS: [Tab, string][] = [["fecha", "Fecha"], ["taller", "Taller"], ["auto", "Auto"], ["tienda", "Tienda"], ["equipo", "Equipo"], ["sponsors", "Sponsors"], ["finanzas", "Finanzas"]];
 
 export type Act = (fn: (draft: Game) => void) => void;
 
@@ -74,12 +76,15 @@ export function Escuderia() {
           <div><dt>Reputación</dt><dd>{Math.round(game.rep)}</dd></div>
           {game.titles > 0 && <div><dt>Títulos</dt><dd>{game.titles}</dd></div>}
         </dl>
+        <TutorialButton id="escuderia" className="tut-open es-bar-help" />
       </header>
+      <SeasonStrip game={game} />
       {game.debt > 0 && <p className="es-alert">La caja está en rojo. Si sigue así después de la próxima fecha, el equipo quiebra.</p>}
       <nav className="es-tabs" role="tablist" aria-label="Secciones">
         {TABS.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
-            {label}
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => { setTab(id); window.scrollTo({ top: 0 }); }}>
+            <TabIcon id={id} />
+            <span>{label}</span>
             {id === "sponsors" && game.offers.length > 0 && <small>{game.offers.length}</small>}
           </button>
         ))}
@@ -89,6 +94,7 @@ export function Escuderia() {
         {tab === "fecha" && <RaceTab game={game} act={act} />}
         {tab === "taller" && <WorkshopTab game={game} act={act} goCar={() => setTab("auto")} />}
         {tab === "auto" && <CarTab game={game} act={act} />}
+        {tab === "tienda" && <ShopTab game={game} act={act} />}
         {tab === "equipo" && <TeamTab game={game} act={act} />}
         {tab === "sponsors" && <SponsorTab game={game} act={act} />}
         {tab === "finanzas" && <FinanceTab game={game} onReset={() => { if (window.confirm("¿Borrar la escudería y empezar de cero?")) setGame(null); }} />}

@@ -135,29 +135,33 @@ function Orders({ race, boxCompound, setBoxCompound }: { race: Race; boxCompound
           {car.careful === corner ? t(`Cuidando la curva ${corner}`, `Careful at turn ${corner}`) : t(`No cortes la curva ${corner}`, `Don't cut turn ${corner}`)}
         </button>
       ) : null}
-      <div className="pw-box">
-        <div className="pw-box-tyres" role="radiogroup" aria-label={t("Neumático para la parada", "Tyre for the stop")}>
-          {ALL_COMPOUNDS.map((compound) => (
-            <button key={compound} type="button" role="radio" aria-checked={boxCompound === compound} disabled={out} onClick={() => {
-              setBoxCompound(compound);
-              if (car.box) race.command("box", compound);
-            }} title={compoundLabel(compound, lang)}>
-              <Tyre compound={compound} />
+      {race.cfg.noPits ? null : (
+        <div className="pw-box">
+          <div className="pw-box-tyres" role="radiogroup" aria-label={t("Neumático para la parada", "Tyre for the stop")}>
+            {ALL_COMPOUNDS.map((compound) => (
+              <button key={compound} type="button" role="radio" aria-checked={boxCompound === compound} disabled={out} onClick={() => {
+                setBoxCompound(compound);
+                if (car.box) race.command("box", compound);
+              }} title={compoundLabel(compound, lang)}>
+                <Tyre compound={compound} />
+              </button>
+            ))}
+          </div>
+          {car.box ? (
+            <button type="button" className="pw-boxcall is-armed" disabled={out || car.inPit} onClick={() => race.command("cancel")}>
+              {car.inPit ? t("En boxes", "In the pits") : t("Box esta vuelta · cancelar", "Box this lap · cancel")}
             </button>
-          ))}
+          ) : (
+            <button type="button" className="pw-boxcall" disabled={out || car.inPit} onClick={() => race.command("box", boxCompound)}>
+              {car.inPit ? t("En boxes", "In the pits") : `Box, box · ${compoundLabel(boxCompound, lang)}`}
+            </button>
+          )}
         </div>
-        {car.box ? (
-          <button type="button" className="pw-boxcall is-armed" disabled={out || car.inPit} onClick={() => race.command("cancel")}>
-            {car.inPit ? t("En boxes", "In the pits") : t("Box esta vuelta · cancelar", "Box this lap · cancel")}
-          </button>
-        ) : (
-          <button type="button" className="pw-boxcall" disabled={out || car.inPit} onClick={() => race.command("box", boxCompound)}>
-            {car.inPit ? t("En boxes", "In the pits") : `Box, box · ${compoundLabel(boxCompound, lang)}`}
-          </button>
-        )}
-      </div>
+      )}
       <p className="pw-plan">
-        {next && car.dist < planned
+        {race.cfg.noPits
+          ? t("Sin paradas: una sola goma de la largada a la bandera.", "No stops: one set of tyres from start to flag.")
+          : next && car.dist < planned
           ? t(`Plan: parada en la V${planned} a ${compoundName(lang, next.compound)}`, `Plan: stop on L${planned} for ${compoundName(lang, next.compound)}`)
           : car.stops ? t(`${car.stops} ${car.stops === 1 ? "parada hecha" : "paradas hechas"}`, `${car.stops} ${car.stops === 1 ? "stop" : "stops"} done`) : t("Sin más paradas en el plan", "No more stops planned")}
         {car.strikes ? <span className={car.strikes >= 3 ? "is-bad" : "is-warn"}> · {t("Límites", "Limits")} {car.strikes}{car.penalty ? ` · +${car.penalty} s` : ""}</span> : null}
@@ -572,7 +576,7 @@ function Questions({ race }: { race: Race }) {
       </div>
       <div className="pw-q-group">
         <small>{t("A estrategia", "Strategy")}</small>
-        <div>{STRATEGY_QUESTIONS.map(button)}</div>
+        <div>{STRATEGY_QUESTIONS.filter((q) => !(race.cfg.noPits && q === "pitExit")).map(button)}</div>
       </div>
     </section>
   );
@@ -626,7 +630,7 @@ function CarPanel({ race, car }: { race: Race; car: Car }) {
 
       <div className="pw-readouts">
         <div><span>{t("Velocidad", "Speed")}</span><b>{speedNow}<small> km/h</small></b></div>
-        <div><span>{t("Marcha", "Gear")}</span><b>{car.inPit ? "N" : gearFor(speedNow)}</b></div>
+        <div><span>{t("Marcha", "Gear")}</span><b>{car.inPit ? "N" : gearFor(speedNow, geo.kind)}</b></div>
         <div className="pw-pedals">
           <span>{t("Acelerador", "Throttle")}</span><i><em className="dt-throttle" style={{ width: `${throttle}%` }} /></i>
           <span>{t("Freno", "Brake")}</span><i><em className="dt-brake" style={{ width: `${brake}%` }} /></i>

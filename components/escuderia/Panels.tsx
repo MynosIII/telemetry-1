@@ -13,7 +13,11 @@ import {
   type Driver, type Game, type Role, type Staff
 } from "@/lib/escuderia/engine";
 import { Car3D, type Livery } from "./Car3D";
-import { BroadcastView, GridView, WallView } from "./RaceDay";
+import { CashChart, Career, Helmet, TrackMap } from "./Visuals";
+import { GridView, WallView } from "./RaceDay";
+import { EngineShop } from "./EngineShop";
+import { DevTree } from "./DevTree";
+import { AcademyPanel } from "./Academy";
 import { runRace } from "@/lib/escuderia/race";
 import type { Entry } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
@@ -35,21 +39,19 @@ function Meter({ value, cap, label }: { value: number; cap?: number; label: stri
 /* ---------------- Fecha ---------------- */
 
 export function RaceTab({ game, act }: { game: Game; act: Act }) {
-  const [stage, setStage] = useState<{ step: "grid" | "tv" | "wall"; grid: Entry[]; key: string } | null>(null);
+  const [stage, setStage] = useState<{ step: "grid" | "wall"; grid: Entry[]; key: string } | null>(null);
   const key = `${game.season}-${game.round}`;
   if (game.phase === "summary") return <SeasonSummary game={game} act={act} />;
   if (stage && stage.key === key) {
     const back = () => setStage(null);
-    if (stage.step === "tv") return <div className="es-race"><BroadcastView game={game} grid={stage.grid} act={act} onDone={back} /></div>;
     if (stage.step === "wall") return <WallView game={game} grid={stage.grid} act={act} onDone={back} />;
     return (
       <div className="es-race">
         <GridView
           game={game}
           grid={stage.grid}
-          onWatch={() => setStage({ ...stage, step: "tv" })}
+          onRace={() => setStage({ ...stage, step: "wall" })}
           onSim={() => { act((g) => runRace(g)); back(); }}
-          onWall={trackFor(game).pit && cat(game).id !== "kart" && cat(game).id !== "f4" ? () => setStage({ ...stage, step: "wall" }) : null}
         />
       </div>
     );
@@ -65,7 +67,8 @@ export function RaceTab({ game, act }: { game: Game; act: Act }) {
   return (
     <div className="es-race">
       <section className="es-panel">
-        <header className="es-panel-head">
+        <header className="es-panel-head es-track-head">
+          <TrackMap game={game} />
           <h2>{track.name}</h2>
           <p>Fecha {game.round + 1} de {c.rounds} · {track.twist >= 7 ? "trabada, mucha curva lenta" : track.twist <= 3 ? "rápida, de rectas largas" : "mixta"} · {track.bumps >= 7 ? "piso muy irregular" : track.bumps <= 3 ? "piso liso" : "algunos baches"}</p>
         </header>
@@ -346,6 +349,7 @@ export function WorkshopTab({ game, act, goCar }: { game: Game; act: Act; goCar:
           </div>
         )}
       </aside>
+      <DevTree game={game} act={act} />
     </div>
   );
 }
@@ -424,11 +428,6 @@ export function CarTab({ game, act }: { game: Game; act: Act }) {
         <h3 className="es-sub">Proyecto de la temporada {game.season}</h3>
         {locked && <p className="pw-muted">El proyecto se congeló con la primera fecha. Se vuelve a abrir en la pretemporada.</p>}
         <fieldset className="es-design" disabled={locked}>
-          <label className="es-slider">
-            <span>Motor</span>
-            <input type="range" min={0} max={10} step={1} value={game.design.power} onChange={(e) => act((g) => setDesign(g, { power: Number(e.target.value) }))} />
-            <small><em>durable</em><em>potente</em></small>
-          </label>
           {c.weights.aero > 0 && (
             <label className="es-slider">
               <span>Concepto aerodinámico</span>
@@ -454,6 +453,7 @@ export function CarTab({ game, act }: { game: Game; act: Act }) {
           <div><dt>Fiabilidad</dt><dd>{Math.round(reliabilityRating(game))}</dd></div>
         </dl>
       </section>
+      <EngineShop game={game} act={act} />
     </div>
   );
 }
@@ -483,9 +483,12 @@ export function TeamTab({ game, act }: { game: Game; act: Act }) {
         </header>
         {game.drivers.map((d) => (
           <div key={d.id} className="es-person is-hired">
-            <div>
-              <strong>{d.name}</strong>
-              <span>{d.age} años · {driverTerms(game, d)}</span>
+            <div className="es-who">
+              <Helmet colors={game.colors} />
+              <div>
+                <strong>{d.name}</strong>
+                <span>{d.age} años · {driverTerms(game, d)}</span>
+              </div>
             </div>
             <div className="es-person-stats">
               <span>Talento</span><Meter value={driverRating(game, d)} label="Talento" />
@@ -534,6 +537,7 @@ export function TeamTab({ game, act }: { game: Game; act: Act }) {
           );
         })}
       </section>
+      <AcademyPanel game={game} act={act} />
     </div>
   );
 }
@@ -572,6 +576,9 @@ export function SponsorTab({ game, act }: { game: Game; act: Act }) {
           <h2>En el auto</h2>
           <p>Poder de negociación: {negotiationPower(game).toLowerCase()}. Crece con la reputación.</p>
         </header>
+        <div className="es-sponsor-car">
+          <Car3D kind={game.cat === "kart" ? "kart" : "formula"} livery={liveryOf(game)} label={`Auto de ${game.name} con sus sponsors`} />
+        </div>
         <table className="es-table">
           <thead><tr><th>Lugar</th><th>Marca</th><th>Fijo por fecha</th><th>Bono</th><th>Temporadas</th></tr></thead>
           <tbody>
@@ -700,17 +707,11 @@ export function FinanceTab({ game, onReset }: { game: Game; onReset: () => void 
             <tr className="es-total"><td>Neto</td><td className={net < 0 ? "is-bad" : "is-good"}>{signed(net)}</td></tr>
           </tbody>
         </table>
+        <CashChart game={game} />
         {game.history.length > 0 && (
           <>
             <h3 className="es-sub">Temporadas</h3>
-            <table className="es-table">
-              <thead><tr><th>Año</th><th>Categoría</th><th>Pos</th><th>Pts</th><th>Victorias</th></tr></thead>
-              <tbody>
-                {[...game.history].reverse().map((h) => (
-                  <tr key={h.season}><td>{h.season}</td><td>{h.cat === "kart" ? "Karting" : h.cat.toUpperCase()}</td><td>{h.pos}º</td><td>{h.points}</td><td>{h.wins}</td></tr>
-                ))}
-              </tbody>
-            </table>
+            <Career game={game} />
           </>
         )}
         <div className="es-actions es-actions-left"><button className="pw-link" type="button" onClick={onReset}>Borrar la escudería</button></div>

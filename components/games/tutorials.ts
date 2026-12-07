@@ -43,18 +43,18 @@ export const ESCUDERIA_TUTORIAL: TutorialStep[] = [
   },
   {
     clip: "escuderia-fecha",
-    es: ["Cada fecha", "Ajustás el auto, probás con tandas y leés lo que dice el piloto. Después clasificás y elegís: ver la carrera dando órdenes, dirigirla desde el muro (de F3 para arriba) o simularla."],
-    en: ["Each round", "Adjust the car, try it in practice runs and read what the driver says. Then qualify and choose: watch the race giving orders, run it from the pit wall (F3 and up) or simulate it."]
+    es: ["Cada fecha", "Ajustás el auto, probás con tandas y leés lo que dice el piloto. Después clasificás y corrés la carrera desde el muro, en circuitos reales (en karting y F4, sin paradas), o la simulás."],
+    en: ["Each round", "Adjust the car, try it in practice runs and read what the driver says. Then qualify and run the race from the pit wall on real circuits (no stops in karting and F4), or simulate it."]
   },
   {
     clip: "escuderia-taller",
-    es: ["El taller", "Tocá un lugar vacío para comprar equipos. Cada uno sube el techo de un área del auto."],
-    en: ["The workshop", "Tap an empty spot to buy equipment. Each one raises the ceiling of an area of the car."]
+    es: ["El taller", "Tocá un lugar vacío para comprar equipos: cada uno sube el techo de un área del auto. Abajo, el árbol de desarrollo da mejoras puntuales que piden esas máquinas."],
+    en: ["The workshop", "Tap an empty spot to buy equipment: each one raises the ceiling of an area of the car. Below, the development tree gives specific upgrades that need those machines."]
   },
   {
     clip: "escuderia-auto",
-    es: ["El auto", "Elegí qué se desarrolla entre fechas. Arrastralo para verlo de todos lados."],
-    en: ["The car", "Choose what gets developed between rounds. Drag it to see it from every side."]
+    es: ["El auto", "Elegí qué se desarrolla entre fechas y, con un ingeniero de diseño, armá el motor. Arrastrá el auto para verlo de todos lados."],
+    en: ["The car", "Choose what gets developed between rounds and, with a design engineer, build the engine. Drag the car to see it from every side."]
   },
   {
     clip: "escuderia-sponsors",
