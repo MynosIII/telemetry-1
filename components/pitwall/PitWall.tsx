@@ -15,15 +15,17 @@ import { GridPreview, Practice, QualifyingView, StrategyView } from "./WeekendVi
 
 type GameMode = "casual" | "pro" | "champ";
 
-/** Free-licensed photos already used by the site's articles (see data/article-photo-provenance.json). */
-const MODE_PHOTOS: Record<GameMode, { src: string; credit: string }> = {
-  casual: { src: "/articles/photos/mercedes-w12.jpg", credit: "Lukas Raich, CC BY-SA 4.0" },
-  pro: { src: "/articles/photos/evolucion-volante-f1.jpg", credit: "Hullian111, CC BY-SA 4.0" },
-  champ: { src: "/articles/photos/red-bull-rb6.jpg", credit: "Andrew Griffith, CC BY 2.0" }
+/** Each mode shows its own screen in play: the race in 3D, qualifying, the championship table. */
+const MODE_SHOTS: Record<GameMode, string> = {
+  casual: "/games/pitwall/modes/casual.jpg",
+  pro: "/games/pitwall/modes/pro.jpg",
+  champ: "/games/pitwall/modes/champ.jpg"
 };
 
 /** Drivers without a face photo in /drivers/faces. */
 const NO_FACE = new Set(["lindblad"]);
+/** Archive ids that differ from the game's: "verstappen" in the archive is Jos, Max is "max_verstappen". */
+const FACE_FILE: Record<string, string> = { verstappen: "max_verstappen" };
 
 export function DriverFace({ id, size = 48 }: { id: string; size?: number }) {
   const driver = PIT_DRIVERS.find((x) => x.id === id)!;
@@ -31,7 +33,7 @@ export function DriverFace({ id, size = 48 }: { id: string; size?: number }) {
   const style = { width: size, height: size, "--team": team.color } as React.CSSProperties;
   if (NO_FACE.has(id)) return <span className="pw-face is-empty" style={style} aria-hidden="true">{driver.code}</span>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="pw-face" style={style} src={`/drivers/faces/${id}.webp`} alt="" width={size} height={size} loading="lazy" />;
+  return <img className="pw-face" style={style} src={`/drivers/faces/${FACE_FILE[id] ?? id}.webp`} alt="" width={size} height={size} loading="lazy" />;
 }
 
 function TrackThumb({ id, className }: { id: string; className?: string }) {
@@ -298,7 +300,7 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
         {modes.map(([m, label, copy]) => (
           <button key={m} type="button" className="pw-mode-row" onClick={() => onPick(m)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={MODE_PHOTOS[m].src} alt="" />
+            <img src={MODE_SHOTS[m]} alt="" />
             <span className="pw-mode-copy">
               <b>{label}</b>
               <span>{copy}</span>
@@ -315,7 +317,6 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
           </div>
         ) : null}
       </div>
-      <p className="pw-credits">{t("Fotos: ", "Photos: ")}{(Object.values(MODE_PHOTOS)).map((photo) => photo.credit).join(" · ")}{t(", vía Wikimedia Commons.", ", via Wikimedia Commons.")}</p>
       <details className="pw-help">
         <summary>{t("Cómo se juega", "How to play")}</summary>
         <ul>
