@@ -13,6 +13,7 @@ import {
   type Driver, type Game, type Role, type Staff
 } from "@/lib/escuderia/engine";
 import { Car3D, type Livery } from "./Car3D";
+import { CashChart, Career, Helmet, TrackMap } from "./Visuals";
 import { GridView, WallView } from "./RaceDay";
 import { EngineShop } from "./EngineShop";
 import { DevTree } from "./DevTree";
@@ -66,7 +67,8 @@ export function RaceTab({ game, act }: { game: Game; act: Act }) {
   return (
     <div className="es-race">
       <section className="es-panel">
-        <header className="es-panel-head">
+        <header className="es-panel-head es-track-head">
+          <TrackMap game={game} />
           <h2>{track.name}</h2>
           <p>Fecha {game.round + 1} de {c.rounds} · {track.twist >= 7 ? "trabada, mucha curva lenta" : track.twist <= 3 ? "rápida, de rectas largas" : "mixta"} · {track.bumps >= 7 ? "piso muy irregular" : track.bumps <= 3 ? "piso liso" : "algunos baches"}</p>
         </header>
@@ -481,9 +483,12 @@ export function TeamTab({ game, act }: { game: Game; act: Act }) {
         </header>
         {game.drivers.map((d) => (
           <div key={d.id} className="es-person is-hired">
-            <div>
-              <strong>{d.name}</strong>
-              <span>{d.age} años · {driverTerms(game, d)}</span>
+            <div className="es-who">
+              <Helmet colors={game.colors} />
+              <div>
+                <strong>{d.name}</strong>
+                <span>{d.age} años · {driverTerms(game, d)}</span>
+              </div>
             </div>
             <div className="es-person-stats">
               <span>Talento</span><Meter value={driverRating(game, d)} label="Talento" />
@@ -571,6 +576,9 @@ export function SponsorTab({ game, act }: { game: Game; act: Act }) {
           <h2>En el auto</h2>
           <p>Poder de negociación: {negotiationPower(game).toLowerCase()}. Crece con la reputación.</p>
         </header>
+        <div className="es-sponsor-car">
+          <Car3D kind={game.cat === "kart" ? "kart" : "formula"} livery={liveryOf(game)} label={`Auto de ${game.name} con sus sponsors`} />
+        </div>
         <table className="es-table">
           <thead><tr><th>Lugar</th><th>Marca</th><th>Fijo por fecha</th><th>Bono</th><th>Temporadas</th></tr></thead>
           <tbody>
@@ -699,17 +707,11 @@ export function FinanceTab({ game, onReset }: { game: Game; onReset: () => void 
             <tr className="es-total"><td>Neto</td><td className={net < 0 ? "is-bad" : "is-good"}>{signed(net)}</td></tr>
           </tbody>
         </table>
+        <CashChart game={game} />
         {game.history.length > 0 && (
           <>
             <h3 className="es-sub">Temporadas</h3>
-            <table className="es-table">
-              <thead><tr><th>Año</th><th>Categoría</th><th>Pos</th><th>Pts</th><th>Victorias</th></tr></thead>
-              <tbody>
-                {[...game.history].reverse().map((h) => (
-                  <tr key={h.season}><td>{h.season}</td><td>{h.cat === "kart" ? "Karting" : h.cat.toUpperCase()}</td><td>{h.pos}º</td><td>{h.points}</td><td>{h.wins}</td></tr>
-                ))}
-              </tbody>
-            </table>
+            <Career game={game} />
           </>
         )}
         <div className="es-actions es-actions-left"><button className="pw-link" type="button" onClick={onReset}>Borrar la escudería</button></div>

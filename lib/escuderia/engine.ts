@@ -83,6 +83,8 @@ export type Game = {
   scouts?: Youth[];
   /** Team principals on the market. */
   marketPrincipals?: Principal[];
+  /** Best finish of each round this season; null when both cars retired. */
+  results?: (number | null)[];
 };
 
 export type Principal = { id: string; name: string; skill: number };
@@ -1036,6 +1038,7 @@ export function applyRace(game: Game, grid: Entry[], finish: Finish[], extraNote
   const mine = rows.filter((r) => r.you);
   const bestPos = Math.min(...mine.map((r) => r.pos ?? 99));
   if (bestPos === 1) game.wins += 1;
+  game.results = [...(game.results ?? []), bestPos === 99 ? null : bestPos];
   const earned = mine.reduce((sum, r) => sum + r.points, 0);
 
   // Money for the round.
@@ -1198,6 +1201,7 @@ export function startSeason(game: Game, promote: boolean) {
   game.points = {};
   game.teamPoints = {};
   game.wins = 0;
+  game.results = [];
   game.runs = [];
   game.last = null;
   for (const contract of game.contracts) contract.seasonsLeft -= 1;
