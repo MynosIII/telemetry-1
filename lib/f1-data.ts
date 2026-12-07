@@ -81,59 +81,56 @@ const fallbackCircuitRecords: Record<string, NonNullable<CircuitProfile["lapReco
   }
 };
 
+// Last saved copy of the 2026 season (after round 23, Abu Dhabi, 2026-12-06). Only shown when Jolpica is unreachable.
 const fallbackRaces: RaceResult[] = [
   {
-    round: "12", name: "Gran Premio de los Países Bajos", circuitId: "zandvoort", circuit: "Circuit Zandvoort", locality: "Zandvoort", country: "Países Bajos", date: "2026-08-23", time: "13:00:00Z",
+    round: "23", name: "Gran Premio de Abu Dabi", circuitId: "yas_marina", circuit: "Yas Marina Circuit", locality: "Abu Dabi", country: "Emiratos Árabes Unidos", date: "2026-12-06", time: "13:00:00Z",
     results: [
-      { driverId: "norris", position: "1", name: "Lando Norris", team: "McLaren", time: "2:04:44.859", points: "25" },
-      { driverId: "antonelli", position: "2", name: "Andrea Kimi Antonelli", team: "Mercedes", time: "+11.536", points: "18" },
-      { driverId: "russell", position: "3", name: "George Russell", team: "Mercedes", time: "+15.906", points: "15" },
-      { driverId: "hamilton", position: "4", name: "Lewis Hamilton", team: "Ferrari", time: "+16.755", points: "12" },
-      { driverId: "leclerc", position: "5", name: "Charles Leclerc", team: "Ferrari", time: "+17.258", points: "10" }
+      { driverId: "max_verstappen", position: "1", name: "Max Verstappen", team: "Red Bull", time: "1:27:36.635", points: "25" },
+      { driverId: "piastri", position: "2", name: "Oscar Piastri", team: "McLaren", time: "+1.672", points: "18" },
+      { driverId: "antonelli", position: "3", name: "Andrea Kimi Antonelli", team: "Mercedes", time: "+2.315", points: "15" },
+      { driverId: "russell", position: "4", name: "George Russell", team: "Mercedes", time: "+9.533", points: "12" },
+      { driverId: "norris", position: "5", name: "Lando Norris", team: "McLaren", time: "+13.790", points: "10" }
     ]
   },
   {
-    round: "11", name: "Gran Premio de Hungría", circuitId: "hungaroring", circuit: "Hungaroring", locality: "Mogyoród", country: "Hungría", date: "2026-07-26", time: "13:00:00Z",
+    round: "22", name: "Gran Premio de Catar", circuitId: "losail", circuit: "Lusail International Circuit", locality: "Lusail", country: "Catar", date: "2026-11-29", time: "16:00:00Z",
     results: [
-      { driverId: "norris", position: "1", name: "Lando Norris", team: "McLaren", time: "1:39:56.180", points: "25" },
-      { driverId: "max_verstappen", position: "2", name: "Max Verstappen", team: "Red Bull", time: "+15.080", points: "18" },
-      { driverId: "antonelli", position: "3", name: "Andrea Kimi Antonelli", team: "Mercedes", time: "+18.728", points: "15" },
-      { driverId: "leclerc", position: "4", name: "Charles Leclerc", team: "Ferrari", time: "+23.840", points: "12" },
-      { driverId: "hamilton", position: "5", name: "Lewis Hamilton", team: "Ferrari", time: "+24.540", points: "10" }
+      { driverId: "antonelli", position: "1", name: "Andrea Kimi Antonelli", team: "Mercedes", time: "1:23:58.209", points: "25" },
+      { driverId: "russell", position: "2", name: "George Russell", team: "Mercedes", time: "+31.476", points: "18" },
+      { driverId: "piastri", position: "3", name: "Oscar Piastri", team: "McLaren", time: "+33.017", points: "15" },
+      { driverId: "max_verstappen", position: "4", name: "Max Verstappen", team: "Red Bull", time: "+34.254", points: "12" },
+      { driverId: "norris", position: "5", name: "Lando Norris", team: "McLaren", time: "+39.131", points: "10" }
     ]
   },
   {
-    round: "10", name: "Gran Premio de Bélgica", circuitId: "spa", circuit: "Circuit de Spa-Francorchamps", locality: "Spa", country: "Bélgica", date: "2026-07-19", time: "13:00:00Z",
+    round: "21", name: "Gran Premio de Las Vegas", circuitId: "vegas", circuit: "Las Vegas Strip Street Circuit", locality: "Las Vegas", country: "Estados Unidos", date: "2026-11-22", time: "04:00:00Z",
     results: [
-      { driverId: "antonelli", position: "1", name: "Andrea Kimi Antonelli", team: "Mercedes", time: "1:24:42.479", points: "25" },
-      { driverId: "leclerc", position: "2", name: "Charles Leclerc", team: "Ferrari", time: "+1.952", points: "18" },
-      { driverId: "max_verstappen", position: "3", name: "Max Verstappen", team: "Red Bull", time: "+11.586", points: "15" },
-      { driverId: "hamilton", position: "4", name: "Lewis Hamilton", team: "Ferrari", time: "+17.245", points: "12" },
-      { driverId: "piastri", position: "5", name: "Oscar Piastri", team: "McLaren", time: "+18.988", points: "10" }
+      { driverId: "max_verstappen", position: "1", name: "Max Verstappen", team: "Red Bull", time: "1:27:39.624", points: "25" },
+      { driverId: "norris", position: "2", name: "Lando Norris", team: "McLaren", time: "+0.639", points: "18" },
+      { driverId: "piastri", position: "3", name: "Oscar Piastri", team: "McLaren", time: "+1.529", points: "15" },
+      { driverId: "antonelli", position: "4", name: "Andrea Kimi Antonelli", team: "Mercedes", time: "+2.574", points: "12" },
+      { driverId: "gasly", position: "5", name: "Pierre Gasly", team: "Alpine F1 Team", time: "+2.927", points: "10" }
     ]
   }
 ];
 
 const fallbackStandings: Standing[] = [
-  { driverId: "antonelli", position: "1", name: "Andrea Kimi Antonelli", team: "Mercedes", points: "242", wins: "3" },
-  { driverId: "russell", position: "2", name: "George Russell", team: "Mercedes", points: "183", wins: "1" },
-  { driverId: "hamilton", position: "3", name: "Lewis Hamilton", team: "Ferrari", points: "183", wins: "2" },
-  { driverId: "norris", position: "4", name: "Lando Norris", team: "McLaren", points: "159", wins: "3" },
-  { driverId: "leclerc", position: "5", name: "Charles Leclerc", team: "Ferrari", points: "155", wins: "2" }
+  { driverId: "antonelli", position: "1", name: "Andrea Kimi Antonelli", team: "Mercedes", points: "442", wins: "10" },
+  { driverId: "max_verstappen", position: "2", name: "Max Verstappen", team: "Red Bull", points: "341", wins: "5" },
+  { driverId: "russell", position: "3", name: "George Russell", team: "Mercedes", points: "294", wins: "3" },
+  { driverId: "norris", position: "4", name: "Lando Norris", team: "McLaren", points: "284", wins: "3" },
+  { driverId: "hamilton", position: "5", name: "Lewis Hamilton", team: "Ferrari", points: "283", wins: "1" }
 ];
 
 const fallbackSchedule: ScheduledRace[] = [
   {
-    round: "16", season: "2026", name: "Gran Premio de Malasia", circuitId: "sepang", circuit: "Sepang International Circuit", locality: "Kuala Lumpur", country: "Malasia", date: "2026-10-04", time: "07:00:00Z", state: "next",
-    latitude: 2.76083,
-    longitude: 101.738,
-    circuitUrl: "https://en.wikipedia.org/wiki/Sepang_International_Circuit",
+    round: "23", season: "2026", name: "Gran Premio de Abu Dabi", circuitId: "yas_marina", circuit: "Yas Marina Circuit", locality: "Abu Dabi", country: "Emiratos Árabes Unidos", date: "2026-12-06", time: "13:00:00Z", state: "finished",
+    latitude: 24.4672,
+    longitude: 54.6031,
+    circuitUrl: "https://en.wikipedia.org/wiki/Yas_Marina_Circuit",
     sessions: [
-      { key: "fp1", label: "Práctica 1", date: "2026-10-02", time: "04:30:00Z" },
-      { key: "fp2", label: "Práctica 2", date: "2026-10-02", time: "08:00:00Z" },
-      { key: "fp3", label: "Práctica 3", date: "2026-10-03", time: "04:30:00Z" },
-      { key: "qualifying", label: "Clasificación", date: "2026-10-03", time: "08:00:00Z" },
-      { key: "race", label: "Carrera", date: "2026-10-04", time: "07:00:00Z" }
+      { key: "race", label: "Carrera", date: "2026-12-06", time: "13:00:00Z" }
     ]
   }
 ];
