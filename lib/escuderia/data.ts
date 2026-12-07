@@ -65,8 +65,8 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: "f1", name: "Fórmula 1", short: "F1", rounds: 12, cars: 2, rivals: 11, minTier: 4,
-    carRange: [68, 100], driverRange: [74, 96], entry: 5000000, sponsorScale: 1600000, prizePerPoint: 40000,
-    seasonPrize: [30000000, 20000000, 14000000, 5000000], driverScale: 9000000, staffScale: 260000, build: 800000,
+    carRange: [68, 100], driverRange: [74, 96], entry: 5000000, sponsorScale: 1300000, prizePerPoint: 40000,
+    seasonPrize: [30000000, 20000000, 14000000, 5000000], driverScale: 9000000, staffScale: 260000, build: 900000,
     weights: { motor: 0.32, chasis: 0.28, aero: 0.4, fiab: 0 }, dnf: 0.06, repGain: 1.1
   }
 ];
