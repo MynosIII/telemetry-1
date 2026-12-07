@@ -88,3 +88,33 @@ export function radarCells(geo: TrackGeometry, weather: Weather, seed: number, l
   }
   return cells;
 }
+
+/**
+ * When the rain reaches each point of the outline, in laps. It starts at the corner furthest upwind and
+ * spreads outward from there; the whole circuit is wet after `ramp` laps, the same ramp the race's
+ * overall wetness follows.
+ */
+export function rainArrivals(geo: TrackGeometry, weather: Weather, seed: number, lapScale = 1) {
+  if (weather.rainLap === null) return null;
+  const first = firstWetCorner(geo, windAngle(seed));
+  const origin = geo.corners.find((corner) => corner.number === first)?.index ?? 0;
+  const ox = geo.px[origin];
+  const oy = geo.py[origin];
+  const d = geo.px.map((x, i) => Math.hypot(x - ox, geo.py[i] - oy));
+  const max = Math.max(...d);
+  const { ramp } = rainShape(weather, lapScale);
+  return d.map((value) => weather.rainLap! + ramp * (value / Math.max(1, max)));
+}
+
+/** How wet one point of the track is on a given lap (0 dry … peak). */
+export function pointWet(arrival: number, weather: Weather, lap: number, lapScale = 1) {
+  if (weather.rainLap === null || lap < arrival) return 0;
+  const { peak } = weather;
+  const { ramp, hold, dry } = rainShape(weather, lapScale);
+  const soak = Math.min(0.6, ramp / 2);
+  if (lap < arrival + soak) return peak * ((lap - arrival) / soak);
+  // The tail of the shower leaves each point in the same order it arrived.
+  const leaves = arrival + hold + ramp / 2;
+  if (lap < Math.max(arrival + soak, leaves)) return peak;
+  return Math.max(0, peak - (lap - Math.max(arrival + soak, leaves)) * dry);
+}

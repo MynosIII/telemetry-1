@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PIT_DRIVERS, PIT_TEAMS, PIT_TRACKS, POINTS, RACE_LENGTHS, championshipCalendar, lapsFor, teamOf, trackById, withLength, type PitTrack, type RaceLength } from "@/lib/pitwall/data";
 import { formatLap, mulberry32, rollTyreTruth, type Compound, type Stint, type TyreTruth } from "@/lib/pitwall/model";
-import { Race, disqualified, type Weather } from "@/lib/pitwall/race";
+import { DIFFICULTIES, Race, disqualified, type Difficulty, type Weather } from "@/lib/pitwall/race";
 import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
 import { quickGrid, rollWeather } from "@/lib/pitwall/weekend";
 import { RaceView } from "./RaceView";
@@ -21,6 +21,7 @@ type Champ = {
   weekend: boolean;
   /** Race distance for every round; older saves have none and run the short race. */
   length?: RaceLength;
+  difficulty?: Difficulty;
   points: Record<string, number>;
   /** Fixes each round's weekend, so leaving and coming back does not reroll the weather or the grid. */
   seed?: number;
@@ -39,6 +40,7 @@ type Weekend = {
   phase: Phase;
   weekendFormat: boolean;
   length: RaceLength;
+  difficulty: Difficulty;
 };
 
 type ResultRow = { id: string; pos: number | null; gap: number; lapsDown: number; retired: string | null; stints: Compound[]; points: number; grid: number; best: number | null };
@@ -77,7 +79,7 @@ export function PitWall() {
   );
 }
 
-function newWeekend(mode: GameMode, base: PitTrack, driver: string, weekendFormat: boolean, length: RaceLength, fixedSeed?: number): Weekend {
+function newWeekend(mode: GameMode, base: PitTrack, driver: string, weekendFormat: boolean, length: RaceLength, difficulty: Difficulty, fixedSeed?: number): Weekend {
   const track = withLength(base, length);
   const seed = fixedSeed ?? Math.floor(Math.random() * 1e9);
   const random = mulberry32(seed ^ 0x9e3779b9);
@@ -85,7 +87,7 @@ function newWeekend(mode: GameMode, base: PitTrack, driver: string, weekendForma
   const weather = rollWeather(track, random);
   const known = mode === "casual" ? { SOFT: truth.SOFT, MEDIUM: truth.MEDIUM, HARD: truth.HARD } : {};
   const phase: Phase = weekendFormat ? "practice" : "strategy";
-  return { mode, track, driver, seed, truth, weather, known, grid: weekendFormat ? null : quickGrid(track, random).map((e) => e.id), phase, weekendFormat, length };
+  return { mode, track, driver, seed, truth, weather, known, grid: weekendFormat ? null : quickGrid(track, random).map((e) => e.id), phase, weekendFormat, length, difficulty };
 }
 
 function Game() {
@@ -126,9 +128,9 @@ function Game() {
     scrollTop();
   };
 
-  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean, length: RaceLength, seed?: number) => {
+  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean, length: RaceLength, difficulty: Difficulty, seed?: number) => {
     const track = trackId ? trackById(trackId) : PIT_TRACKS[Math.floor(Math.random() * PIT_TRACKS.length)];
-    setWeekend(newWeekend(m, track, driver, format, length, seed));
+    setWeekend(newWeekend(m, track, driver, format, length, difficulty, seed));
     setRace(null);
     setResults(null);
     setScreen("weekend");
@@ -139,7 +141,7 @@ function Game() {
     if (!weekend || !geo || !weekend.grid) return;
     setRace(new Race({
       track: weekend.track, geo, lang, grid: weekend.grid, player: weekend.driver, truth: weekend.truth,
-      plan, fuel, weather: weekend.weather, seed: weekend.seed + 7, casual: weekend.mode === "casual"
+      plan, fuel, weather: weekend.weather, seed: weekend.seed + 7, casual: weekend.mode === "casual", difficulty: weekend.difficulty
     }));
     go({ phase: "race" });
   };
@@ -166,11 +168,11 @@ function Game() {
     go({ phase: "results" });
   };
 
-  const startChampionship = (count: number, driver: string, format: boolean, length: RaceLength) => {
-    const next: Champ = { v: 1, rounds: championshipCalendar(count), round: 0, driver, weekend: format, length, points: {}, log: [], seed: Math.floor(Math.random() * 1e9) };
+  const startChampionship = (count: number, driver: string, format: boolean, length: RaceLength, difficulty: Difficulty) => {
+    const next: Champ = { v: 1, rounds: championshipCalendar(count), round: 0, driver, weekend: format, length, difficulty, points: {}, log: [], seed: Math.floor(Math.random() * 1e9) };
     setChamp(next);
     saveChamp(next);
-    startWeekend("champ", next.rounds[0], driver, format, length, roundSeed(next));
+    startWeekend("champ", next.rounds[0], driver, format, length, difficulty, roundSeed(next));
   };
 
   const nextRound = (c: Champ) => {
@@ -184,7 +186,7 @@ function Game() {
       setChamp(current);
       saveChamp(current);
     }
-    startWeekend("champ", current.rounds[current.round], current.driver, current.weekend, current.length ?? "short", roundSeed(current));
+    startWeekend("champ", current.rounds[current.round], current.driver, current.weekend, current.length ?? "short", current.difficulty ?? "normal", roundSeed(current));
   };
 
   const title = weekend ? (lang === "en" ? weekend.track.en : weekend.track.es) : "";
@@ -203,9 +205,9 @@ function Game() {
         <Setup
           mode={mode}
           onBack={() => setScreen("menu")}
-          onStart={(trackId, driver, count, format, length) => {
-            if (mode === "champ") startChampionship(count, driver, format, length);
-            else startWeekend(mode, trackId, driver, mode === "pro", length);
+          onStart={(trackId, driver, count, format, length, difficulty) => {
+            if (mode === "champ") startChampionship(count, driver, format, length, difficulty);
+            else startWeekend(mode, trackId, driver, mode === "pro", length, difficulty);
           }}
         />
       )}
@@ -243,7 +245,7 @@ function Game() {
               weekend={weekend}
               title={title}
               champ={weekend.mode === "champ" ? champ : null}
-              onAgain={() => startWeekend(weekend.mode, weekend.track.id, weekend.driver, weekend.weekendFormat, weekend.length)}
+              onAgain={() => startWeekend(weekend.mode, weekend.track.id, weekend.driver, weekend.weekendFormat, weekend.length, weekend.difficulty)}
               onMenu={() => { setWeekend(null); setScreen("menu"); }}
               onStandings={() => setScreen("standings")}
             />
@@ -298,13 +300,19 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
   );
 }
 
-function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; onStart: (trackId: string | null, driver: string, count: number, format: boolean, length: RaceLength) => void }) {
+function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; onStart: (trackId: string | null, driver: string, count: number, format: boolean, length: RaceLength, difficulty: Difficulty) => void }) {
   const { t, lang } = useLang();
   const [driver, setDriver] = useState("colapinto");
   const [trackId, setTrackId] = useState<string>("");
   const [count, setCount] = useState(5);
   const [format, setFormat] = useState(false);
   const [length, setLength] = useState<RaceLength>("short");
+  const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const difficultyLabel: Record<Difficulty, [string, string]> = {
+    easy: [t("Fácil", "Easy"), t("Los otros equipos se equivocan seguido con la estrategia.", "The other teams often get their strategy wrong.")],
+    normal: [t("Normal", "Normal"), t("Rivales que hacen bien su carrera y aprovechan los safety cars.", "Rivals run good races and use the safety cars.")],
+    hard: [t("Difícil", "Hard"), t("Muros casi perfectos: mejores planes, paradas con safety car y salida en aire limpio.", "Near-perfect pit walls: best plans, safety car stops and rejoining in clean air.")]
+  };
   const chosen = trackId ? trackById(trackId) : null;
   const lengthLabel = (value: RaceLength) => value === "full"
     ? (chosen && mode !== "champ" ? t(`Distancia real (${lapsFor(chosen, "full")} vueltas)`, `Full distance (${lapsFor(chosen, "full")} laps)`) : t("Distancia real", "Full distance"))
@@ -360,10 +368,17 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
             <button key={value} type="button" aria-pressed={length === value} onClick={() => setLength(value)}>{lengthLabel(value)}</button>
           ))}
         </fieldset>
+        <fieldset className="pw-choice">
+          <legend>{t("Rivales", "Rivals")}</legend>
+          {DIFFICULTIES.map((value) => (
+            <button key={value} type="button" aria-pressed={difficulty === value} title={difficultyLabel[value][1]} onClick={() => setDifficulty(value)}>{difficultyLabel[value][0]}</button>
+          ))}
+          <p className="pw-choice-note">{difficultyLabel[difficulty][1]}</p>
+        </fieldset>
       </div>
       <div className="pw-actions">
         <button type="button" className="pw-button" onClick={onBack}>{t("Volver", "Back")}</button>
-        <button type="button" className="pw-primary" onClick={() => onStart(trackId || null, driver, count, format, length)}>{t("Empezar", "Start")}</button>
+        <button type="button" className="pw-primary" onClick={() => onStart(trackId || null, driver, count, format, length, difficulty)}>{t("Empezar", "Start")}</button>
       </div>
     </div>
   );

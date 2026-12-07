@@ -64,6 +64,7 @@
 .pw-setup-row { display: flex; flex-wrap: wrap; gap: 16px 28px; margin-top: 16px; }
 .pw-choice { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; border: 0; }
 .pw-choice legend { width: 100%; margin-bottom: 6px; color: #8f8f8f; font-size: 12px; }
+.pw-choice-note { width: 100%; margin: 4px 0 0; color: #8f8f8f; font-size: 12px; line-height: 1.4; max-width: 46ch; }
 .pw-select { display: grid; gap: 6px; min-width: 260px; }
 .pw-select span { color: #8f8f8f; font-size: 12px; }
 .pw-select select { min-height: 40px; padding: 8px 10px; background: #0b0b0b; color: #fff; border: 1px solid #353535; border-radius: 4px; font-size: 14px; }
@@ -198,6 +199,18 @@
 .pw-map-track { fill: none; stroke: #222; stroke-width: 26; stroke-linejoin: round; }
 .pw-map-line { fill: none; stroke: #4a4a4a; stroke-width: 6; stroke-linejoin: round; }
 .pw-map-start { stroke: #fff; stroke-width: 5; }
+.pw-map-wet { fill: none; stroke: #2f7fc9; stroke-width: 22; stroke-linecap: round; }
+.pw-map-line.is-neutral { stroke: #ffd12e; }
+.pw-map-track.is-neutral { stroke: #3b3313; }
+.pw-banner { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); z-index: 3; display: grid; gap: 2px; min-width: 220px; padding: 8px 16px 9px; background: #0b0b0b; border: 1px solid #333; border-left: 6px solid #777; border-radius: 4px; text-align: left; pointer-events: none; }
+.pw-banner small { color: #9a9a9a; font-size: 11px; }
+.pw-banner b { font-size: 17px; letter-spacing: .04em; }
+.pw-banner.is-sc, .pw-banner.is-vsc { border-left-color: #ffd12e; }
+.pw-banner.is-sc b, .pw-banner.is-vsc b { color: #ffd12e; }
+.pw-banner.is-green { border-left-color: #3ccf6a; }
+.pw-banner.is-rain, .pw-banner.is-wet, .pw-banner.is-drying { border-left-color: #2f7fc9; }
+.pw-banner.is-rain b, .pw-banner.is-wet b { color: #7db8ec; }
+.pw-banner.is-chequered { border-left-color: #f2f2f2; }
 .pw-map-corner { fill: #6f6f6f; font: 600 24px Arial, sans-serif; text-anchor: middle; }
 .pw-dot circle { stroke: #0b0b0b; stroke-width: 4; }
 .pw-dot.is-player circle { stroke: #fff; stroke-width: 5; }

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ALL_COMPOUNDS, TYRES, fuelPerLap, formatLap, type Compound, type Mode } from "@/lib/pitwall/model";
 import { DRIVER_QUESTIONS, STRATEGY_QUESTIONS, compoundName, disqualified, type Car, type Question, type Race, type RadioMessage } from "@/lib/pitwall/race";
 import { gearFor, indexAtFraction } from "@/lib/pitwall/track";
-import { radarCells, radarView } from "@/lib/pitwall/weather";
+import { pointWet, radarCells, radarView, rainArrivals } from "@/lib/pitwall/weather";
 import { Track3D } from "./Track3D";
 import { SpeedControl, Tyre, compoundLabel, useLang } from "./ui";
 
@@ -88,6 +88,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
             </div>
             {view3d ? <Track3D race={race} /> : <TrackMap race={race} />}
             {!race.lightsOut ? <StartLights race={race} /> : null}
+            <RaceBanner race={race} />
           </section>
           <CarPanel race={race} car={player} />
         </div>
@@ -202,6 +203,7 @@ function TrackMap({ race }: { race: Race }) {
   const [follow, setFollow] = useState(false);
   const [radar, setRadar] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const arrivals = useMemo(() => rainArrivals(geo, race.cfg.weather, race.cfg.seed, race.lapScale), [geo, race]);
   const followRef = useRef(follow);
   followRef.current = follow;
 
@@ -331,6 +333,7 @@ function TrackMap({ race }: { race: Race }) {
   const cells = radar ? radarCells(geo, race.cfg.weather, race.cfg.seed, race.cfg.track.laps, lap, race.lapScale) : [];
   const zoom = view.current.w / home.current.w;
   const scale = Math.max(0.5, zoom);
+  const wetChunks = wetSegments(geo, arrivals, race, lap);
   return (
     <div className="pw-map-wrap">
       <svg
@@ -360,8 +363,9 @@ function TrackMap({ race }: { race: Race }) {
             ))}
           </g>
         ) : null}
-        <path d={geo.path} className="pw-map-track" />
-        <path d={geo.path} className="pw-map-line" />
+        <path d={geo.path} className={`pw-map-track${race.flag === "sc" || race.flag === "vsc" ? " is-neutral" : ""}`} />
+        {wetChunks.map((chunk, i) => <path key={i} d={chunk.d} className="pw-map-wet" style={{ opacity: chunk.opacity }} />)}
+        <path d={geo.path} className={`pw-map-line${race.flag === "sc" || race.flag === "vsc" ? " is-neutral" : ""}`} />
         <line x1={start.x + (nx / nl) * 22} y1={start.y + (ny / nl) * 22} x2={start.x - (nx / nl) * 22} y2={start.y - (ny / nl) * 22} className="pw-map-start" />
         {geo.corners.map((corner) => {
           const i = corner.index;
@@ -392,6 +396,44 @@ function TrackMap({ race }: { race: Race }) {
           {cells.length ? <><i className="pw-rain-1" />{t("Débil", "Light")}<i className="pw-rain-2" />{t("Moderada", "Moderate")}<i className="pw-rain-3" />{t("Fuerte", "Heavy")}</> : t("Sin lluvia en el radar", "No rain on the radar")}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Short stretches of the outline painted by how wet they are. */
+function wetSegments(geo: Race["cfg"]["geo"], arrivals: number[] | null, race: Race, lap: number) {
+  if (!arrivals) return [];
+  const n = geo.px.length;
+  const STEP = 6;
+  const out: { d: string; opacity: number }[] = [];
+  for (let i = 0; i < n; i += STEP) {
+    const mid = Math.min(n - 1, i + STEP / 2);
+    const wet = pointWet(arrivals[mid], race.cfg.weather, lap, race.lapScale);
+    if (wet < 0.03) continue;
+    let d = "";
+    for (let k = i; k <= i + STEP; k++) {
+      const j = k % n;
+      d += `${k === i ? "M" : "L"}${geo.px[j].toFixed(1)},${geo.py[j].toFixed(1)}`;
+    }
+    out.push({ d, opacity: Math.min(1, 0.25 + wet) });
+  }
+  return out;
+}
+
+function RaceBanner({ race }: { race: Race }) {
+  const banner = race.banner;
+  const [visible, setVisible] = useState<number | null>(null);
+  useEffect(() => {
+    if (!banner) return;
+    setVisible(banner.id);
+    const timer = window.setTimeout(() => setVisible((current) => (current === banner.id ? null : current)), 5000);
+    return () => window.clearTimeout(timer);
+  }, [banner?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!banner || visible !== banner.id) return null;
+  return (
+    <div className={`pw-banner is-${banner.kind}`} role="status">
+      <small>{race.lang === "en" ? "Race control" : "Dirección de carrera"}</small>
+      <b>{banner.text}</b>
     </div>
   );
 }
