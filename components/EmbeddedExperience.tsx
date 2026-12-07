@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SiteHeader } from "@/components/SiteHeader";
 import { GameLogo } from "./GameLogo";
 import { GameProgressBridge } from "./account/GameProgressBridge";
 
@@ -19,7 +18,6 @@ export function EmbeddedExperience({ title, label, source, logo, back = { href: 
   const frameSource = language ? `${source}${source.includes("?") ? "&" : "?"}lang=${language}` : source;
   return (
     <main className="embedded-experience">
-      <SiteHeader />
       <div className="embed-header">
         <div className="embed-identity">
           {logo ? <GameLogo src={logo} /> : null}
