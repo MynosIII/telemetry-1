@@ -6,9 +6,10 @@ import { SAVE_KEY, cat, money, newGame, type Game } from "@/lib/escuderia/engine
 import { GameTutorial, TutorialButton } from "@/components/games/GameTutorial";
 import { ESCUDERIA_TUTORIAL } from "@/components/games/tutorials";
 import { CarTab, FinanceTab, RaceTab, SponsorTab, TeamTab, WorkshopTab } from "./Panels";
+import { ShopTab } from "./Shop";
 
-type Tab = "fecha" | "taller" | "auto" | "equipo" | "sponsors" | "finanzas";
-const TABS: [Tab, string][] = [["fecha", "Fecha"], ["taller", "Taller"], ["auto", "Auto"], ["equipo", "Equipo"], ["sponsors", "Sponsors"], ["finanzas", "Finanzas"]];
+type Tab = "fecha" | "taller" | "auto" | "tienda" | "equipo" | "sponsors" | "finanzas";
+const TABS: [Tab, string][] = [["fecha", "Fecha"], ["taller", "Taller"], ["auto", "Auto"], ["tienda", "Tienda"], ["equipo", "Equipo"], ["sponsors", "Sponsors"], ["finanzas", "Finanzas"]];
 
 export type Act = (fn: (draft: Game) => void) => void;
 
@@ -89,6 +90,7 @@ export function Escuderia() {
         {tab === "fecha" && <RaceTab game={game} act={act} />}
         {tab === "taller" && <WorkshopTab game={game} act={act} goCar={() => setTab("auto")} />}
         {tab === "auto" && <CarTab game={game} act={act} />}
+        {tab === "tienda" && <ShopTab game={game} act={act} />}
         {tab === "equipo" && <TeamTab game={game} act={act} />}
         {tab === "sponsors" && <SponsorTab game={game} act={act} />}
         {tab === "finanzas" && <FinanceTab game={game} onReset={() => { if (window.confirm("¿Borrar la escudería y empezar de cero?")) setGame(null); }} />}

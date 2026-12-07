@@ -10,6 +10,7 @@ import {
   setupAxes, type Area, type CatId, type Objective, type Spot
 } from "./data";
 import { TREE, nodeById, type Perk } from "./tree";
+import { PRODUCTS, productById, type PartKind, type Slot } from "./shop";
 import {
   BASIC_CONTROLS, CAM_CONTROLS, CAM_SKILL, DEFAULT_ENGINE, ENGINE_RULES, SPEC_LIMITS, analyseEngine, engineMultiplier, engineReliability,
   type EngineControl, type EngineReport, type EngineSpec
@@ -72,6 +73,8 @@ export type Game = {
   engine?: EngineSpec;
   /** Development tree nodes bought in this class. */
   tree?: string[];
+  /** Parts bought in Mercado Lento, by slot, for this class. */
+  parts?: Partial<Record<Slot, string>>;
 };
 
 export const SAVE_KEY = "telemetry-one:escuderia:v1";
@@ -258,13 +261,50 @@ export function effective(game: Game) {
   const d = game.design;
   const quality = 0.985 + d.quality * 0.003;
   const report = engineReport(game);
+  const part = (area: Area) => partsBonus(game, area);
   return {
-    motor: game.car.motor * engineMultiplier(report) * quality,
-    chasis: game.car.chasis * MATERIAL_PACE[d.material] * quality,
-    aero: game.car.aero * quality,
-    fiab: game.car.fiab + engineReliability(game.cat, report) + (d.quality - 5) * 2 + MATERIAL_FIAB[d.material]
+    motor: (game.car.motor + part("motor")) * engineMultiplier(report) * quality,
+    chasis: (game.car.chasis + part("chasis")) * MATERIAL_PACE[d.material] * quality,
+    aero: (game.car.aero + part("aero")) * quality,
+    fiab: game.car.fiab + part("fiab") + engineReliability(game.cat, report) + (d.quality - 5) * 2 + MATERIAL_FIAB[d.material]
   };
 }
+
+/* ---------- Mercado Lento ---------- */
+
+export function partKind(game: Game): PartKind {
+  return game.cat === "kart" ? "kart" : "formula";
+}
+
+export function installedParts(game: Game) {
+  return Object.values(game.parts ?? {}).map((id) => productById(id!)).filter((p) => !!p && p.kind === partKind(game));
+}
+
+export function partsBonus(game: Game, area: Area) {
+  return installedParts(game).reduce((sum, product) => sum + (product!.gives[area] ?? 0), 0);
+}
+
+export function partPrice(game: Game, id: string) {
+  return round100((productById(id)?.price ?? 0) * cat(game).build);
+}
+
+export function partBlock(game: Game, id: string): string | null {
+  const product = productById(id);
+  if (!product || product.kind !== partKind(game)) return "No sirve para esta categoría";
+  if (game.parts?.[product.slot] === id) return "Ya está puesto";
+  if (game.money < partPrice(game, id)) return "No alcanza la plata";
+  return null;
+}
+
+/** Buying a part puts it on the car; whatever was in that slot goes to the shelf. */
+export function buyPart(game: Game, id: string) {
+  if (partBlock(game, id)) return;
+  const product = productById(id)!;
+  game.money -= partPrice(game, id);
+  game.parts = { ...(game.parts ?? {}), [product.slot]: id };
+}
+
+export { PRODUCTS };
 
 export function carLevel(game: Game) {
   const c = cat(game);
@@ -963,6 +1003,7 @@ export function startSeason(game: Game, promote: boolean) {
     // A new class has its own engine rules: the team starts from its stock engine.
     game.engine = undefined;
     game.tree = [];
+    game.parts = {};
     const [lo] = next.carRange;
     for (const area of AREAS) game.car[area] = Math.max(game.car[area], lo);
     game.rep = clamp(game.rep + 4, 0, 100);
