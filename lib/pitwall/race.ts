@@ -37,10 +37,14 @@ export const DIFFICULTIES: Difficulty[] = ["easy", "normal", "hard"];
  * stint they need done to take it; free: chance of an extra stop for fresh tyres under the safety car;
  * cleanAir: they time the stop to rejoin in clean air; pace: seconds a lap given away by worse calls.
  */
-const AI_LEVEL: Record<Difficulty, { pick: number; offset: number; sc: number; scShare: number; free: number; cleanAir: boolean; pace: number }> = {
-  easy: { pick: 1, offset: 2, sc: 0.3, scShare: 0.75, free: 0, cleanAir: false, pace: 0.3 },
-  normal: { pick: 2, offset: 1.2, sc: 0.75, scShare: 0.5, free: 0.35, cleanAir: false, pace: 0 },
-  hard: { pick: 4, offset: 0.5, sc: 0.97, scShare: 0.4, free: 0.8, cleanAir: true, pace: -0.1 }
+/**
+ * `rain`: chance per sector of reacting once the track is wet enough for intermediates.
+ * `gamble`: share of the grid that boxes for intermediates a lap before the rain arrives.
+ */
+const AI_LEVEL: Record<Difficulty, { pick: number; offset: number; sc: number; scShare: number; free: number; cleanAir: boolean; pace: number; rain: number; gamble: number }> = {
+  easy: { pick: 1, offset: 2, sc: 0.3, scShare: 0.75, free: 0, cleanAir: false, pace: 0.3, rain: 0.35, gamble: 0.05 },
+  normal: { pick: 2, offset: 1.2, sc: 0.75, scShare: 0.5, free: 0.35, cleanAir: false, pace: 0, rain: 0.7, gamble: 0.15 },
+  hard: { pick: 4, offset: 0.5, sc: 0.97, scShare: 0.4, free: 0.8, cleanAir: true, pace: -0.1, rain: 0.95, gamble: 0.3 }
 };
 
 /** Big race-control boards: safety car, rain, green flag. */
@@ -118,6 +122,8 @@ export class Race {
   time = 0;
   flag: Flag = "green";
   flagUntilLap = 0;
+  /** The player's mode before the safety car switched the car to lift and coast. */
+  private modeBeforeSc: Mode | null = null;
   scCount = 0;
   wet = 0;
   radio: RadioMessage[] = [];
@@ -279,7 +285,7 @@ export class Race {
   /** Seconds a stop costs now (the pit lane is slower than the field only under green). */
   stopLoss() {
     const loss = this.cfg.track.pitLoss + 2.4;
-    return this.flag === "sc" ? loss / 1.6 : this.flag === "vsc" ? loss / 1.5 : loss;
+    return this.flag === "sc" ? loss / 1.6 : this.flag === "vsc" ? loss / 1.3 : loss;
   }
 
   /** Where the player would come out if the car boxed on this lap. */
@@ -530,13 +536,15 @@ export class Race {
       if (car.inPit) {
         // The pit lane has its own speed limit: while the field crawls behind the safety car,
         // the stop costs about half of what it does under green.
-        car.pitTimer -= dt * (this.flag === "sc" ? 1.6 : this.flag === "vsc" ? 1.5 : 1);
+        car.pitTimer -= dt * (this.flag === "sc" ? 1.6 : this.flag === "vsc" ? 1.3 : 1);
         if (car.pitTimer <= 0) this.leavePit(car);
         continue;
       }
       let lapTime = this.lapTimeOf(car);
-      if (this.flag === "vsc") lapTime = Math.max(lapTime, track.baseLap * 1.35);
-      if (this.flag === "sc") lapTime = Math.max(lapTime, track.baseLap * (car === this.firstRunning() ? 1.45 : 1.25));
+      // Behind the safety car the field closes up to the car in front; under the VSC everyone runs a delta
+      // that is slower for the leader than for the rest, so gaps shrink a little.
+      if (this.flag === "vsc") lapTime = Math.max(lapTime, track.baseLap * (car === this.firstRunning() ? 1.3 : 1.22));
+      if (this.flag === "sc") lapTime = Math.max(lapTime, track.baseLap * (car === this.firstRunning() ? 1.45 : 1.12));
       if (car.dist < 0.12) lapTime *= car.launch;
       const frac = dt / lapTime;
       car.dist += frac;
@@ -549,7 +557,7 @@ export class Race {
       car.wear += wearRate * frac;
       car.fuel = Math.max(0, car.fuel - burn * MODE_FUEL[car.mode] * (neutral ? 0.45 : 1) * frac);
 
-      const target = tyreTempTarget(car.compound, car.mode, track, car.wear, this.wet, car.dirty) - (this.flag === "sc" ? 22 : this.flag === "vsc" ? 15 : 0);
+      const target = tyreTempTarget(car.compound, car.mode, track, car.wear, this.wet, car.dirty) - (this.flag === "sc" ? 22 : this.flag === "vsc" ? 10 : 0);
       const k = Math.min(1, frac / 0.35);
       for (let i = 0; i < 4; i++) car.temps[i] += (target + (track.load[i] - 1) * 60 - car.temps[i]) * k;
       const engineTarget = 104 + (track.trackTemp - 30) * 0.4 + (car.mode === "push" ? 9 : car.mode === "lac" ? -7 : car.mode === "conserve" ? -3 : 0) + car.dirty * 5 - (neutral ? 12 : 0);
@@ -563,6 +571,7 @@ export class Race {
         car.sectors[s] = this.time - ((car.dist * 3 - s) / 3) * lapTime;
         if (s === 0) car.lapStart = car.sectors[0];
         else if (s % 3 === 0) this.completeLap(car, s / 3);
+        else if (!car.player && !car.inPit && !car.retired && s >= 3) this.aiWeather(car, s);
       }
     }
     this.resolveTraffic(dt);
@@ -717,14 +726,31 @@ export class Race {
       this.scCount += 1;
       const sc = this.dice(null, this.leaderLap, 3)() < 0.55;
       this.flag = sc ? "sc" : "vsc";
-      this.flagUntilLap = this.leaderLap + (sc ? 3 : 2);
+      this.flagUntilLap = this.leaderLap + (sc ? (this.dice(null, this.leaderLap, 8)() < 0.5 ? 3 : 4) : 2);
+      if (sc) this.liftAndCoastBehindSc();
       this.say("race", sc ? L(lang, "SAFETY CAR desplegado.", "SAFETY CAR deployed.") : L(lang, "SAFETY CAR VIRTUAL desplegado.", "VIRTUAL SAFETY CAR deployed."), "warn");
       this.board(sc ? "sc" : "vsc", sc ? "SAFETY CAR" : L(lang, "SAFETY CAR VIRTUAL", "VIRTUAL SAFETY CAR"));
     }
   }
 
+  /** Behind the safety car every car saves fuel; the player's call comes back at the restart. */
+  private liftAndCoastBehindSc() {
+    for (const car of this.cars) if (!car.player && !car.retired && !car.finished) car.mode = "lac";
+    const player = this.player;
+    if (player.retired || player.finished || player.mode === "lac") return;
+    this.modeBeforeSc = player.mode;
+    player.mode = "lac";
+    this.say("driver", L(this.lang, "Safety car. Paso a lift and coast.", "Safety car. Switching to lift and coast."));
+  }
+
   private endNeutral() {
     const lang = this.lang;
+    const player = this.player;
+    if (this.flag === "sc" && this.modeBeforeSc && player.mode === "lac" && !player.retired && !player.finished) {
+      player.mode = this.modeBeforeSc;
+      this.say("driver", L(lang, "Relanzamiento. Vuelvo al modo de antes.", "Restart. Back to the previous mode."));
+    }
+    this.modeBeforeSc = null;
     this.say("race", this.flag === "sc" ? L(lang, "El safety car entra. Bandera verde.", "Safety car in. Green flag.") : L(lang, "VSC terminado. Bandera verde.", "VSC ending. Green flag."));
     this.board("green", L(lang, "PISTA LIBRE", "TRACK CLEAR"));
     this.flag = "green";
@@ -776,7 +802,7 @@ export class Race {
         this.say("driver", L(this.lang, `Overtake disponible sobre ${ahead.driver.code}.`, `Overtake mode on ${ahead.driver.code}.`));
       }
       car.overtake = overtake;
-      const minGap = (this.flag === "sc" ? 0.6 : 0.25) / myLap;
+      const minGap = (this.flag === "sc" ? 0.45 : 0.25) / myLap;
       if (car.dist > ahead.dist - minGap) {
         // Pace on clean air against what the move needs: the wake in the corners makes it harder,
         // overtake mode on the straight makes it easier.
@@ -862,6 +888,51 @@ export class Race {
     }
   }
 
+  /**
+   * Weather calls, checked at every sector line so a pit wall can bring the car in on the lap the rain
+   * arrives. Some gamble on intermediates a lap early when the radar shows a real shower coming.
+   */
+  private aiWeather(car: Car, sector: number) {
+    if (car.box) return false;
+    const weather = this.cfg.weather;
+    if (weather.rainLap === null) return false;
+    const lap = sector / 3;
+    const remaining = this.cfg.track.laps - lap;
+    if (remaining < 1) return false;
+    const ai = this.ai;
+    const dice = this.dice(car, sector, 6);
+    const slick = car.compound !== "INTERMEDIATE" && car.compound !== "WET";
+    const { ramp } = rainShape(weather, this.lapScale);
+    if (slick) {
+      if (this.wet > 0.4 || (this.wet > 0.22 && dice() < ai.rain)) {
+        car.box = this.wet > 0.7 || (weather.peak > 0.8 && this.wet > 0.5) ? "WET" : "INTERMEDIATE";
+        return true;
+      }
+      // A lap before the shower: the gamblers come in now (one draw per car and race).
+      const eta = weather.rainLap - lap;
+      const gambler = this.dice(car, 0, 7)() < ai.gamble;
+      if (gambler && weather.peak > 0.45 && eta > 0 && eta <= 1.1 && remaining > 3 / this.lapScale) {
+        car.box = "INTERMEDIATE";
+        return true;
+      }
+      return false;
+    }
+    if (car.compound === "INTERMEDIATE" && this.wet > 0.75 && dice() < ai.rain * 0.6) {
+      car.box = "WET";
+      return true;
+    }
+    if (car.compound === "WET" && this.wet < 0.5 && lap > weather.rainLap + ramp && dice() < ai.rain) {
+      car.box = "INTERMEDIATE";
+      return true;
+    }
+    if (this.wet < 0.2 && lap > weather.rainLap + ramp && dice() < ai.rain * 0.8) {
+      car.box = remaining < 10 / this.lapScale ? "SOFT" : "MEDIUM";
+      return true;
+    }
+    // Still on rain tyres and nothing to change yet: no dry-weather plan applies.
+    return true;
+  }
+
   private aiDecide(car: Car, lap: number) {
     const track = this.cfg.track;
     const remaining = track.laps - lap;
@@ -871,11 +942,8 @@ export class Race {
     for (let i = 0; i <= car.stops && i < car.plan.length - 1; i++) planned += car.plan[i].laps;
     const next = car.plan[car.stops + 1];
     const dryCompound = car.compound !== "INTERMEDIATE" && car.compound !== "WET";
-    if (this.wet > 0.32 && dryCompound && dice() < 0.6) car.box = this.wet > 0.75 ? "WET" : "INTERMEDIATE";
-    else if (this.wet > 0.75 && car.compound === "INTERMEDIATE" && dice() < 0.4) car.box = "WET";
-    else if (this.wet < 0.2 && !dryCompound && this.cfg.weather.rainLap !== null && lap > this.cfg.weather.rainLap + rainShape(this.cfg.weather, this.lapScale).ramp && dice() < 0.55) {
-      car.box = remaining < 10 / this.lapScale ? "SOFT" : "MEDIUM";
-    } else if (dryCompound && this.wet < 0.3) {
+    if (this.aiWeather(car, lap * 3)) { /* weather call */ }
+    else if (dryCompound) {
       const ai = this.ai;
       const neutral = this.flag === "sc" || this.flag === "vsc";
       const due = planned + car.planOffset;
@@ -909,6 +977,7 @@ export class Race {
       car.box = DRY.find((c) => c !== car.compound)!;
     }
     // Pace.
+    if (this.flag === "sc") { car.mode = "lac"; return; }
     const avg = (car.temps[0] + car.temps[1] + car.temps[2] + car.temps[3]) / 4;
     const index = this.order.indexOf(car);
     const ahead = this.order[index - 1];
