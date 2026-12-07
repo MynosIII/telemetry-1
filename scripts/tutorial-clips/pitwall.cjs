@@ -38,30 +38,53 @@ const sfx = mobile ? '-m' : '-d';
   }, top);
   // Race is running now.
   await clip('ritmo', async () => {
-    const slider = p.locator('.pw-pace input[type=range]');
-    if (await slider.count()) {
-      await s.drag(slider.first(), 120, 0, { after: 3500 });
-      await s.drag(slider.first(), -240, 0, { after: 3000 });
-      await s.drag(slider.first(), 120, 0, { after: 1200 });
-    } else {
-      await s.click(p.locator('.pw-mode-push'), { after: 3500 });
-      await s.click(p.locator('.pw-mode-lift, .pw-mode').filter({ hasText: /Lift/ }).first(), { after: 3000 });
-      await s.click(p.locator('.pw-mode').filter({ hasText: /^Ritmo$/ }).first(), { after: 1200 });
-    }
+    const slider = p.locator('.pw-pace input[type=range]').first();
+    await s.wheelTo(slider, 30);
+    const box = await slider.boundingBox();
+    const at = (i) => box.x + 8 + (box.width - 16) * i / 3;
+    const y = box.y + box.height / 2;
+    await p.mouse.move(at(2), y, { steps: 18 });
+    await p.waitForTimeout(400);
+    const slide = async (from, to, wait) => {
+      await p.mouse.move(at(from), y, { steps: 6 });
+      await p.mouse.down();
+      await p.mouse.move(at(to), y, { steps: 24 });
+      await p.mouse.up();
+      await p.waitForTimeout(wait);
+    };
+    await slide(2, 3, 3800);
+    await slide(3, 0, 3800);
+    await s.click(p.locator('.pw-pace-stops button').nth(2), { after: 1500 });
   }, top);
   await clip('radio', async () => {
+    if (mobile) await s.click(p.locator('.pw-m-tabs button').nth(1), { after: 800 });
     const q = p.locator('.pw-questions');
     await s.click(q.getByRole('button', { name: 'Gomas', exact: true }), { after: 3500 });
     await s.click(q.getByRole('button', { name: /Dónde salimos/ }), { after: 4000 });
-  }, async () => { await p.evaluate(() => { const q = document.querySelector('.pw-questions'); window.scrollBy(0, q.getBoundingClientRect().top * parseFloat(getComputedStyle(document.body).zoom || '1') - 12); }); await p.waitForTimeout(300); });
+  }, mobile ? null : async () => { await p.evaluate(() => { const q = document.querySelector('.pw-questions'); window.scrollBy(0, q.getBoundingClientRect().top * parseFloat(getComputedStyle(document.body).zoom || '1') - 12); }); await p.waitForTimeout(300); });
   await clip('box', async () => {
+    if (mobile) await s.click(p.locator('.pw-m-tabs button').nth(0), { after: 600 });
     await s.click(p.locator('.pw-box-tyres button').nth(1), { after: 500 });
     await s.click(p.locator('button.pw-boxcall'), { after: 600 });
-    await speed(4);
+    if (!mobile) await speed(4);
     await p.waitForFunction(() => document.querySelector('.pw-car')?.textContent.includes('boxes'), null, { timeout: 40000 }).catch(() => console.log('no pit'));
-    await speed(1);
-    await s.wheelTo(p.locator('.pw-radio'), 20);
-    await p.locator('.pw-wear').first().waitFor({ timeout: 20000 }).catch(() => console.log('no wear report'));
+    if (!mobile) await speed(1);
+    if (!mobile) {
+      for (let i = 0; i < 30; i++) {
+        const box = await p.locator('.pw-questions').boundingBox();
+        if (!box || box.y < 30) break;
+        await p.evaluate(() => window.scrollBy(0, 40));
+        await p.waitForTimeout(30);
+      }
+    }
+    if (mobile) {
+      await p.waitForTimeout(2500);
+      await s.click(p.locator('.pw-m-tabs button').nth(1), { after: 300 });
+      await p.waitForTimeout(700);
+      await p.evaluate(() => (document.querySelector('.pw-wear') ?? document.querySelector('.pw-radio'))?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
+      await p.waitForTimeout(600);
+    }
+    await p.locator('.pw-wear').first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => console.log('no wear report'));
     await p.waitForTimeout(3500);
   }, top);
   await s.close();

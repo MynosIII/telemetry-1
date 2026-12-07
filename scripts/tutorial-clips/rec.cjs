@@ -1,4 +1,8 @@
-// Records a page with CDP screencast at device pixels and cuts clips into mp4.
+// Records the game tutorial clips (public/juegos/tutorial) from the real games.
+// Needs ffmpeg and a dev server on :3100 (npx next dev -p 3100). Then, from the repo root:
+//   node scripts/tutorial-clips/pitwall.cjs public/juegos/tutorial d   (d = desktop, m = phone)
+//   node scripts/tutorial-clips/escuderia.cjs public/juegos/tutorial m
+// Re-record whenever a game's UI changes. Frames are captured at 1.5-2x with a visible pointer.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
