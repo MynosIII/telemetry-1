@@ -132,10 +132,10 @@ async function seasonResults(season: number): Promise<Raw[]> {
   const first = await jolpicaRetry(`/${season}/results.json?limit=100`);
   const total = Number(first.MRData?.total ?? 0);
   const pages = [first];
-  for (let offset = 100; offset < total; offset += 300) {
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Jolpica allows four requests a second
-    const batch = [offset, offset + 100, offset + 200].filter(o => o < total);
-    pages.push(...await Promise.all(batch.map(o => jolpicaRetry(`/${season}/results.json?limit=100&offset=${o}`))));
+  // One page at a time: the report fires other Jolpica requests right after, and bursts get 429.
+  for (let offset = 100; offset < total; offset += 100) {
+    await new Promise(resolve => setTimeout(resolve, 350));
+    pages.push(await jolpicaRetry(`/${season}/results.json?limit=100&offset=${offset}`));
   }
   const byRound = new Map<number, Raw>();
   for (const page of pages) for (const race of page.MRData?.RaceTable?.Races ?? []) {
@@ -537,8 +537,13 @@ export async function getRaceReport(roundParam: string, seasonParam?: number): P
   const winner = results.find(r => isClassified(r) && Number(r.position) === 1);
   const laps = Number(winner?.laps ?? Math.max(...results.map(r => Number(r.laps) || 0)));
 
-  const [allRaces, stops, lapData, passesOpenF1, standingsJson, scheduleJson, previousStandingsJson] = await Promise.all([
-    seasonResults(season).catch(() => [] as Raw[]),
+  // The season goes first and alone: sharing the burst with the lap pages is what got it rate-limited.
+  const allRaces = await seasonResults(season).catch(error => {
+    console.warn(`[race-report] season ${season} results failed: ${error}`);
+    return [] as Raw[];
+  });
+  if (allRaces.length) await new Promise(resolve => setTimeout(resolve, 1000));
+  const [stops, lapData, passesOpenF1, standingsJson, scheduleJson, previousStandingsJson] = await Promise.all([
     pitStops(season, round),
     getLapPositions(season, round, FRESH_SECONDS),
     openF1Overtakes(sessionKey),
@@ -553,6 +558,7 @@ export async function getRaceReport(roundParam: string, seasonParam?: number): P
   // wrong — a driver in his 24th race "debuting" — so they are left out instead.
   const seasonLoaded = previousRaces.length === round - 1
     && previousRaces.every((r, i) => Number(r.round) === i + 1 && r.Results.filter(didStart).length >= 10);
+  if (!seasonLoaded) console.warn(`[race-report] ${season} round ${round}: season incomplete (${previousRaces.length} of ${round - 1} earlier rounds), milestones skipped`);
 
   // --- expectation (debutants are left out of the places ranking; their score has a floor)
   const debutants = new Set<string>(seasonLoaded ? results.filter(didStart).map(r => r.Driver.driverId as string).filter(id =>
