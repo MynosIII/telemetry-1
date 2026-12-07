@@ -1,0 +1,1461 @@
+{
+ "season": 2026,
+ "live": true,
+ "complete": true,
+ "scheduled": 23,
+ "raced": 23,
+ "lastRace": {
+  "name": "Abu Dabi",
+  "englishName": "Abu Dhabi",
+  "date": "2026-12-06"
+ },
+ "champion": {
+  "driverId": "antonelli",
+  "name": "Andrea Kimi Antonelli",
+  "team": "mercedes",
+  "points": 442,
+  "wins": 10,
+  "poles": 8,
+  "podiums": 18,
+  "margin": 101,
+  "runnerUp": "Max Verstappen",
+  "runnerUpId": "max_verstappen",
+  "titles": 1,
+  "age": {
+   "years": 20,
+   "days": 103
+  },
+  "decidedAt": {
+   "round": 19,
+   "name": "Ciudad de México",
+   "englishName": "Mexico City",
+   "racesLeft": 4
+  }
+ },
+ "constructorChampion": {
+  "team": "mercedes",
+  "name": "Mercedes",
+  "points": 736,
+  "wins": 13,
+  "margin": 191,
+  "runnerUp": "Ferrari",
+  "titles": 9
+ },
+ "drivers": [
+  {
+   "position": 1,
+   "driverId": "antonelli",
+   "name": "Andrea Kimi Antonelli",
+   "team": "mercedes",
+   "points": 442,
+   "wins": 10
+  },
+  {
+   "position": 2,
+   "driverId": "max_verstappen",
+   "name": "Max Verstappen",
+   "team": "red_bull",
+   "points": 341,
+   "wins": 5
+  },
+  {
+   "position": 3,
+   "driverId": "russell",
+   "name": "George Russell",
+   "team": "mercedes",
+   "points": 294,
+   "wins": 3
+  },
+  {
+   "position": 4,
+   "driverId": "norris",
+   "name": "Lando Norris",
+   "team": "mclaren",
+   "points": 284,
+   "wins": 3
+  },
+  {
+   "position": 5,
+   "driverId": "hamilton",
+   "name": "Lewis Hamilton",
+   "team": "ferrari",
+   "points": 283,
+   "wins": 1
+  },
+  {
+   "position": 6,
+   "driverId": "leclerc",
+   "name": "Charles Leclerc",
+   "team": "ferrari",
+   "points": 262,
+   "wins": 1
+  },
+  {
+   "position": 7,
+   "driverId": "piastri",
+   "name": "Oscar Piastri",
+   "team": "mclaren",
+   "points": 200,
+   "wins": 0
+  },
+  {
+   "position": 8,
+   "driverId": "hadjar",
+   "name": "Isack Hadjar",
+   "team": "red_bull",
+   "points": 130,
+   "wins": 0
+  },
+  {
+   "position": 9,
+   "driverId": "lawson",
+   "name": "Liam Lawson",
+   "team": "red_bull",
+   "points": 91,
+   "wins": 0
+  },
+  {
+   "position": 10,
+   "driverId": "gasly",
+   "name": "Pierre Gasly",
+   "team": "alpine",
+   "points": 54,
+   "wins": 0
+  },
+  {
+   "position": 11,
+   "driverId": "arvid_lindblad",
+   "name": "Arvid Lindblad",
+   "team": "rb",
+   "points": 38,
+   "wins": 0
+  },
+  {
+   "position": 12,
+   "driverId": "colapinto",
+   "name": "Franco Colapinto",
+   "team": "alpine",
+   "points": 35,
+   "wins": 0
+  },
+  {
+   "position": 13,
+   "driverId": "bearman",
+   "name": "Oliver Bearman",
+   "team": "haas",
+   "points": 24,
+   "wins": 0
+  },
+  {
+   "position": 14,
+   "driverId": "bortoleto",
+   "name": "Gabriel Bortoleto",
+   "team": "audi",
+   "points": 15,
+   "wins": 0
+  },
+  {
+   "position": 15,
+   "driverId": "hulkenberg",
+   "name": "Nico Hülkenberg",
+   "team": "audi",
+   "points": 14,
+   "wins": 0
+  },
+  {
+   "position": 16,
+   "driverId": "sainz",
+   "name": "Carlos Sainz",
+   "team": "williams",
+   "points": 11,
+   "wins": 0
+  },
+  {
+   "position": 17,
+   "driverId": "ocon",
+   "name": "Esteban Ocon",
+   "team": "haas",
+   "points": 7,
+   "wins": 0
+  },
+  {
+   "position": 18,
+   "driverId": "alonso",
+   "name": "Fernando Alonso",
+   "team": "aston_martin",
+   "points": 7,
+   "wins": 0
+  },
+  {
+   "position": 19,
+   "driverId": "albon",
+   "name": "Alexander Albon",
+   "team": "williams",
+   "points": 5,
+   "wins": 0
+  },
+  {
+   "position": 20,
+   "driverId": "tsunoda",
+   "name": "Yuki Tsunoda",
+   "team": "rb",
+   "points": 1,
+   "wins": 0
+  },
+  {
+   "position": 21,
+   "driverId": "ryo_hirakawa",
+   "name": "Ryo Hirakawa",
+   "team": "haas",
+   "points": 1,
+   "wins": 0
+  },
+  {
+   "position": 22,
+   "driverId": "stroll",
+   "name": "Lance Stroll",
+   "team": "aston_martin",
+   "points": 0,
+   "wins": 0
+  },
+  {
+   "position": 23,
+   "driverId": "bottas",
+   "name": "Valtteri Bottas",
+   "team": "cadillac",
+   "points": 0,
+   "wins": 0
+  },
+  {
+   "position": 24,
+   "driverId": "perez",
+   "name": "Sergio Pérez",
+   "team": "cadillac",
+   "points": 0,
+   "wins": 0
+  },
+  {
+   "position": 25,
+   "driverId": "rafael_camara",
+   "name": "Rafael Camara",
+   "team": "haas",
+   "points": 0,
+   "wins": 0
+  }
+ ],
+ "constructors": [
+  {
+   "position": 1,
+   "team": "mercedes",
+   "name": "Mercedes",
+   "points": 736,
+   "wins": 13
+  },
+  {
+   "position": 2,
+   "team": "ferrari",
+   "name": "Ferrari",
+   "points": 545,
+   "wins": 2
+  },
+  {
+   "position": 3,
+   "team": "red_bull",
+   "name": "Red Bull",
+   "points": 485,
+   "wins": 5
+  },
+  {
+   "position": 4,
+   "team": "mclaren",
+   "name": "McLaren",
+   "points": 484,
+   "wins": 3
+  },
+  {
+   "position": 5,
+   "team": "rb",
+   "name": "Racing Bulls",
+   "points": 116,
+   "wins": 0
+  },
+  {
+   "position": 6,
+   "team": "alpine",
+   "name": "Alpine",
+   "points": 89,
+   "wins": 0
+  },
+  {
+   "position": 7,
+   "team": "haas",
+   "name": "Haas",
+   "points": 32,
+   "wins": 0
+  },
+  {
+   "position": 8,
+   "team": "audi",
+   "name": "Audi",
+   "points": 29,
+   "wins": 0
+  },
+  {
+   "position": 9,
+   "team": "williams",
+   "name": "Williams",
+   "points": 16,
+   "wins": 0
+  },
+  {
+   "position": 10,
+   "team": "aston_martin",
+   "name": "Aston Martin",
+   "points": 7,
+   "wins": 0
+  },
+  {
+   "position": 11,
+   "team": "cadillac",
+   "name": "Cadillac",
+   "points": 0,
+   "wins": 0
+  }
+ ],
+ "races": [
+  {
+   "round": 1,
+   "name": "Australia",
+   "englishName": "Australian",
+   "date": "2026-03-08",
+   "winner": {
+    "driverId": "russell",
+    "name": "George Russell",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "russell",
+    "name": "George Russell"
+   },
+   "fastestLap": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen"
+   }
+  },
+  {
+   "round": 2,
+   "name": "China",
+   "englishName": "Chinese",
+   "date": "2026-03-15",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 3,
+   "name": "Japón",
+   "englishName": "Japanese",
+   "date": "2026-03-29",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 4,
+   "name": "Miami",
+   "englishName": "Miami",
+   "date": "2026-05-03",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "norris",
+    "name": "Lando Norris"
+   }
+  },
+  {
+   "round": 5,
+   "name": "Canadá",
+   "englishName": "Canadian",
+   "date": "2026-05-24",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 2
+   },
+   "pole": {
+    "driverId": "russell",
+    "name": "George Russell"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 6,
+   "name": "Mónaco",
+   "englishName": "Monaco",
+   "date": "2026-06-07",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 7,
+   "name": "Barcelona",
+   "englishName": "Barcelona",
+   "date": "2026-06-14",
+   "winner": {
+    "driverId": "hamilton",
+    "name": "Lewis Hamilton",
+    "team": "ferrari",
+    "grid": 2
+   },
+   "pole": {
+    "driverId": "russell",
+    "name": "George Russell"
+   },
+   "fastestLap": {
+    "driverId": "hamilton",
+    "name": "Lewis Hamilton"
+   }
+  },
+  {
+   "round": 8,
+   "name": "Austria",
+   "englishName": "Austrian",
+   "date": "2026-06-28",
+   "winner": {
+    "driverId": "russell",
+    "name": "George Russell",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "russell",
+    "name": "George Russell"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 9,
+   "name": "Gran Bretaña",
+   "englishName": "British",
+   "date": "2026-07-05",
+   "winner": {
+    "driverId": "leclerc",
+    "name": "Charles Leclerc",
+    "team": "ferrari",
+    "grid": 2
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 10,
+   "name": "Bélgica",
+   "englishName": "Belgian",
+   "date": "2026-07-19",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "norris",
+    "name": "Lando Norris"
+   }
+  },
+  {
+   "round": 11,
+   "name": "Hungría",
+   "englishName": "Hungarian",
+   "date": "2026-07-26",
+   "winner": {
+    "driverId": "norris",
+    "name": "Lando Norris",
+    "team": "mclaren",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "norris",
+    "name": "Lando Norris"
+   },
+   "fastestLap": {
+    "driverId": "leclerc",
+    "name": "Charles Leclerc"
+   }
+  },
+  {
+   "round": 12,
+   "name": "Países Bajos",
+   "englishName": "Dutch",
+   "date": "2026-08-23",
+   "winner": {
+    "driverId": "norris",
+    "name": "Lando Norris",
+    "team": "mclaren",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "norris",
+    "name": "Lando Norris"
+   },
+   "fastestLap": {
+    "driverId": "leclerc",
+    "name": "Charles Leclerc"
+   }
+  },
+  {
+   "round": 13,
+   "name": "Italia",
+   "englishName": "Italian",
+   "date": "2026-09-06",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 19
+   },
+   "pole": {
+    "driverId": "gasly",
+    "name": "Pierre Gasly"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 14,
+   "name": "España",
+   "englishName": "Spanish",
+   "date": "2026-09-13",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 2
+   },
+   "pole": {
+    "driverId": "norris",
+    "name": "Lando Norris"
+   },
+   "fastestLap": {
+    "driverId": "russell",
+    "name": "George Russell"
+   }
+  },
+  {
+   "round": 15,
+   "name": "Azerbaiyán",
+   "englishName": "Azerbaijan",
+   "date": "2026-09-26",
+   "winner": {
+    "driverId": "russell",
+    "name": "George Russell",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "russell",
+    "name": "George Russell"
+   },
+   "fastestLap": {
+    "driverId": "russell",
+    "name": "George Russell"
+   }
+  },
+  {
+   "round": 16,
+   "name": "Bahrain Grand Prix in Malaysia",
+   "englishName": "Bahrain Grand Prix in Malaysia",
+   "date": "2026-10-04",
+   "winner": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen",
+    "team": "red_bull",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen"
+   },
+   "fastestLap": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen"
+   }
+  },
+  {
+   "round": 17,
+   "name": "Singapur",
+   "englishName": "Singapore",
+   "date": "2026-10-11",
+   "winner": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen",
+    "team": "red_bull",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen"
+   },
+   "fastestLap": {
+    "driverId": "leclerc",
+    "name": "Charles Leclerc"
+   }
+  },
+  {
+   "round": 18,
+   "name": "Estados Unidos",
+   "englishName": "United States",
+   "date": "2026-10-25",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "leclerc",
+    "name": "Charles Leclerc"
+   }
+  },
+  {
+   "round": 19,
+   "name": "Ciudad de México",
+   "englishName": "Mexico City",
+   "date": "2026-11-01",
+   "winner": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen",
+    "team": "red_bull",
+    "grid": 5
+   },
+   "pole": {
+    "driverId": "hamilton",
+    "name": "Lewis Hamilton"
+   },
+   "fastestLap": {
+    "driverId": "hamilton",
+    "name": "Lewis Hamilton"
+   }
+  },
+  {
+   "round": 20,
+   "name": "Brasil",
+   "englishName": "Brazilian",
+   "date": "2026-11-08",
+   "winner": {
+    "driverId": "norris",
+    "name": "Lando Norris",
+    "team": "mclaren",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "norris",
+    "name": "Lando Norris"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 21,
+   "name": "Las Vegas",
+   "englishName": "Las Vegas",
+   "date": "2026-11-22",
+   "winner": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen",
+    "team": "red_bull",
+    "grid": 1
+   },
+   "pole": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   },
+   "fastestLap": {
+    "driverId": "lawson",
+    "name": "Liam Lawson"
+   }
+  },
+  {
+   "round": 22,
+   "name": "Catar",
+   "englishName": "Qatar",
+   "date": "2026-11-29",
+   "winner": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "grid": 2
+   },
+   "pole": {
+    "driverId": "russell",
+    "name": "George Russell"
+   },
+   "fastestLap": {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli"
+   }
+  },
+  {
+   "round": 23,
+   "name": "Abu Dabi",
+   "englishName": "Abu Dhabi",
+   "date": "2026-12-06",
+   "winner": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen",
+    "team": "red_bull",
+    "grid": 4
+   },
+   "pole": {
+    "driverId": "hadjar",
+    "name": "Isack Hadjar"
+   },
+   "fastestLap": {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen"
+   }
+  }
+ ],
+ "wins": [
+  {
+   "id": "antonelli",
+   "name": "Andrea Kimi Antonelli",
+   "team": "mercedes",
+   "value": 10
+  },
+  {
+   "id": "max_verstappen",
+   "name": "Max Verstappen",
+   "team": "red_bull",
+   "value": 5
+  },
+  {
+   "id": "russell",
+   "name": "George Russell",
+   "team": "mercedes",
+   "value": 3
+  },
+  {
+   "id": "norris",
+   "name": "Lando Norris",
+   "team": "mclaren",
+   "value": 3
+  },
+  {
+   "id": "leclerc",
+   "name": "Charles Leclerc",
+   "team": "ferrari",
+   "value": 1
+  },
+  {
+   "id": "hamilton",
+   "name": "Lewis Hamilton",
+   "team": "ferrari",
+   "value": 1
+  }
+ ],
+ "poles": [
+  {
+   "id": "antonelli",
+   "name": "Andrea Kimi Antonelli",
+   "team": "mercedes",
+   "value": 8
+  },
+  {
+   "id": "russell",
+   "name": "George Russell",
+   "team": "mercedes",
+   "value": 6
+  },
+  {
+   "id": "norris",
+   "name": "Lando Norris",
+   "team": "mclaren",
+   "value": 4
+  },
+  {
+   "id": "max_verstappen",
+   "name": "Max Verstappen",
+   "team": "red_bull",
+   "value": 2
+  },
+  {
+   "id": "hadjar",
+   "name": "Isack Hadjar",
+   "team": "red_bull",
+   "value": 1
+  },
+  {
+   "id": "hamilton",
+   "name": "Lewis Hamilton",
+   "team": "ferrari",
+   "value": 1
+  },
+  {
+   "id": "gasly",
+   "name": "Pierre Gasly",
+   "team": "alpine",
+   "value": 1
+  }
+ ],
+ "podiums": [
+  {
+   "id": "antonelli",
+   "name": "Andrea Kimi Antonelli",
+   "team": "mercedes",
+   "value": 18
+  },
+  {
+   "id": "max_verstappen",
+   "name": "Max Verstappen",
+   "team": "red_bull",
+   "value": 14
+  },
+  {
+   "id": "russell",
+   "name": "George Russell",
+   "team": "mercedes",
+   "value": 9
+  },
+  {
+   "id": "norris",
+   "name": "Lando Norris",
+   "team": "mclaren",
+   "value": 7
+  },
+  {
+   "id": "hamilton",
+   "name": "Lewis Hamilton",
+   "team": "ferrari",
+   "value": 7
+  },
+  {
+   "id": "leclerc",
+   "name": "Charles Leclerc",
+   "team": "ferrari",
+   "value": 6
+  },
+  {
+   "id": "piastri",
+   "name": "Oscar Piastri",
+   "team": "mclaren",
+   "value": 5
+  },
+  {
+   "id": "hadjar",
+   "name": "Isack Hadjar",
+   "team": "red_bull",
+   "value": 3
+  }
+ ],
+ "teamWins": [
+  {
+   "id": "mercedes",
+   "name": "Mercedes",
+   "team": "mercedes",
+   "value": 13
+  },
+  {
+   "id": "red_bull",
+   "name": "Red Bull",
+   "team": "red_bull",
+   "value": 5
+  },
+  {
+   "id": "mclaren",
+   "name": "McLaren",
+   "team": "mclaren",
+   "value": 3
+  },
+  {
+   "id": "ferrari",
+   "name": "Ferrari",
+   "team": "ferrari",
+   "value": 2
+  }
+ ],
+ "gained": [
+  {
+   "id": "perez",
+   "name": "Sergio Pérez",
+   "team": "cadillac",
+   "value": 55
+  },
+  {
+   "id": "max_verstappen",
+   "name": "Max Verstappen",
+   "team": "red_bull",
+   "value": 45
+  },
+  {
+   "id": "lawson",
+   "name": "Liam Lawson",
+   "team": "rb",
+   "value": 38
+  },
+  {
+   "id": "alonso",
+   "name": "Fernando Alonso",
+   "team": "aston_martin",
+   "value": 38
+  },
+  {
+   "id": "arvid_lindblad",
+   "name": "Arvid Lindblad",
+   "team": "rb",
+   "value": 35
+  }
+ ],
+ "retirements": [
+  {
+   "id": "stroll",
+   "name": "Lance Stroll",
+   "team": "aston_martin",
+   "value": 15
+  },
+  {
+   "id": "bottas",
+   "name": "Valtteri Bottas",
+   "team": "cadillac",
+   "value": 11
+  },
+  {
+   "id": "alonso",
+   "name": "Fernando Alonso",
+   "team": "aston_martin",
+   "value": 8
+  },
+  {
+   "id": "albon",
+   "name": "Alexander Albon",
+   "team": "williams",
+   "value": 7
+  },
+  {
+   "id": "perez",
+   "name": "Sergio Pérez",
+   "team": "cadillac",
+   "value": 6
+  }
+ ],
+ "pointsFinishes": [
+  {
+   "id": "hamilton",
+   "name": "Lewis Hamilton",
+   "team": "ferrari",
+   "value": 22
+  },
+  {
+   "id": "antonelli",
+   "name": "Andrea Kimi Antonelli",
+   "team": "mercedes",
+   "value": 21
+  },
+  {
+   "id": "leclerc",
+   "name": "Charles Leclerc",
+   "team": "ferrari",
+   "value": 20
+  },
+  {
+   "id": "russell",
+   "name": "George Russell",
+   "team": "mercedes",
+   "value": 19
+  },
+  {
+   "id": "norris",
+   "name": "Lando Norris",
+   "team": "mclaren",
+   "value": 19
+  }
+ ],
+ "destructor": null,
+ "winners": 6,
+ "poleSitters": 7,
+ "fromPoleWins": 14,
+ "records": [
+  {
+   "es": "Andrea Kimi Antonelli es campeón con 20 años y 103 días: nuevo récord de campeón más joven.",
+   "en": "Andrea Kimi Antonelli is champion aged 20 years and 103 days: a new record for youngest champion."
+  },
+  {
+   "es": "18 podios de Andrea Kimi Antonelli: la 2.ª mayor cantidad de podios en una temporada (empatada).",
+   "en": "Andrea Kimi Antonelli's 18 podiums: the 2nd most podiums in a season (tied)."
+  }
+ ],
+ "model": {
+  "ready": true,
+  "throughSeason": 2025,
+  "ranking": [
+   {
+    "driverId": "max_verstappen",
+    "name": "Max Verstappen",
+    "team": "red_bull",
+    "rating": 1975.2,
+    "change": -1.1,
+    "races": 23
+   },
+   {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "rating": 1939.9,
+    "change": 197.8,
+    "races": 23
+   },
+   {
+    "driverId": "norris",
+    "name": "Lando Norris",
+    "team": "mclaren",
+    "rating": 1901.8,
+    "change": 36.4,
+    "races": 23
+   },
+   {
+    "driverId": "hamilton",
+    "name": "Lewis Hamilton",
+    "team": "ferrari",
+    "rating": 1900.3,
+    "change": 79.1,
+    "races": 23
+   },
+   {
+    "driverId": "leclerc",
+    "name": "Charles Leclerc",
+    "team": "ferrari",
+    "rating": 1893.7,
+    "change": 25.6,
+    "races": 23
+   },
+   {
+    "driverId": "russell",
+    "name": "George Russell",
+    "team": "mercedes",
+    "rating": 1883.8,
+    "change": 39,
+    "races": 23
+   },
+   {
+    "driverId": "piastri",
+    "name": "Oscar Piastri",
+    "team": "mclaren",
+    "rating": 1847.5,
+    "change": 50.3,
+    "races": 23
+   },
+   {
+    "driverId": "hadjar",
+    "name": "Isack Hadjar",
+    "team": "red_bull",
+    "rating": 1801,
+    "change": 80.5,
+    "races": 20
+   },
+   {
+    "driverId": "lawson",
+    "name": "Liam Lawson",
+    "team": "rb",
+    "rating": 1754.7,
+    "change": 83.4,
+    "races": 23
+   },
+   {
+    "driverId": "gasly",
+    "name": "Pierre Gasly",
+    "team": "alpine",
+    "rating": 1695,
+    "change": 58.2,
+    "races": 23
+   }
+  ],
+  "risers": [
+   {
+    "driverId": "antonelli",
+    "name": "Andrea Kimi Antonelli",
+    "team": "mercedes",
+    "rating": 1939.9,
+    "change": 197.8,
+    "races": 23
+   },
+   {
+    "driverId": "arvid_lindblad",
+    "name": "Arvid Lindblad",
+    "team": "rb",
+    "rating": 1602.1,
+    "change": 102.1,
+    "races": 23
+   },
+   {
+    "driverId": "lawson",
+    "name": "Liam Lawson",
+    "team": "rb",
+    "rating": 1754.7,
+    "change": 83.4,
+    "races": 23
+   }
+  ],
+  "fallers": [
+   {
+    "driverId": "perez",
+    "name": "Sergio Pérez",
+    "team": "cadillac",
+    "rating": 1565,
+    "change": -196.5,
+    "races": 23
+   },
+   {
+    "driverId": "alonso",
+    "name": "Fernando Alonso",
+    "team": "aston_martin",
+    "rating": 1581.4,
+    "change": -141.3,
+    "races": 23
+   },
+   {
+    "driverId": "bottas",
+    "name": "Valtteri Bottas",
+    "team": "cadillac",
+    "rating": 1481.3,
+    "change": -141.1,
+    "races": 23
+   }
+  ],
+  "favorites": [
+   {
+    "round": 1,
+    "name": "Australian Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 35.8,
+    "winnerId": "russell",
+    "winner": "George Russell",
+    "winnerProbability": 8.3,
+    "winnerModelRank": 4
+   },
+   {
+    "round": 2,
+    "name": "Chinese Grand Prix",
+    "favoriteId": "russell",
+    "favorite": "George Russell",
+    "favoriteProbability": 39.7,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 12.5,
+    "winnerModelRank": 4
+   },
+   {
+    "round": 3,
+    "name": "Japanese Grand Prix",
+    "favoriteId": "russell",
+    "favorite": "George Russell",
+    "favoriteProbability": 39.3,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 13.4,
+    "winnerModelRank": 4
+   },
+   {
+    "round": 4,
+    "name": "Miami Grand Prix",
+    "favoriteId": "russell",
+    "favorite": "George Russell",
+    "favoriteProbability": 38,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 16.4,
+    "winnerModelRank": 3
+   },
+   {
+    "round": 5,
+    "name": "Canadian Grand Prix",
+    "favoriteId": "russell",
+    "favorite": "George Russell",
+    "favoriteProbability": 39.4,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 19.2,
+    "winnerModelRank": 2
+   },
+   {
+    "round": 6,
+    "name": "Monaco Grand Prix",
+    "favoriteId": "leclerc",
+    "favorite": "Charles Leclerc",
+    "favoriteProbability": 28.7,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 17.1,
+    "winnerModelRank": 4
+   },
+   {
+    "round": 7,
+    "name": "Barcelona Grand Prix",
+    "favoriteId": "antonelli",
+    "favorite": "Andrea Kimi Antonelli",
+    "favoriteProbability": 24.2,
+    "winnerId": "hamilton",
+    "winner": "Lewis Hamilton",
+    "winnerProbability": 22.9,
+    "winnerModelRank": 2
+   },
+   {
+    "round": 8,
+    "name": "Austrian Grand Prix",
+    "favoriteId": "hamilton",
+    "favorite": "Lewis Hamilton",
+    "favoriteProbability": 23.9,
+    "winnerId": "russell",
+    "winner": "George Russell",
+    "winnerProbability": 15,
+    "winnerModelRank": 2
+   },
+   {
+    "round": 9,
+    "name": "British Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 21.3,
+    "winnerId": "leclerc",
+    "winner": "Charles Leclerc",
+    "winnerProbability": 9.3,
+    "winnerModelRank": 5
+   },
+   {
+    "round": 10,
+    "name": "Belgian Grand Prix",
+    "favoriteId": "hamilton",
+    "favorite": "Lewis Hamilton",
+    "favoriteProbability": 30.8,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 7.2,
+    "winnerModelRank": 5
+   },
+   {
+    "round": 11,
+    "name": "Hungarian Grand Prix",
+    "favoriteId": "hamilton",
+    "favorite": "Lewis Hamilton",
+    "favoriteProbability": 29.5,
+    "winnerId": "norris",
+    "winner": "Lando Norris",
+    "winnerProbability": 8.9,
+    "winnerModelRank": 4
+   },
+   {
+    "round": 12,
+    "name": "Dutch Grand Prix",
+    "favoriteId": "hamilton",
+    "favorite": "Lewis Hamilton",
+    "favoriteProbability": 27.7,
+    "winnerId": "norris",
+    "winner": "Lando Norris",
+    "winnerProbability": 10,
+    "winnerModelRank": 4
+   },
+   {
+    "round": 13,
+    "name": "Italian Grand Prix",
+    "favoriteId": "hamilton",
+    "favorite": "Lewis Hamilton",
+    "favoriteProbability": 29.9,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 11.1,
+    "winnerModelRank": 3
+   },
+   {
+    "round": 14,
+    "name": "Spanish Grand Prix",
+    "favoriteId": "hamilton",
+    "favorite": "Lewis Hamilton",
+    "favoriteProbability": 25.4,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 15.9,
+    "winnerModelRank": 2
+   },
+   {
+    "round": 15,
+    "name": "Azerbaijan Grand Prix",
+    "favoriteId": "antonelli",
+    "favorite": "Andrea Kimi Antonelli",
+    "favoriteProbability": 24.9,
+    "winnerId": "russell",
+    "winner": "George Russell",
+    "winnerProbability": 17.2,
+    "winnerModelRank": 3
+   },
+   {
+    "round": 16,
+    "name": "Bahrain Grand Prix in Malaysia",
+    "favoriteId": "antonelli",
+    "favorite": "Andrea Kimi Antonelli",
+    "favoriteProbability": 31.5,
+    "winnerId": "max_verstappen",
+    "winner": "Max Verstappen",
+    "winnerProbability": 13.7,
+    "winnerModelRank": 3
+   },
+   {
+    "round": 17,
+    "name": "Singapore Grand Prix",
+    "favoriteId": "antonelli",
+    "favorite": "Andrea Kimi Antonelli",
+    "favoriteProbability": 30.5,
+    "winnerId": "max_verstappen",
+    "winner": "Max Verstappen",
+    "winnerProbability": 19.5,
+    "winnerModelRank": 2
+   },
+   {
+    "round": 18,
+    "name": "United States Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 36.6,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 23.3,
+    "winnerModelRank": 2
+   },
+   {
+    "round": 19,
+    "name": "Mexico City Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 37.2,
+    "winnerId": "max_verstappen",
+    "winner": "Max Verstappen",
+    "winnerProbability": 37.2,
+    "winnerModelRank": 1
+   },
+   {
+    "round": 20,
+    "name": "Brazilian Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 32.6,
+    "winnerId": "norris",
+    "winner": "Lando Norris",
+    "winnerProbability": 2.9,
+    "winnerModelRank": 7
+   },
+   {
+    "round": 21,
+    "name": "Las Vegas Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 35.3,
+    "winnerId": "max_verstappen",
+    "winner": "Max Verstappen",
+    "winnerProbability": 35.3,
+    "winnerModelRank": 1
+   },
+   {
+    "round": 22,
+    "name": "Qatar Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 31.5,
+    "winnerId": "antonelli",
+    "winner": "Andrea Kimi Antonelli",
+    "winnerProbability": 18.3,
+    "winnerModelRank": 2
+   },
+   {
+    "round": 23,
+    "name": "Abu Dhabi Grand Prix",
+    "favoriteId": "max_verstappen",
+    "favorite": "Max Verstappen",
+    "favoriteProbability": 27.9,
+    "winnerId": "max_verstappen",
+    "winner": "Max Verstappen",
+    "winnerProbability": 27.9,
+    "winnerModelRank": 1
+   }
+  ],
+  "favoriteWins": 3,
+  "winnerInTopThree": 14,
+  "upset": {
+   "round": 20,
+   "name": "Brazilian Grand Prix",
+   "favoriteId": "max_verstappen",
+   "favorite": "Max Verstappen",
+   "favoriteProbability": 32.6,
+   "winnerId": "norris",
+   "winner": "Lando Norris",
+   "winnerProbability": 2.9,
+   "winnerModelRank": 7
+  }
+ }
+}
