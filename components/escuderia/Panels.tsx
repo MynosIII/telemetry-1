@@ -15,6 +15,7 @@ import {
 import { Car3D, type Livery } from "./Car3D";
 import { GridView, WallView } from "./RaceDay";
 import { EngineShop } from "./EngineShop";
+import { DevTree } from "./DevTree";
 import { runRace } from "@/lib/escuderia/race";
 import type { Entry } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
@@ -345,6 +346,7 @@ export function WorkshopTab({ game, act, goCar }: { game: Game; act: Act; goCar:
           </div>
         )}
       </aside>
+      <DevTree game={game} act={act} />
     </div>
   );
 }
