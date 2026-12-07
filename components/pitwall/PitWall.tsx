@@ -345,10 +345,10 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
   const advance = () => (index < steps.length - 1 ? go(steps[index + 1][0]) : onStart(trackId || null, driver, count, format, length, difficulty));
   const d = PIT_DRIVERS.find((x) => x.id === driver)!;
   const summary: Record<SetupStep, string> = {
-    driver: d.name,
+    driver: d.name.split(" ").slice(-1)[0],
     race: mode === "champ"
       ? `${count === PIT_TRACKS.length ? t("Temporada completa", "Full season") : t(`${count} carreras`, `${count} races`)} · ${format ? t("fin de semana", "full weekend") : t("estrategia y carrera", "strategy and race")}`
-      : chosen ? (lang === "en" ? chosen.en : chosen.es) : t("Al azar", "Random"),
+      : chosen ? (lang === "en" ? chosen.en.replace(/ GP$/, "") : chosen.es.replace(/^GP de (la |los )?/, "")) : t("Al azar", "Random"),
     length: lengthLabel(length),
     rivals: difficultyLabel[difficulty][0]
   };

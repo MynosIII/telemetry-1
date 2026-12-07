@@ -527,3 +527,14 @@ footer > p { color: #a6a6aa; }
   text-transform: uppercase;
 }
 .button-lang:hover, .button-lang:focus-visible { background: #222; }
+
+/* Games run without the site bar: a slim title row with the way back to Juegos is all that stays. */
+.embedded-experience > .embed-header, .pitwall-page > .embed-header, .escuderia-page > .embed-header { min-height: 56px; padding-block: 8px; }
+.embedded-experience .embed-identity .game-logo, .pitwall-page .embed-identity .game-logo, .escuderia-page .embed-identity .game-logo { width: 40px; height: 40px; }
+@media (max-width: 600px) {
+  .embedded-experience > .embed-header, .pitwall-page > .embed-header, .escuderia-page > .embed-header { min-height: 48px; padding: 6px 12px; }
+  .embedded-experience .embed-identity .game-logo, .pitwall-page .embed-identity .game-logo, .escuderia-page .embed-identity .game-logo { width: 32px; height: 32px; }
+}
+.embedded-experience .embed-title span, .pitwall-page .embed-title span, .escuderia-page .embed-title span { display: none; }
+/* PitWall and Escudería have only the way back in that row: keep it on phones too. */
+.pitwall-page .embed-actions a:last-child, .escuderia-page .embed-actions a:last-child { display: inline-block; color: #c9c9c9; }

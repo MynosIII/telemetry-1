@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { ALL_COMPOUNDS, TYRES, fuelPerLap, formatLap, type Compound, type Mode } from "@/lib/pitwall/model";
+import { ALL_COMPOUNDS, MODE_FUEL, MODE_PACE, MODE_WEAR, TYRES, fuelPerLap, formatLap, type Compound, type Mode } from "@/lib/pitwall/model";
 import { DRIVER_QUESTIONS, STRATEGY_QUESTIONS, compoundName, disqualified, type Car, type Question, type Race, type RadioMessage } from "@/lib/pitwall/race";
 import { gearFor, indexAtFraction } from "@/lib/pitwall/track";
 import { pointWet, radarCells, radarView, rainArrivals } from "@/lib/pitwall/weather";
@@ -17,6 +17,12 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
   const [tab, setTab] = useState<MobileTab>("car");
   const speedRef = useRef(speed);
   speedRef.current = speed;
+  const root = useRef<HTMLDivElement>(null);
+
+  // On a phone the race screen fills the viewport, so bring it to the top when it opens.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 900px)").matches) root.current?.scrollIntoView({ block: "start" });
+  }, []);
 
   useEffect(() => {
     let raf = 0;
@@ -54,7 +60,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
   const wetLabel = race.wet < 0.05 ? t("Seca", "Dry") : race.wet < 0.3 ? t("Húmeda", "Damp") : race.wet < 0.7 ? t("Mojada", "Wet") : t("Muy mojada", "Very wet");
 
   return (
-    <div className="pw-race">
+    <div className="pw-race" ref={root}>
       <div className="replay-status pw-status">
         <div className="replay-status-title">
           <strong>{t("Vuelta", "Lap")} {lap}/{race.cfg.track.laps}</strong>
@@ -103,7 +109,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
         {/* Phone layout: the latest radio call and tabs between the map and the orders. */}
         <RadioTicker messages={race.radio} onOpen={() => setTab("radio")} />
         <div className="pw-m-tabs" role="tablist" aria-label={t("Paneles", "Panels")}>
-          {([["car", t("Auto", "Car")], ["radio", t("Radio y preguntas", "Radio and questions")], ["table", t("Posiciones", "Standings")]] as [MobileTab, string][]).map(([key, label]) => (
+          {([["car", t("Auto", "Car")], ["radio", t("Radio", "Radio")], ["table", t("Posiciones", "Standings")]] as [MobileTab, string][]).map(([key, label]) => (
             <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>
           ))}
         </div>
@@ -116,12 +122,6 @@ function Orders({ race, boxCompound, setBoxCompound }: { race: Race; boxCompound
   const { t, lang } = useLang();
   const car = race.player;
   const out = !!car.retired || car.finished;
-  const modes: [Mode, string][] = [
-    ["push", "Push"],
-    ["normal", t("Ritmo", "Standard")],
-    ["conserve", t("Bajá el ritmo", "Slow down")],
-    ["lac", "Lift & coast"]
-  ];
   const warned = [...car.flags].filter((flag) => flag.startsWith("corner-")).map((flag) => Number(flag.slice(7)));
   const corner = warned[warned.length - 1];
   let planned = 0;
@@ -129,11 +129,7 @@ function Orders({ race, boxCompound, setBoxCompound }: { race: Race; boxCompound
   const next = car.plan[car.stops + 1];
   return (
     <section className="replay-panel pw-orders" aria-label={t("Órdenes", "Orders")}>
-      <div className="pw-modes" role="group" aria-label={t("Ritmo", "Pace")}>
-        {modes.map(([mode, label]) => (
-          <button key={mode} type="button" disabled={out} aria-pressed={car.mode === mode} className={`pw-mode pw-mode-${mode}`} onClick={() => race.command(mode)}>{label}</button>
-        ))}
-      </div>
+      <PaceSlider race={race} disabled={out} />
       {corner ? (
         <button type="button" className="pw-careful" disabled={out || car.careful === corner} onClick={() => race.command("careful", corner)}>
           {car.careful === corner ? t(`Cuidando la curva ${corner}`, `Careful at turn ${corner}`) : t(`No cortes la curva ${corner}`, `Don't cut turn ${corner}`)}
@@ -167,6 +163,68 @@ function Orders({ race, boxCompound, setBoxCompound }: { race: Race; boxCompound
         {car.strikes ? <span className={car.strikes >= 3 ? "is-bad" : "is-warn"}> · {t("Límites", "Limits")} {car.strikes}{car.penalty ? ` · +${car.penalty} s` : ""}</span> : null}
       </p>
     </section>
+  );
+}
+
+/** Pace modes from the most saving to the most aggressive, as they sit on the slider. */
+const PACE_ORDER: Mode[] = ["lac", "conserve", "normal", "push"];
+
+/**
+ * One control for the pace call: drag or tap a stop. The call goes on the radio once the slider settles,
+ * so sliding across the scale is a single order and not one per stop.
+ */
+function PaceSlider({ race, disabled }: { race: Race; disabled: boolean }) {
+  const { t } = useLang();
+  const car = race.player;
+  const labels: Record<Mode, string> = { lac: "Lift & coast", conserve: t("Bajá el ritmo", "Slow down"), normal: t("Ritmo", "Standard"), push: "Push" };
+  const [value, setValue] = useState(() => PACE_ORDER.indexOf(car.mode));
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Follow calls made elsewhere (lift and coast behind the safety car) when nothing is pending here.
+  useEffect(() => {
+    if (!timer.current) setValue(PACE_ORDER.indexOf(car.mode));
+  }, [car.mode]);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const commit = (index: number) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const mode = PACE_ORDER[index];
+    if (mode !== race.player.mode) race.command(mode);
+  };
+  const pick = (index: number, now: boolean) => {
+    setValue(index);
+    if (now) return commit(index);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => commit(index), 260);
+  };
+  const mode = PACE_ORDER[value];
+  const pct = (factor: number) => `${factor >= 1 ? "+" : "−"}${Math.round(Math.abs(factor - 1) * 100)}%`;
+  const effect = mode === "normal"
+    ? t("Referencia: el ritmo del plan.", "Reference: the planned pace.")
+    : `${MODE_PACE[mode] < 0 ? "−" : "+"}${Math.abs(MODE_PACE[mode]).toFixed(2)} s/${t("v", "lap")} · ${t("nafta", "fuel")} ${pct(MODE_FUEL[mode])} · ${t("gomas", "tyres")} ${pct(MODE_WEAR[mode])}`;
+  return (
+    <div className={`pw-pace is-${mode}`} style={{ "--pace": value / (PACE_ORDER.length - 1) } as React.CSSProperties}>
+      <div className="pw-pace-head">
+        <b>{labels[mode]}</b>
+        <small>{effect}</small>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={PACE_ORDER.length - 1}
+        step={1}
+        value={value}
+        disabled={disabled}
+        aria-label={t("Ritmo del piloto", "Driver pace")}
+        aria-valuetext={labels[mode]}
+        onChange={(event) => pick(Number(event.target.value), false)}
+        onPointerUp={(event) => pick(Number((event.target as HTMLInputElement).value), true)}
+      />
+      <div className="pw-pace-stops">
+        {PACE_ORDER.map((stop, index) => (
+          <button key={stop} type="button" tabIndex={-1} disabled={disabled} aria-pressed={index === value} onClick={() => pick(index, true)}>{labels[stop]}</button>
+        ))}
+      </div>
+    </div>
   );
 }
 
