@@ -5,6 +5,7 @@ import { ALL_COMPOUNDS, TYRES, fuelPerLap, formatLap, type Compound, type Mode }
 import { DRIVER_QUESTIONS, STRATEGY_QUESTIONS, compoundName, disqualified, type Car, type Question, type Race, type RadioMessage } from "@/lib/pitwall/race";
 import { gearFor, indexAtFraction } from "@/lib/pitwall/track";
 import { radarCells, radarView } from "@/lib/pitwall/weather";
+import { Track3D } from "./Track3D";
 import { SpeedControl, Tyre, compoundLabel, useLang } from "./ui";
 
 export function RaceView({ race, title, onFinish }: { race: Race; title: string; onFinish: () => void }) {
@@ -12,6 +13,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
   const [speed, setSpeed] = useState(1);
   const [, setFrame] = useState(0);
   const [boxCompound, setBoxCompound] = useState<Compound>(() => race.player.plan[1]?.compound ?? "HARD");
+  const [view3d, setView3d] = useState(false);
   const speedRef = useRef(speed);
   speedRef.current = speed;
 
@@ -80,7 +82,11 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
         </div>
         <div className="pw-col-car">
           <section className="replay-panel pw-map-panel">
-            <TrackMap race={race} />
+            <div className="pw-view-switch" role="group" aria-label={t("Vista", "View")}>
+              <button type="button" aria-pressed={!view3d} onClick={() => setView3d(false)}>{t("Mapa", "Map")}</button>
+              <button type="button" aria-pressed={view3d} onClick={() => setView3d(true)}>3D</button>
+            </div>
+            {view3d ? <Track3D race={race} /> : <TrackMap race={race} />}
             {!race.lightsOut ? <StartLights race={race} /> : null}
           </section>
           <CarPanel race={race} car={player} />

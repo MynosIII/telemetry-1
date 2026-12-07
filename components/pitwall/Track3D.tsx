@@ -1,0 +1,488 @@
+"use client";
+
+/**
+ * Low-poly 3D view of the race: the circuit is extruded from the same outline the map uses, with simple
+ * modelled cars in team colours. three.js is loaded only when this view is opened.
+ */
+import { useEffect, useRef, useState } from "react";
+import type * as THREE_NS from "three";
+import type { Car, Race } from "@/lib/pitwall/race";
+import { floatIndexAtFraction, type TrackGeometry } from "@/lib/pitwall/track";
+import { useLang } from "./ui";
+
+type Camera = "chase" | "tv" | "free";
+type Three = typeof THREE_NS;
+
+const TRACK_WIDTH = 14;
+const CAR_SCALE = 1.35;
+
+export function Track3D({ race }: { race: Race }) {
+  const { t } = useLang();
+  const host = useRef<HTMLDivElement>(null);
+  const [camera, setCamera] = useState<Camera>("chase");
+  const [target, setTarget] = useState(race.player.driver.id);
+  const [failed, setFailed] = useState(false);
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
+  const targetRef = useRef(target);
+  targetRef.current = target;
+
+  useEffect(() => {
+    let disposed = false;
+    let cleanup = () => {};
+    (async () => {
+      try {
+        const THREE = await import("three");
+        const { OrbitControls } = await import("three/examples/jsm/controls/OrbitControls.js");
+        if (disposed || !host.current) return;
+        cleanup = mount(THREE, OrbitControls, host.current, race, () => cameraRef.current, () => targetRef.current);
+      } catch {
+        setFailed(true);
+      }
+    })();
+    return () => {
+      disposed = true;
+      cleanup();
+    };
+  }, [race]);
+
+  const running = race.order.filter((car) => !car.retired);
+  return (
+    <div className="pw-3d">
+      <div ref={host} className="pw-3d-canvas" aria-label={t("Vista 3D de la carrera", "3D race view")} role="img" />
+      {failed ? <p className="pw-3d-error">{t("Tu navegador no pudo abrir la vista 3D.", "Your browser couldn't open the 3D view.")}</p> : null}
+      <div className="pw-3d-tools">
+        <div role="group" aria-label={t("Cámara", "Camera")}>
+          <button type="button" aria-pressed={camera === "chase"} onClick={() => setCamera("chase")}>{t("Atrás", "Chase")}</button>
+          <button type="button" aria-pressed={camera === "tv"} onClick={() => setCamera("tv")}>TV</button>
+          <button type="button" aria-pressed={camera === "free"} onClick={() => setCamera("free")}>{t("Libre", "Free")}</button>
+        </div>
+        <label>
+          <span className="sr-only">{t("Auto a seguir", "Car to follow")}</span>
+          <select value={target} onChange={(event) => setTarget(event.target.value)}>
+            {running.map((car, i) => <option key={car.driver.id} value={car.driver.id}>{`P${i + 1} ${car.driver.code}`}</option>)}
+          </select>
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function mount(
+  THREE: Three,
+  OrbitControls: typeof import("three/examples/jsm/controls/OrbitControls.js").OrbitControls,
+  host: HTMLDivElement,
+  race: Race,
+  cameraMode: () => Camera,
+  followId: () => string
+) {
+  const geo = race.cfg.geo;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  host.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const dry = new THREE.Color("#262c33");
+  const wetSky = new THREE.Color("#1a1d21");
+  scene.background = dry.clone();
+  scene.fog = new THREE.Fog(dry.clone(), 250, 1400);
+
+  const cam = new THREE.PerspectiveCamera(55, 1, 0.5, 4000);
+  const controls = new OrbitControls(cam, renderer.domElement);
+  controls.enableDamping = true;
+  controls.maxPolarAngle = Math.PI * 0.48;
+  controls.enabled = false;
+
+  scene.add(new THREE.HemisphereLight("#cfd8e3", "#2b3326", 1.6));
+  const sun = new THREE.DirectionalLight("#fff4e0", 1.6);
+  sun.position.set(-300, 500, 200);
+  scene.add(sun);
+
+  const centre = centreOf(geo);
+  const world = (i: number) => {
+    const n = geo.x.length;
+    const k = ((i % n) + n) % n;
+    const a = Math.floor(k);
+    const b = (a + 1) % n;
+    const f = k - a;
+    return {
+      x: geo.x[a] + (geo.x[b] - geo.x[a]) * f - centre.x,
+      z: -(geo.y[a] + (geo.y[b] - geo.y[a]) * f - centre.y)
+    };
+  };
+  const heading = (i: number) => {
+    const p = world(i - 1.5);
+    const q = world(i + 1.5);
+    return Math.atan2(q.z - p.z, q.x - p.x);
+  };
+
+  const disposables: { dispose: () => void }[] = [];
+  const keep = <T extends { dispose: () => void }>(item: T) => { disposables.push(item); return item; };
+
+  // Ground.
+  const span = centre.span * 2 + 800;
+  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(span, span)), keep(new THREE.MeshLambertMaterial({ color: "#1f2a20" })));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.05;
+  scene.add(ground);
+
+  scene.add(buildTrack(THREE, geo, world, keep));
+  scene.add(buildScenery(THREE, geo, world, centre.span, keep));
+
+  // Cars.
+  const cars = race.cars.map((car) => {
+    const model = buildCar(THREE, car, keep);
+    scene.add(model);
+    return { car, model, lateral: 0 };
+  });
+
+  const label = buildLabel(THREE, keep);
+  scene.add(label.sprite);
+
+  // Rain.
+  const RAIN = 900;
+  const rainGeo = keep(new THREE.BufferGeometry());
+  const rainPos = new Float32Array(RAIN * 3);
+  for (let i = 0; i < RAIN; i++) {
+    rainPos[i * 3] = (Math.random() - 0.5) * 120;
+    rainPos[i * 3 + 1] = Math.random() * 40;
+    rainPos[i * 3 + 2] = (Math.random() - 0.5) * 120;
+  }
+  rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
+  const rain = new THREE.Points(rainGeo, keep(new THREE.PointsMaterial({ color: "#9fb4c8", size: 0.25, transparent: true, opacity: 0.7 })));
+  scene.add(rain);
+
+  const resize = () => {
+    const w = host.clientWidth || 1;
+    const h = host.clientHeight || 1;
+    renderer.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  resize();
+
+  let raf = 0;
+  let last = performance.now();
+  let lastMode: Camera | null = null;
+  const camPos = new THREE.Vector3(0, 400, 400);
+  const look = new THREE.Vector3();
+  let camHeading = 0;
+  const loop = (now: number) => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    const order = race.order;
+
+    for (const entry of cars) {
+      const { car, model } = entry;
+      if (car.retired) { model.visible = false; continue; }
+      model.visible = true;
+      let index: number;
+      let side = 0;
+      if (car.inPit) {
+        // Pit lane: alongside the start straight.
+        index = 6 + (car.grid % 6) * 1.5;
+        side = -TRACK_WIDTH * 1.4;
+      } else if (car.dist < 0) {
+        // On the grid, two by two behind the line.
+        index = geo.x.length - 3 - (car.grid - 1) * 1.1;
+        side = (car.grid % 2 ? 1 : -1) * 2.6;
+      } else {
+        index = floatIndexAtFraction(geo, car.dist - Math.floor(car.dist));
+        // Side by side when two cars are on top of each other.
+        const pos = order.indexOf(car);
+        const ahead = order[pos - 1];
+        const close = ahead && !ahead.inPit && !ahead.retired && (ahead.dist - car.dist) * geo.length < 9;
+        side = close ? (pos % 2 ? 2.4 : -2.4) : 0;
+      }
+      entry.lateral += (side - entry.lateral) * Math.min(1, dt * 3);
+      const p = world(index);
+      const h = heading(index);
+      const nx = -Math.sin(h);
+      const nz = Math.cos(h);
+      model.position.set(p.x + nx * entry.lateral, 0, p.z + nz * entry.lateral);
+      model.rotation.y = -h;
+      const spin = (car.inPit || car.dist < 0 ? 0 : 1) * dt * 40;
+      model.userData.wheels.forEach((wheel: THREE_NS.Object3D) => { wheel.rotation.y += spin; });
+    }
+
+    const followed = cars.find((entry) => entry.car.driver.id === followId() && !entry.car.retired) ?? cars.find((entry) => entry.car.player)!;
+    const fp = followed.model.position;
+    const fh = -followed.model.rotation.y;
+    const mode = cameraMode();
+    controls.enabled = mode === "free";
+    if (mode === "free") {
+      if (lastMode !== "free") {
+        controls.target.copy(fp);
+        cam.position.set(fp.x + 120, 160, fp.z + 120);
+      }
+      controls.update();
+    } else {
+      // Position follows the car exactly; only the heading is smoothed, so the camera never loses it.
+      let delta = fh - camHeading;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      camHeading += lastMode === mode ? delta * Math.min(1, dt * (mode === "chase" ? 5 : 1.5)) : delta;
+      const fwdX = Math.cos(camHeading);
+      const fwdZ = Math.sin(camHeading);
+      if (mode === "chase") camPos.set(fp.x - fwdX * 15, 5.5, fp.z - fwdZ * 15);
+      else camPos.set(fp.x - fwdX * 70 + fwdZ * 35, 65, fp.z - fwdZ * 70 - fwdX * 35);
+      cam.position.copy(camPos);
+      if (mode === "chase") look.set(fp.x + fwdX * 14, 1.5, fp.z + fwdZ * 14);
+      else look.copy(fp);
+      cam.lookAt(look);
+    }
+    lastMode = mode;
+
+    label.set(followed.car.driver.code);
+    label.sprite.position.set(fp.x, 4.2 * CAR_SCALE, fp.z);
+    const size = mode === "chase" ? 2.6 : 9;
+    label.sprite.scale.set(size, size * 0.375, 1);
+
+    // Weather.
+    const wet = race.wet;
+    const sky = dry.clone().lerp(wetSky, Math.min(1, wet * 1.4));
+    (scene.background as THREE_NS.Color).copy(sky);
+    scene.fog!.color.copy(sky);
+    (scene.fog as THREE_NS.Fog).far = 1400 - wet * 900;
+    rain.visible = wet > 0.05;
+    if (rain.visible) {
+      const arr = rainGeo.attributes.position.array as Float32Array;
+      for (let i = 0; i < RAIN; i++) {
+        arr[i * 3 + 1] -= dt * 30;
+        if (arr[i * 3 + 1] < 0) arr[i * 3 + 1] += 40;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+      rain.position.set(cam.position.x, 0, cam.position.z);
+      (rain.material as THREE_NS.PointsMaterial).opacity = Math.min(0.8, wet + 0.2);
+    }
+
+    renderer.render(scene, cam);
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+
+  return () => {
+    cancelAnimationFrame(raf);
+    observer.disconnect();
+    controls.dispose();
+    disposables.forEach((item) => item.dispose());
+    renderer.dispose();
+    renderer.domElement.remove();
+  };
+}
+
+function centreOf(geo: TrackGeometry) {
+  const minX = Math.min(...geo.x);
+  const maxX = Math.max(...geo.x);
+  const minY = Math.min(...geo.y);
+  const maxY = Math.max(...geo.y);
+  return { x: (minX + maxX) / 2, y: (minY + maxY) / 2, span: Math.max(maxX - minX, maxY - minY) / 2 };
+}
+
+type World = (i: number) => { x: number; z: number };
+type Keep = <T extends { dispose: () => void }>(item: T) => T;
+
+/** Asphalt ribbon, kerbs on the corners, a low wall each side and the start line. */
+function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) {
+  const group = new THREE.Group();
+  const n = geo.x.length;
+  const normals = Array.from({ length: n }, (_, i) => {
+    const a = world(i - 1);
+    const b = world(i + 1);
+    const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
+  });
+  const strip = (inner: number, outer: number, y: number, color: (i: number) => [number, number, number] | string, height = 0) => {
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const tmp = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const a = world(i);
+      const b = world(j);
+      const na = normals[i];
+      const nb = normals[j];
+      const quad = height
+        ? [[a.x + na.x * inner, y, a.z + na.z * inner], [b.x + nb.x * inner, y, b.z + nb.z * inner], [b.x + nb.x * inner, y + height, b.z + nb.z * inner], [a.x + na.x * inner, y + height, a.z + na.z * inner]]
+        : [[a.x + na.x * inner, y, a.z + na.z * inner], [b.x + nb.x * inner, y, b.z + nb.z * inner], [b.x + nb.x * outer, y, b.z + nb.z * outer], [a.x + na.x * outer, y, a.z + na.z * outer]];
+      const c = color(i);
+      if (c === "") continue;
+      if (typeof c === "string") tmp.set(c);
+      else tmp.setRGB(c[0], c[1], c[2]);
+      for (const k of [0, 1, 2, 0, 2, 3]) {
+        positions.push(...quad[k]);
+        colors.push(tmp.r, tmp.g, tmp.b);
+      }
+    }
+    const g = keep(new THREE.BufferGeometry());
+    g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    g.computeVertexNormals();
+    return new THREE.Mesh(g, keep(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  };
+
+  const half = TRACK_WIDTH / 2;
+  group.add(strip(-half - 4, half + 4, 0.01, () => "#34383a")); // run-off verge
+  group.add(strip(-half, half, 0.03, (i) => (i === 0 ? "#e8e8e8" : i % 2 ? "#2e2f33" : "#2b2c30")));
+  // Kerbs near each corner, alternating red and white.
+  const near = new Set<number>();
+  for (const corner of geo.corners) for (let d = -7; d <= 7; d++) near.add((corner.index + d + n) % n);
+  const kerb = (i: number): string => (near.has(i) ? (i % 2 ? "#c22c26" : "#e6e6e6") : "");
+  group.add(strip(half, half + 1.6, 0.05, kerb));
+  group.add(strip(-half - 1.6, -half, 0.05, kerb));
+  // Barriers.
+  group.add(strip(half + 9, half + 9, 0, () => "#5d6269", 1.1));
+  group.add(strip(-half - 9, -half - 9, 0, () => "#5d6269", 1.1));
+  return group;
+}
+
+/** Trees, grandstands and a pit building, kept clear of the track. */
+function buildScenery(THREE: Three, geo: TrackGeometry, world: World, span: number, keep: Keep) {
+  const group = new THREE.Group();
+  const n = geo.x.length;
+  const pts = Array.from({ length: n }, (_, i) => world(i));
+  const cell = 40;
+  const grid = new Map<string, { x: number; z: number }[]>();
+  for (const p of pts) {
+    const key = `${Math.floor(p.x / cell)},${Math.floor(p.z / cell)}`;
+    (grid.get(key) ?? grid.set(key, []).get(key)!).push(p);
+  }
+  const clearance = (x: number, z: number) => {
+    let best = Infinity;
+    const cx = Math.floor(x / cell);
+    const cz = Math.floor(z / cell);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      for (const p of grid.get(`${cx + a},${cz + b}`) ?? []) best = Math.min(best, Math.hypot(p.x - x, p.z - z));
+    }
+    return best;
+  };
+
+  let seed = 1234567;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+  // Trees: low-poly cones, instanced.
+  const trunk = keep(new THREE.CylinderGeometry(0.4, 0.5, 3, 5));
+  const crown = keep(new THREE.ConeGeometry(3.2, 8, 6));
+  const COUNT = 520;
+  const trunks = new THREE.InstancedMesh(trunk, keep(new THREE.MeshLambertMaterial({ color: "#4a3a2a", flatShading: true })), COUNT);
+  const crowns = new THREE.InstancedMesh(crown, keep(new THREE.MeshLambertMaterial({ color: "#2f4a32", flatShading: true })), COUNT);
+  const m = new THREE.Matrix4();
+  let placed = 0;
+  for (let tries = 0; tries < COUNT * 8 && placed < COUNT; tries++) {
+    const x = (random() * 2 - 1) * (span + 250);
+    const z = (random() * 2 - 1) * (span + 250);
+    const d = clearance(x, z);
+    if (d < 24 || (d > 140 && random() < 0.7)) continue;
+    const s = 0.7 + random() * 0.8;
+    m.makeScale(s, s, s).setPosition(x, 1.5 * s, z);
+    trunks.setMatrixAt(placed, m);
+    m.makeScale(s, s, s).setPosition(x, 6.5 * s, z);
+    crowns.setMatrixAt(placed, m);
+    placed++;
+  }
+  trunks.count = placed;
+  crowns.count = placed;
+  group.add(trunks, crowns);
+
+  // Grandstands and pit building along the start straight.
+  const standMat = keep(new THREE.MeshLambertMaterial({ color: "#7c828a", flatShading: true }));
+  const roofMat = keep(new THREE.MeshLambertMaterial({ color: "#3d4248", flatShading: true }));
+  const block = keep(new THREE.BoxGeometry(1, 1, 1));
+  const place = (i: number, offset: number, len: number, depth: number, height: number, mat: THREE_NS.Material) => {
+    const a = world(i - 2);
+    const b = world(i + 2);
+    const h = Math.atan2(b.z - a.z, b.x - a.x);
+    const p = world(i);
+    const mesh = new THREE.Mesh(block, mat);
+    mesh.scale.set(len, height, depth);
+    mesh.position.set(p.x - Math.sin(h) * offset, height / 2, p.z + Math.cos(h) * offset);
+    mesh.rotation.y = -h;
+    group.add(mesh);
+  };
+  place(10, -TRACK_WIDTH * 2.6, 90, 12, 7, roofMat); // pit building
+  for (const i of [4, 18, Math.floor(n * 0.25), Math.floor(n * 0.55), Math.floor(n * 0.8)]) {
+    place(i, TRACK_WIDTH + 14, 46, 10, 6, standMat);
+  }
+  return group;
+}
+
+/** A stylised car: floor, tub, nose, sidepods, engine cover, wings, halo, helmet and four wheels. */
+function buildCar(THREE: Three, car: Car, keep: Keep) {
+  const group = new THREE.Group();
+  const team = keep(new THREE.MeshLambertMaterial({ color: car.team.color, flatShading: true }));
+  const dark = keep(new THREE.MeshLambertMaterial({ color: "#16171a", flatShading: true }));
+  const tyre = keep(new THREE.MeshLambertMaterial({ color: "#0d0d0d", flatShading: true }));
+  const helmet = keep(new THREE.MeshLambertMaterial({ color: car.player ? "#f4f4f4" : "#c9c9c9", flatShading: true }));
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE_NS.Material) => {
+    const mesh = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, d)), mat);
+    mesh.position.set(x, y, z);
+    group.add(mesh);
+    return mesh;
+  };
+  box(4.9, 0.1, 1.5, 0, 0.12, 0, dark); // floor
+  box(2.6, 0.5, 0.78, 0.1, 0.45, 0, team); // tub
+  const nose = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.12, 0.36, 1.6, 4)), team);
+  nose.rotation.z = -Math.PI / 2;
+  nose.rotation.x = Math.PI / 4;
+  nose.position.set(2.15, 0.36, 0);
+  group.add(nose);
+  box(1.5, 0.42, 1.55, -0.2, 0.38, 0, team); // sidepods
+  box(1.8, 0.42, 0.5, -1.2, 0.78, 0, team); // engine cover
+  box(0.32, 0.06, 1.9, 2.85, 0.16, 0, dark); // front wing
+  box(0.36, 0.06, 1.95, 2.95, 0.24, 0, team);
+  box(0.4, 0.07, 1.05, -2.3, 1.1, 0, dark); // rear wing
+  box(0.4, 0.07, 1.05, -2.3, 0.95, 0, team);
+  box(0.08, 0.7, 0.08, -2.25, 0.62, 0.3, dark);
+  box(0.08, 0.7, 0.08, -2.25, 0.62, -0.3, dark);
+  box(0.9, 0.05, 0.08, 0.55, 0.95, 0, dark); // halo
+  const head = new THREE.Mesh(keep(new THREE.IcosahedronGeometry(0.2, 0)), helmet);
+  head.position.set(0.35, 0.82, 0);
+  group.add(head);
+  const wheelGeo = keep(new THREE.CylinderGeometry(0.36, 0.36, 0.4, 8));
+  const wheels: THREE_NS.Object3D[] = [];
+  for (const [x, z, w] of [[1.75, 0.86, 0.36], [1.75, -0.86, 0.36], [-1.6, 0.88, 0.44], [-1.6, -0.88, 0.44]] as const) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, 0.36, z);
+    pivot.rotation.x = Math.PI / 2;
+    const wheel = new THREE.Mesh(wheelGeo, tyre);
+    wheel.scale.set(1, w / 0.4, 1);
+    pivot.add(wheel);
+    group.add(pivot);
+    wheels.push(pivot);
+  }
+  group.userData.wheels = wheels;
+  group.scale.setScalar(CAR_SCALE);
+  const outer = new THREE.Group();
+  outer.add(group);
+  outer.userData.wheels = wheels;
+  return outer;
+}
+
+function buildLabel(THREE: Three, keep: Keep) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 48;
+  const ctx = canvas.getContext("2d")!;
+  const texture = keep(new THREE.CanvasTexture(canvas));
+  const sprite = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true })));
+  sprite.center.set(0.5, 0);
+  let text = "";
+  return {
+    sprite,
+    set(value: string) {
+      if (value === text) return;
+      text = value;
+      ctx.clearRect(0, 0, 128, 48);
+      ctx.fillStyle = "rgba(11,11,11,0.85)";
+      ctx.fillRect(14, 4, 100, 38);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 26px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(value, 64, 24);
+      texture.needsUpdate = true;
+    }
+  };
+}

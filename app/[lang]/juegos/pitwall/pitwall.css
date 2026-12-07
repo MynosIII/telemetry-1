@@ -155,6 +155,19 @@
 .pw-map-panel { padding: 8px; }
 .pw-map-panel { position: relative; }
 .pw-map-wrap { position: relative; }
+.pw-view-switch { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex; }
+.pw-view-switch button { height: 30px; padding: 0 12px; background: rgba(11, 11, 11, .88); border: 1px solid #333; font-size: 13px; font-weight: 600; }
+.pw-view-switch button:first-child { border-radius: 4px 0 0 4px; }
+.pw-view-switch button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+.pw-view-switch button[aria-pressed=true] { background: #f2f2f2; color: #0b0b0b !important; border-color: #f2f2f2; }
+.pw-3d { position: relative; }
+.pw-3d-canvas { width: 100%; height: clamp(300px, 34vw, 480px); border-radius: 4px; overflow: hidden; touch-action: none; }
+.pw-3d-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
+.pw-3d-error { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #a8a8a8; font-size: 14px; }
+.pw-3d-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 6px; }
+.pw-3d-tools div { display: flex; gap: 4px; }
+.pw-3d-tools button, .pw-3d-tools select { height: 30px; padding: 0 9px; background: rgba(11, 11, 11, .88); border: 1px solid #333; border-radius: 4px; font-size: 13px; font-weight: 600; color: #fff; }
+.pw-3d-tools button[aria-pressed=true] { border-color: #fff; background: #222; }
 .pw-map { display: block; width: 100%; height: clamp(280px, 30vw, 440px); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .pw-map.is-zoomed { touch-action: none; }
 .pw-map:active { cursor: grabbing; }
@@ -279,6 +292,8 @@
   .pw-plan { font-size: 12px; }
   .pw-radio ol { max-height: 260px; }
   .pw-map { height: 300px; }
+  .pw-3d-canvas { height: 340px; }
+  .pw-3d-tools { top: auto; bottom: 4px; }
   .pw-questions { order: 1; }
 }
 

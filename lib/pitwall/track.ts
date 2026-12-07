@@ -194,3 +194,14 @@ export function loadCircuits() {
   cache ??= fetch("/maps/f1-circuits.json").then((response) => response.json());
   return cache;
 }
+
+/** Fractional outline index a car reaches after `fraction` of its lap time, for smooth movement. */
+export function floatIndexAtFraction(track: TrackGeometry, fraction: number) {
+  const share = track.timeShare;
+  const n = share.length;
+  const f = ((fraction % 1) + 1) % 1;
+  const i = indexAtFraction(track, f);
+  const a = share[i];
+  const b = i + 1 < n ? share[i + 1] : 1;
+  return i + (b > a ? Math.min(1, (f - a) / (b - a)) : 0);
+}
