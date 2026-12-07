@@ -1,4 +1,5 @@
 import baseline from "./live-model-baseline.json";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 
 const API_ROOT = "https://api.jolpi.ca/ergast/f1";
 const PAGE_SIZE = 100;
@@ -136,6 +137,7 @@ type ScheduledRace = {
 
 async function fetchJson(path: string) {
   const response = await fetch(`${API_ROOT}/${path}`, {
+    headers: JOLPICA_HEADERS,
     next: { revalidate: REFRESH_SECONDS, tags: [LIVE_MODEL_CACHE_TAG] }
   });
   if (!response.ok) throw new Error(`Jolpica respondió ${response.status}`);
@@ -263,6 +265,7 @@ function isProbabilitySessionWindow(race: ScheduledRace | null) {
 async function fetchQualifyingPositions(round: number, active: boolean) {
   if (!active) return new Map<string, number>();
   const response = await fetch(`${API_ROOT}/current/${round}/qualifying.json`, {
+    headers: JOLPICA_HEADERS,
     next: { revalidate: SESSION_REFRESH_SECONDS, tags: [PROBABILITY_CACHE_TAG] }
   });
   if (!response.ok) return new Map<string, number>();

@@ -1,5 +1,6 @@
 import { MEMO_FINISHED, num, openF1, str } from "@/lib/openf1";
 import { getSessionSummary } from "@/lib/replay";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 
 const JOLPICA = process.env.JOLPICA_BASE_URL ?? "https://api.jolpi.ca/ergast/f1";
 
@@ -17,7 +18,7 @@ type Json = Record<string, any>;
 
 async function jolpica(path: string): Promise<Json | null> {
   try {
-    const response = await fetch(`${JOLPICA}${path}`, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch(`${JOLPICA}${path}`, { headers: JOLPICA_HEADERS, next: { revalidate: 3600 }, signal: AbortSignal.timeout(8000) });
     return response.ok ? ((await response.json()) as Json) : null;
   } catch {
     return null;

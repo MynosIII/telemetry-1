@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { getLiveModelSnapshot, LIVE_MODEL_CACHE_TAG } from "@/lib/live-model";
 import { getRaceReport, RACE_REPORT_CACHE_TAG } from "@/lib/race-report";
 import { alertIfReady } from "@/lib/race-alert";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   }
 
   const now = Date.now();
-  const response = await fetch(SCHEDULE_URL, { cache: "no-store" });
+  const response = await fetch(SCHEDULE_URL, { cache: "no-store", headers: JOLPICA_HEADERS });
   if (!response.ok) {
     return Response.json({ ok: false, error: `Jolpica schedule returned ${response.status}` }, { status: 502 });
   }

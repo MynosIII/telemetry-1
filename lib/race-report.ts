@@ -10,6 +10,7 @@ import baselineJson from "./race-report-baseline.json";
 import { translate } from "./dictionary";
 import { getLapPositions } from "./lap-chart";
 import { openF1, num, str } from "./openf1";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 
 const API_ROOT = process.env.JOLPICA_BASE_URL ?? "https://api.jolpi.ca/ergast/f1";
 export const RACE_REPORT_CACHE_TAG = "race-report";
@@ -106,6 +107,7 @@ export type RaceReport = {
 
 async function jolpica(path: string, revalidate = FRESH_SECONDS): Promise<Raw> {
   const response = await fetch(`${API_ROOT}${path}`, {
+    headers: JOLPICA_HEADERS,
     next: { revalidate, tags: [RACE_REPORT_CACHE_TAG] },
     signal: AbortSignal.timeout(10_000)
   });

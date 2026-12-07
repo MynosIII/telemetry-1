@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { getSessionSummary } from "@/lib/replay";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 export { RADAR_STEP_MS } from "@/lib/replay-constants";
 
 const JOLPICA = process.env.JOLPICA_BASE_URL ?? "https://api.jolpi.ca/ergast/f1";
@@ -23,7 +24,7 @@ export async function circuitLocation(key: number): Promise<{ lat: number; lon: 
   if (!session) return null;
   const year = new Date(session.startsAt).getUTCFullYear();
   try {
-    const response = await fetch(`${JOLPICA}/${year}.json?limit=40`, { next: { revalidate: 86_400 }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch(`${JOLPICA}/${year}.json?limit=40`, { headers: JOLPICA_HEADERS, next: { revalidate: 86_400 }, signal: AbortSignal.timeout(8000) });
     if (response.ok) {
       const races: Json[] = (await response.json())?.MRData?.RaceTable?.Races ?? [];
       const day = Date.parse(session.startsAt);

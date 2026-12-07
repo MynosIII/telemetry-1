@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getHistoryEntity } from "./history";
 import { driverPhoto, driverPhotosByName } from "./driver-photos";
 import { translate } from "./dictionary";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 import type {
   CircuitFacts,
   CircuitProfile,
@@ -145,7 +146,7 @@ function normalizeImage(url?: string) {
 
 async function fetchJson(url: string, revalidate = 1800, attempts = 2): Promise<JsonObject> {
   try {
-    const response = await fetch(url, { next: { revalidate }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch(url, { headers: JOLPICA_HEADERS, next: { revalidate }, signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error(`Request failed: ${response.status}`);
     return await response.json();
   } catch (error) {
@@ -590,7 +591,7 @@ export async function getDriverProfile(driverId: string): Promise<DriverProfile 
   if (!/^[a-z0-9_-]+$/.test(driverId)) return undefined;
   const historyPromise = getHistoryEntity("drivers", driverId);
   const seasonPromise = getSeasonData();
-  const resultsPromise = fetch(`${API_ROOT}/current/drivers/${encodeURIComponent(driverId)}/results.json?limit=100`, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(5000) }).then(async response => response.ok ? response.json() : undefined).catch(() => undefined);
+  const resultsPromise = fetch(`${API_ROOT}/current/drivers/${encodeURIComponent(driverId)}/results.json?limit=100`, { headers: JOLPICA_HEADERS, next: { revalidate: 1800 }, signal: AbortSignal.timeout(5000) }).then(async response => response.ok ? response.json() : undefined).catch(() => undefined);
   const telemetryPromise = getTelemetryProfile(driverId);
   const [{ standings, catalog }, resultsJson, telemetry, history] = await Promise.all([seasonPromise, resultsPromise, telemetryPromise, historyPromise]);
   const rawRaces = resultsJson?.MRData?.RaceTable?.Races ?? [];

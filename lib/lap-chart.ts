@@ -1,3 +1,4 @@
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 const API_ROOT = process.env.JOLPICA_BASE_URL ?? "https://api.jolpi.ca/ergast/f1";
 /** Jolpica serves lap-by-lap positions from 1996 onward. */
 export const FIRST_LAP_CHART_SEASON = 1996;
@@ -17,7 +18,7 @@ const seconds = (text?: string) => {
 };
 
 async function page(year: number, round: number, offset: number, revalidate = REVALIDATE): Promise<LapPage> {
-  const response = await fetch(`${API_ROOT}/${year}/${round}/laps/?limit=${PAGE}&offset=${offset}`, { next: { revalidate }, signal: AbortSignal.timeout(8000) });
+  const response = await fetch(`${API_ROOT}/${year}/${round}/laps/?limit=${PAGE}&offset=${offset}`, { headers: JOLPICA_HEADERS, next: { revalidate }, signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error(`Jolpica laps ${response.status}`);
   return response.json();
 }

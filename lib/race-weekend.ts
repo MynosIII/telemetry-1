@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { ScheduledRace, Standing } from "./types";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 
 const JOLPICA_RESULTS = "https://api.jolpi.ca/ergast/f1/current/results.json?limit=2000";
 const POLYMARKET_API = "https://gamma-api.polymarket.com/events/slug";
@@ -264,6 +265,7 @@ function gumbel(random: () => number) {
 async function getRecentRaces(): Promise<JsonRecord[]> {
   try {
     const response = await fetch(JOLPICA_RESULTS, {
+      headers: JOLPICA_HEADERS,
       next: { revalidate: 1800 },
       signal: AbortSignal.timeout(9000)
     });
