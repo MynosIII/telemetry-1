@@ -14,6 +14,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
   const [, setFrame] = useState(0);
   const [boxCompound, setBoxCompound] = useState<Compound>(() => race.player.plan[1]?.compound ?? "HARD");
   const [view3d, setView3d] = useState(false);
+  const [tab, setTab] = useState<MobileTab>("car");
   const speedRef = useRef(speed);
   speedRef.current = speed;
 
@@ -77,8 +78,10 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
       <div className="pw-wall">
         <div className="pw-col-orders">
           <Orders race={race} boxCompound={boxCompound} setBoxCompound={setBoxCompound} />
-          <Questions race={race} />
-          <RadioFeed messages={race.radio} />
+          <div className={`pw-m-pane${tab === "radio" ? " is-active" : ""}`}>
+            <Questions race={race} />
+            <RadioFeed messages={race.radio} />
+          </div>
         </div>
         <div className="pw-col-car">
           <section className="replay-panel pw-map-panel">
@@ -90,9 +93,20 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
             {!race.lightsOut ? <StartLights race={race} /> : null}
             <RaceBanner race={race} />
           </section>
-          <CarPanel race={race} car={player} />
+          <div className={`pw-m-pane${tab === "car" ? " is-active" : ""}`}>
+            <CarPanel race={race} car={player} />
+          </div>
         </div>
-        <Tower race={race} />
+        <div className={`pw-m-pane${tab === "table" ? " is-active" : ""}`}>
+          <Tower race={race} />
+        </div>
+        {/* Phone layout: the latest radio call and tabs between the map and the orders. */}
+        <RadioTicker messages={race.radio} onOpen={() => setTab("radio")} />
+        <div className="pw-m-tabs" role="tablist" aria-label={t("Paneles", "Panels")}>
+          {([["car", t("Auto", "Car")], ["radio", t("Radio y preguntas", "Radio and questions")], ["table", t("Posiciones", "Standings")]] as [MobileTab, string][]).map(([key, label]) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -159,6 +173,20 @@ function Orders({ race, boxCompound, setBoxCompound }: { race: Race; boxCompound
 const FROM: Record<RadioMessage["from"], [string, string]> = {
   driver: ["", ""], race: ["Dirección de carrera", "Race control"], strategy: ["Estrategia", "Strategy"], you: ["Vos", "You"], pit: ["Boxes", "Pit crew"]
 };
+
+type MobileTab = "car" | "radio" | "table";
+
+function RadioTicker({ messages, onOpen }: { messages: RadioMessage[]; onOpen: () => void }) {
+  const { lang, t } = useLang();
+  const last = [...messages].reverse().find((message) => message.from !== "you");
+  if (!last) return null;
+  return (
+    <button type="button" className={`pw-m-ticker pw-from-${last.from}${last.tone ? ` is-${last.tone}` : ""}`} onClick={onOpen}>
+      <small>{t("V", "L")}{last.lap} · {last.from === "driver" ? t("Piloto", "Driver") : FROM[last.from][lang === "en" ? 1 : 0]}</small>
+      <span>{last.text}</span>
+    </button>
+  );
+}
 
 function RadioFeed({ messages }: { messages: RadioMessage[] }) {
   const { lang, t } = useLang();
@@ -387,7 +415,7 @@ function TrackMap({ race }: { race: Race }) {
       <div className="pw-map-tools" role="toolbar" aria-label={t("Vista del mapa", "Map view")}>
         <button type="button" onClick={() => zoomAt(1 / 1.4)} aria-label={t("Acercar", "Zoom in")}>+</button>
         <button type="button" onClick={() => zoomAt(1.4)} aria-label={t("Alejar", "Zoom out")}>−</button>
-        <button type="button" onClick={reset} disabled={!zoomed && !follow}>{t("Ajustar", "Fit")}</button>
+        <button type="button" onClick={reset} disabled={!zoomed && !follow} aria-label={t("Ajustar", "Fit")}><span className="pw-wide">{t("Ajustar", "Fit")}</span><span className="pw-narrow" aria-hidden="true">⤢</span></button>
         <button type="button" aria-pressed={follow} onClick={toggleFollow}>{t("Seguir", "Follow")}</button>
         <button type="button" aria-pressed={radar} onClick={toggleRadar}>Radar</button>
       </div>

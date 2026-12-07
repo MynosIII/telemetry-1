@@ -300,85 +300,149 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
   );
 }
 
+type SetupStep = "driver" | "race" | "length" | "rivals";
+
 function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; onStart: (trackId: string | null, driver: string, count: number, format: boolean, length: RaceLength, difficulty: Difficulty) => void }) {
   const { t, lang } = useLang();
+  const [step, setStep] = useState<SetupStep>("driver");
   const [driver, setDriver] = useState("colapinto");
   const [trackId, setTrackId] = useState<string>("");
   const [count, setCount] = useState(5);
   const [format, setFormat] = useState(false);
   const [length, setLength] = useState<RaceLength>("short");
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
+  const top = useRef<HTMLDivElement>(null);
+  const chosen = trackId ? trackById(trackId) : null;
+  const lengthLabel = (value: RaceLength) => value === "full"
+    ? (chosen && mode !== "champ" ? t(`Distancia real (${lapsFor(chosen, "full")} vueltas)`, `Full distance (${lapsFor(chosen, "full")} laps)`) : t("Distancia real", "Full distance"))
+    : t(`${lapsFor(PIT_TRACKS[0], value)} vueltas`, `${lapsFor(PIT_TRACKS[0], value)} laps`);
+  const lengthNote: Record<RaceLength, string> = {
+    short: t("Unos 3 minutos a ×1.", "About 3 minutes at ×1."),
+    medium: t("Unos 4 minutos y medio a ×1.", "About 4 and a half minutes at ×1."),
+    full: t("Toda la carrera, para simular en serio. Hay ×8.", "The whole race, for a proper simulation. ×8 available.")
+  };
   const difficultyLabel: Record<Difficulty, [string, string]> = {
     easy: [t("Fácil", "Easy"), t("Los otros equipos se equivocan seguido con la estrategia.", "The other teams often get their strategy wrong.")],
     normal: [t("Normal", "Normal"), t("Rivales que hacen bien su carrera y aprovechan los safety cars.", "Rivals run good races and use the safety cars.")],
     hard: [t("Difícil", "Hard"), t("Muros casi perfectos: mejores planes, paradas con safety car y salida en aire limpio.", "Near-perfect pit walls: best plans, safety car stops and rejoining in clean air.")]
   };
-  const chosen = trackId ? trackById(trackId) : null;
-  const lengthLabel = (value: RaceLength) => value === "full"
-    ? (chosen && mode !== "champ" ? t(`Distancia real (${lapsFor(chosen, "full")} vueltas)`, `Full distance (${lapsFor(chosen, "full")} laps)`) : t("Distancia real", "Full distance"))
-    : t(`${lapsFor(PIT_TRACKS[0], value)} vueltas`, `${lapsFor(PIT_TRACKS[0], value)} laps`);
   const titles: Record<GameMode, string> = { casual: "Casual", pro: "Pro", champ: t("Campeonato", "Championship") };
+  const steps: [SetupStep, string][] = [
+    ["driver", t("Piloto", "Driver")],
+    ["race", mode === "champ" ? t("Campeonato", "Championship") : t("Gran Premio", "Grand Prix")],
+    ["length", t("Vueltas", "Laps")],
+    ["rivals", t("Rivales", "Rivals")]
+  ];
+  const index = steps.findIndex(([key]) => key === step);
+  const go = (next: SetupStep) => {
+    setStep(next);
+    top.current?.scrollIntoView({ block: "start" });
+  };
+  const advance = () => (index < steps.length - 1 ? go(steps[index + 1][0]) : onStart(trackId || null, driver, count, format, length, difficulty));
+  const d = PIT_DRIVERS.find((x) => x.id === driver)!;
+  const summary: Record<SetupStep, string> = {
+    driver: d.name,
+    race: mode === "champ"
+      ? `${count === PIT_TRACKS.length ? t("Temporada completa", "Full season") : t(`${count} carreras`, `${count} races`)} · ${format ? t("fin de semana", "full weekend") : t("estrategia y carrera", "strategy and race")}`
+      : chosen ? (lang === "en" ? chosen.en : chosen.es) : t("Al azar", "Random"),
+    length: lengthLabel(length),
+    rivals: difficultyLabel[difficulty][0]
+  };
+
   return (
-    <div className="pw-stage">
+    <div className="pw-stage pw-setup" ref={top}>
       <div className="pw-stage-head">
         <h2>{titles[mode]}</h2>
-        <p>{t("Elegí el auto del que vas a ser ingeniero.", "Pick the car you will engineer.")}</p>
       </div>
-      <div className="pw-teams">
-        {PIT_TEAMS.map((team) => (
-          <div key={team.id} className="pw-team" style={{ "--team": team.color } as React.CSSProperties}>
-            <span>{team.name}</span>
-            <div>
-              {PIT_DRIVERS.filter((d) => d.team === team.id).map((d) => (
-                <button key={d.id} type="button" aria-pressed={driver === d.id} onClick={() => setDriver(d.id)}>{d.name}</button>
-              ))}
-            </div>
-          </div>
+      <ol className="pw-setup-steps">
+        {steps.map(([key, label], i) => (
+          <li key={key} className={i === index ? "is-current" : i < index ? "is-done" : undefined}>
+            {i < index ? (
+              <button type="button" onClick={() => go(key)}><small>{label}</small><b>{summary[key]}</b></button>
+            ) : (
+              <span><small>{label}</small>{i === index ? null : <b>—</b>}</span>
+            )}
+          </li>
         ))}
-      </div>
-      <div className="pw-setup-row">
-        {mode === "champ" ? (
-          <>
-            <fieldset className="pw-choice">
-              <legend>{t("Duración", "Length")}</legend>
-              {[5, 10, PIT_TRACKS.length].map((value) => (
-                <button key={value} type="button" aria-pressed={count === value} onClick={() => setCount(value)}>
-                  {value === PIT_TRACKS.length ? t("Temporada completa", "Full season") : t(`${value} carreras`, `${value} races`)}
-                </button>
-              ))}
-            </fieldset>
-            <fieldset className="pw-choice">
-              <legend>{t("Cada fecha", "Each round")}</legend>
-              <button type="button" aria-pressed={!format} onClick={() => setFormat(false)}>{t("Estrategia y carrera", "Strategy and race")}</button>
-              <button type="button" aria-pressed={format} onClick={() => setFormat(true)}>{t("Fin de semana completo", "Full weekend")}</button>
-            </fieldset>
-          </>
-        ) : (
-          <label className="pw-select">
-            <span>{t("Gran Premio", "Grand Prix")}</span>
-            <select value={trackId} onChange={(event) => setTrackId(event.target.value)}>
-              <option value="">{t("Al azar", "Random")}</option>
-              {PIT_TRACKS.map((track) => <option key={track.id} value={track.id}>{lang === "en" ? track.en : track.es}</option>)}
-            </select>
-          </label>
-        )}
-        <fieldset className="pw-choice">
-          <legend>{t("Largo de carrera", "Race length")}</legend>
-          {RACE_LENGTHS.map((value) => (
-            <button key={value} type="button" aria-pressed={length === value} onClick={() => setLength(value)}>{lengthLabel(value)}</button>
-          ))}
-        </fieldset>
-        <fieldset className="pw-choice">
-          <legend>{t("Rivales", "Rivals")}</legend>
-          {DIFFICULTIES.map((value) => (
-            <button key={value} type="button" aria-pressed={difficulty === value} title={difficultyLabel[value][1]} onClick={() => setDifficulty(value)}>{difficultyLabel[value][0]}</button>
-          ))}
-          <p className="pw-choice-note">{difficultyLabel[difficulty][1]}</p>
-        </fieldset>
-      </div>
-      <div className="pw-actions">
-        <button type="button" className="pw-button" onClick={onBack}>{t("Volver", "Back")}</button>
-        <button type="button" className="pw-primary" onClick={() => onStart(trackId || null, driver, count, format, length, difficulty)}>{t("Empezar", "Start")}</button>
+      </ol>
+
+      {step === "driver" && (
+        <section className="pw-setup-pane">
+          <h3>{t("¿De quién vas a ser ingeniero?", "Whose race engineer will you be?")}</h3>
+          <div className="pw-drivers">
+            {PIT_TEAMS.flatMap((team) => PIT_DRIVERS.filter((x) => x.team === team.id).map((x) => (
+              <button key={x.id} type="button" aria-pressed={driver === x.id} style={{ "--team": team.color } as React.CSSProperties} onClick={() => { setDriver(x.id); go("race"); }}>
+                <b>{x.name}</b><small>{team.name}</small>
+              </button>
+            )))}
+          </div>
+        </section>
+      )}
+
+      {step === "race" && (
+        <section className="pw-setup-pane">
+          {mode === "champ" ? (
+            <>
+              <h3>{t("¿Cuántas fechas?", "How many rounds?")}</h3>
+              <div className="pw-options">
+                {[5, 10, PIT_TRACKS.length].map((value) => (
+                  <button key={value} type="button" aria-pressed={count === value} onClick={() => setCount(value)}>
+                    <b>{value === PIT_TRACKS.length ? t("Temporada completa", "Full season") : t(`${value} carreras`, `${value} races`)}</b>
+                  </button>
+                ))}
+              </div>
+              <h3>{t("Cada fecha", "Each round")}</h3>
+              <div className="pw-options">
+                <button type="button" aria-pressed={!format} onClick={() => setFormat(false)}><b>{t("Estrategia y carrera", "Strategy and race")}</b><small>{t("La grilla sale de una clasificación rápida.", "The grid comes from a quick qualifying.")}</small></button>
+                <button type="button" aria-pressed={format} onClick={() => setFormat(true)}><b>{t("Fin de semana completo", "Full weekend")}</b><small>{t("Libres, clasificación, estrategia y carrera.", "Practice, qualifying, strategy and race.")}</small></button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h3>{t("¿Dónde corremos?", "Where are we racing?")}</h3>
+              <label className="pw-select">
+                <span className="sr-only">{t("Gran Premio", "Grand Prix")}</span>
+                <select value={trackId} onChange={(event) => setTrackId(event.target.value)}>
+                  <option value="">{t("Al azar", "Random")}</option>
+                  {PIT_TRACKS.map((track) => <option key={track.id} value={track.id}>{lang === "en" ? track.en : track.es}</option>)}
+                </select>
+              </label>
+            </>
+          )}
+        </section>
+      )}
+
+      {step === "length" && (
+        <section className="pw-setup-pane">
+          <h3>{t("¿Cuántas vueltas?", "How many laps?")}</h3>
+          <div className="pw-options">
+            {RACE_LENGTHS.map((value) => (
+              <button key={value} type="button" aria-pressed={length === value} onClick={() => { setLength(value); go("rivals"); }}>
+                <b>{lengthLabel(value)}</b><small>{lengthNote[value]}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {step === "rivals" && (
+        <section className="pw-setup-pane">
+          <h3>{t("¿Qué tan buenos son los otros muros?", "How good are the other pit walls?")}</h3>
+          <div className="pw-options">
+            {DIFFICULTIES.map((value) => (
+              <button key={value} type="button" aria-pressed={difficulty === value} onClick={() => setDifficulty(value)}>
+                <b>{difficultyLabel[value][0]}</b><small>{difficultyLabel[value][1]}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="pw-actions pw-setup-actions">
+        <button type="button" className="pw-button" onClick={() => (index === 0 ? onBack() : go(steps[index - 1][0]))}>{t("Volver", "Back")}</button>
+        {step !== "driver" ? (
+          <button type="button" className="pw-primary" onClick={advance}>{index === steps.length - 1 ? t("Empezar", "Start") : t("Seguir", "Next")}</button>
+        ) : null}
       </div>
     </div>
   );
