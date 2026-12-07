@@ -39,6 +39,7 @@
 .pw-help { margin-top: 22px; color: #b8b8bb; font-size: 14px; line-height: 1.6; }
 .pw-help summary { cursor: pointer; color: #fff; font-weight: 650; }
 .pw-help ul { margin: 10px 0 0; padding-left: 18px; }
+.pw-menu > .tut-open { margin: 10px 0 0 -4px; }
 
 /* Shared stage */
 .pw-stage { margin-top: 14px; }

@@ -39,6 +39,9 @@
 .es-tabs button { padding: 10px 14px; background: none; border: 0; color: #8f8f8f; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .es-tabs button[aria-selected=true] { color: #fff; box-shadow: inset 0 -2px var(--red); }
 .es-tabs small { margin-left: 6px; color: #ffd12e; font-weight: 700; }
+.es-tabs .es-tabs-help { margin-left: auto; font-weight: 500; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.es-tabs .es-tabs-help:hover { color: #fff; }
+.es-new > .tut-open { align-self: flex-start; margin: 6px 0 4px -4px; }
 
 /* Panels */
 .es-panel { padding: 14px 16px 16px; background: #0f0f0f; border: 1px solid #222; border-radius: 6px; min-width: 0; }
