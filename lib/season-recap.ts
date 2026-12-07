@@ -3,6 +3,7 @@ import { getJson, getSeasonData, destructorsChampionship, type Entry, type Seaso
 import { getLiveModelSnapshot, type RaceFavorite } from "./live-model";
 import { getRecordBook, type RecordTable } from "./records";
 import { seasonTeam, seasonTeamId } from "./season-teams";
+import recap2026 from "@/data/season-recap/2026.json";
 
 /**
  * Season recap: champions, the numbers of the year, where they sit in the all-time record book and
@@ -178,7 +179,16 @@ function recordLine(place: Placement, subject: Bilingual, what: Bilingual, super
 
 // ---------------------------------------------------------------------------------------------
 
-export const getSeasonRecap = cache(async (season: number = RECAP_SEASON): Promise<SeasonRecap> => {
+/**
+ * Closed seasons are frozen in data/season-recap/<year>.json, so the page and the home block never
+ * depend on a burst of Jolpica calls (the home page lost the banner to that on 2026-12-07).
+ * Regenerate a file by dumping buildSeasonRecap(year) with JOLPICA_BASE_URL pointing at real data.
+ */
+const frozen: Record<number, SeasonRecap> = { 2026: recap2026 as SeasonRecap };
+
+export const getSeasonRecap = cache(async (season: number = RECAP_SEASON): Promise<SeasonRecap> => frozen[season] ?? buildSeasonRecap(season));
+
+export const buildSeasonRecap = cache(async (season: number = RECAP_SEASON): Promise<SeasonRecap> => {
   const year = String(season);
   const [data, scheduleRaw, driverRaw, constructorRaw, snapshot, book] = await Promise.all([
     getSeasonData(year),
