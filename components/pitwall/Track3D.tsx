@@ -7,15 +7,13 @@
 import { useEffect, useRef, useState } from "react";
 import type * as THREE_NS from "three";
 import type { Car, Race } from "@/lib/pitwall/race";
-import { floatIndexAtFraction, type TrackGeometry } from "@/lib/pitwall/track";
+import { CAR_PROFILE, floatIndexAtFraction, type TrackGeometry } from "@/lib/pitwall/track";
 import { pointWet, rainArrivals } from "@/lib/pitwall/weather";
 import { useLang } from "./ui";
 
 type Camera = "chase" | "tv" | "free";
 type Three = typeof THREE_NS;
 
-const TRACK_WIDTH = 14;
-const CAR_SCALE = 1.35;
 
 export function Track3D({ race }: { race: Race }) {
   const { t } = useLang();
@@ -78,6 +76,10 @@ function mount(
   followId: () => string
 ) {
   const geo = race.cfg.geo;
+  // Karts and Fórmula 4 run smaller cars on narrower tracks: scale the cars, the gaps and the cameras.
+  const profile = CAR_PROFILE[geo.kind ?? "f1"];
+  const TRACK_WIDTH = profile.width;
+  const k = profile.car / CAR_PROFILE.f1.car;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "low-power" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.appendChild(renderer.domElement);
@@ -137,7 +139,7 @@ function mount(
 
   // Cars.
   const cars = race.cars.map((car) => {
-    const model = buildCar(THREE, car, keep);
+    const model = buildCar(THREE, car, keep, profile.car);
     scene.add(model);
     return { car, model, lateral: 0 };
   });
@@ -193,14 +195,14 @@ function mount(
       } else if (car.dist < 0) {
         // On the grid, two by two behind the line.
         index = geo.x.length - 3 - (car.grid - 1) * 1.1;
-        side = (car.grid % 2 ? 1 : -1) * 2.6;
+        side = (car.grid % 2 ? 1 : -1) * 2.6 * k;
       } else {
         index = floatIndexAtFraction(geo, car.dist - Math.floor(car.dist));
         // Side by side when two cars are on top of each other.
         const pos = order.indexOf(car);
         const ahead = order[pos - 1];
-        const close = ahead && !ahead.inPit && !ahead.retired && (ahead.dist - car.dist) * geo.length < 9;
-        side = close ? (pos % 2 ? 2.4 : -2.4) : 0;
+        const close = ahead && !ahead.inPit && !ahead.retired && (ahead.dist - car.dist) * geo.length < 9 * k;
+        side = close ? (pos % 2 ? 2.4 : -2.4) * k : 0;
       }
       entry.lateral += (side - entry.lateral) * Math.min(1, dt * 3);
       const p = world(index);
@@ -221,7 +223,7 @@ function mount(
     if (mode === "free") {
       if (lastMode !== "free") {
         controls.target.copy(fp);
-        cam.position.set(fp.x + 120, 160, fp.z + 120);
+        cam.position.set(fp.x + 120 * k, 160 * k, fp.z + 120 * k);
       }
       controls.update();
     } else {
@@ -232,18 +234,18 @@ function mount(
       camHeading += lastMode === mode ? delta * Math.min(1, dt * (mode === "chase" ? 5 : 1.5)) : delta;
       const fwdX = Math.cos(camHeading);
       const fwdZ = Math.sin(camHeading);
-      if (mode === "chase") camPos.set(fp.x - fwdX * 15, 5.5, fp.z - fwdZ * 15);
-      else camPos.set(fp.x - fwdX * 70 + fwdZ * 35, 65, fp.z - fwdZ * 70 - fwdX * 35);
+      if (mode === "chase") camPos.set(fp.x - fwdX * 15 * k, 5.5 * k, fp.z - fwdZ * 15 * k);
+      else camPos.set(fp.x - (fwdX * 70 - fwdZ * 35) * k, 65 * k, fp.z - (fwdZ * 70 + fwdX * 35) * k);
       cam.position.copy(camPos);
-      if (mode === "chase") look.set(fp.x + fwdX * 14, 1.5, fp.z + fwdZ * 14);
+      if (mode === "chase") look.set(fp.x + fwdX * 14 * k, 1.5 * k, fp.z + fwdZ * 14 * k);
       else look.copy(fp);
       cam.lookAt(look);
     }
     lastMode = mode;
 
     label.set(followed.car.driver.code);
-    label.sprite.position.set(fp.x, 4.2 * CAR_SCALE, fp.z);
-    const size = mode === "chase" ? 2.6 : 9;
+    label.sprite.position.set(fp.x, 4.2 * profile.car, fp.z);
+    const size = (mode === "chase" ? 2.6 : 9) * k;
     label.sprite.scale.set(size, size * 0.375, 1);
 
     // Wet asphalt turns blue where the shower has reached; the run-off goes yellow under the safety car.
@@ -312,6 +314,7 @@ type Keep = <T extends { dispose: () => void }>(item: T) => T;
 
 /** Asphalt ribbon, kerbs on the corners, a low wall each side and the start line. */
 function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) {
+  const TRACK_WIDTH = CAR_PROFILE[geo.kind ?? "f1"].width;
   const group = new THREE.Group();
   const n = geo.x.length;
   const normals = Array.from({ length: n }, (_, i) => {
@@ -372,6 +375,7 @@ function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) 
 
 /** Trees, grandstands and a pit building, kept clear of the track. */
 function buildScenery(THREE: Three, geo: TrackGeometry, world: World, span: number, keep: Keep) {
+  const TRACK_WIDTH = CAR_PROFILE[geo.kind ?? "f1"].width;
   const group = new THREE.Group();
   const n = geo.x.length;
   const pts = Array.from({ length: n }, (_, i) => world(i));
@@ -441,7 +445,7 @@ function buildScenery(THREE: Three, geo: TrackGeometry, world: World, span: numb
 }
 
 /** A stylised car: floor, tub, nose, sidepods, engine cover, wings, halo, helmet and four wheels. */
-function buildCar(THREE: Three, car: Car, keep: Keep) {
+function buildCar(THREE: Three, car: Car, keep: Keep, scale: number) {
   const group = new THREE.Group();
   const team = keep(new THREE.MeshLambertMaterial({ color: car.team.color, flatShading: true }));
   const dark = keep(new THREE.MeshLambertMaterial({ color: "#16171a", flatShading: true }));
@@ -485,7 +489,7 @@ function buildCar(THREE: Three, car: Car, keep: Keep) {
     wheels.push(pivot);
   }
   group.userData.wheels = wheels;
-  group.scale.setScalar(CAR_SCALE);
+  group.scale.setScalar(scale);
   const outer = new THREE.Group();
   outer.add(group);
   outer.userData.wheels = wheels;

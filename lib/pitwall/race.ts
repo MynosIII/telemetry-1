@@ -28,6 +28,8 @@ export type RaceConfig = {
   difficulty?: Difficulty;
   /** A field of its own instead of the 2026 grid (Escudería runs its races here). Ids in `grid` refer to these. */
   entrants?: { driver: PitDriver; team: PitTeam }[];
+  /** Sprint races with no pit stops (karting, Fórmula 4): one set of tyres from start to finish. */
+  noPits?: boolean;
 };
 
 export type Difficulty = "easy" | "normal" | "hard";
@@ -158,7 +160,7 @@ export class Race {
       const team = entrant?.team ?? teamOf(driver.team);
       const player = id === cfg.player;
       const pick = ranked[Math.min(ranked.length - 1, Math.floor(Math.pow(this.random(), this.ai.pick) * ranked.length))];
-      const plan = player ? cfg.plan : pick.plan;
+      const plan = player ? cfg.plan : cfg.noPits ? [{ compound: cfg.plan[0].compound, laps: cfg.track.laps }] : pick.plan;
       const fuel = player ? cfg.fuel : burn * cfg.track.laps + 0.6 + this.random() * 1.2;
       return {
         driver, team, player, grid: index + 1,
@@ -256,6 +258,7 @@ export class Race {
     if (car.retired || car.finished) return;
     const lang = this.lang;
     if (kind === "box") {
+      if (this.cfg.noPits) return;
       car.box = (arg as Compound) ?? car.box ?? "MEDIUM";
       const late = !car.inPit && car.dist - Math.floor(car.dist) > 0.93;
       this.say("you", L(lang, `Box, box. ${cap(compoundName(lang, car.box))}.`, `Box, box. ${cap(compoundName(lang, car.box))}.`));
@@ -581,7 +584,7 @@ export class Race {
         car.sectors[s] = this.time - ((car.dist * 3 - s) / 3) * lapTime;
         if (s === 0) car.lapStart = car.sectors[0];
         else if (s % 3 === 0) this.completeLap(car, s / 3);
-        else if (!car.player && !car.inPit && !car.retired && s >= 3) this.aiWeather(car, s);
+        else if (!car.player && !car.inPit && !car.retired && s >= 3 && !this.cfg.noPits) this.aiWeather(car, s);
       }
     }
     this.resolveTraffic(dt);
@@ -624,7 +627,7 @@ export class Race {
       car.finishTime = this.time;
       car.dist = lapNumber;
       // Dry race rule: two different dry compounds, unless the car ran inters or wets.
-      if (!planIsLegal(car.stints.map((stint) => ({ compound: stint.compound, laps: 1 })))) {
+      if (!this.cfg.noPits && !planIsLegal(car.stints.map((stint) => ({ compound: stint.compound, laps: 1 })))) {
         car.retired = disqualified(lang);
         this.say("race", L(lang, `${car.driver.code} descalificado: no usó dos compuestos de seco.`, `${car.driver.code} disqualified: did not use two dry compounds.`), car.player ? "bad" : undefined);
         return;
@@ -644,6 +647,10 @@ export class Race {
     }
     car.flags.delete("late-box");
 
+    if (car.punctured && !car.inPit && this.cfg.noPits) {
+      this.retire(car, L(lang, "Pinchazo", "Puncture"));
+      return;
+    }
     if (car.punctured && !car.inPit) {
       car.box = car.box ?? (this.wet > 0.3 ? "INTERMEDIATE" : "HARD");
       this.enterPit(car);
@@ -689,7 +696,7 @@ export class Race {
     if (car.fuel <= 0 && !car.retired) this.retire(car, L(lang, "Sin nafta", "Out of fuel"));
 
     if (car.player) this.playerLapRadio(car, lapNumber);
-    else this.aiDecide(car, lapNumber);
+    else if (!this.cfg.noPits) this.aiDecide(car, lapNumber);
   }
 
   private enterPit(car: Car) {
@@ -864,7 +871,7 @@ export class Race {
     } else if (margin > 0.2) car.flags.delete("fuel");
 
     const toGo = this.cfg.track.laps - lap;
-    if (!car.box && (toGo === 3 || toGo === 2) && !planIsLegal(car.stints.map((stint) => ({ compound: stint.compound, laps: 1 })))) {
+    if (!this.cfg.noPits && !car.box && (toGo === 3 || toGo === 2) && !planIsLegal(car.stints.map((stint) => ({ compound: stint.compound, laps: 1 })))) {
       this.say("strategy", L(lang, "Todavía no usamos dos compuestos de seco. Si no paramos, nos descalifican.", "We still haven't used two dry compounds. If we don't stop, we're disqualified."), "bad");
     }
 
