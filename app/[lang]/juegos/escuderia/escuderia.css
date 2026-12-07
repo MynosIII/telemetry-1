@@ -236,3 +236,20 @@ label.es-field input { min-height: 42px; padding: 8px 12px; background: #0b0b0b;
 @media (max-width: 860px) {
   .es-engine-grid { grid-template-columns: 1fr; }
 }
+
+/* Development tree */
+.es-tree { grid-column: 1 / -1; }
+.es-tree-grid { display: grid; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.es-tree-col { display: grid; gap: 18px; align-content: start; position: relative; }
+.es-tree-col h3 { margin: 0; font-size: 13px; color: #bdbdbd; text-transform: none; }
+.es-node { position: relative; display: grid; gap: 6px; padding: 12px; background: #101010; border: 1px solid #2c2c2c; border-radius: 6px; }
+.es-node + .es-node::before { content: ""; position: absolute; left: 50%; top: -19px; height: 18px; border-left: 2px solid #2c2c2c; }
+.es-node.is-done { border-color: #3ccf6a; }
+.es-node.is-done + .es-node::before { border-left-color: #3ccf6a; }
+.es-node.is-locked { opacity: .55; }
+.es-node strong { font-size: 14px; }
+.es-node p { margin: 0; color: #bdbdbd; font-size: 12.5px; line-height: 1.45; }
+.es-node small { color: #8f8f8f; font-size: 11.5px; }
+.es-node em { color: #8f8f8f; font-size: 11.5px; font-style: normal; }
+.es-node button { justify-self: start; min-height: 32px; padding: 5px 12px; font-size: 13px; }
+.es-node-tag { justify-self: start; color: #3ccf6a; font-size: 12px; font-weight: 650; }

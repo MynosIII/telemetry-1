@@ -48,13 +48,13 @@ export const ESCUDERIA_TUTORIAL: TutorialStep[] = [
   },
   {
     clip: "escuderia-taller",
-    es: ["El taller", "Tocá un lugar vacío para comprar equipos. Cada uno sube el techo de un área del auto."],
-    en: ["The workshop", "Tap an empty spot to buy equipment. Each one raises the ceiling of an area of the car."]
+    es: ["El taller", "Tocá un lugar vacío para comprar equipos: cada uno sube el techo de un área del auto. Abajo, el árbol de desarrollo da mejoras puntuales que piden esas máquinas."],
+    en: ["The workshop", "Tap an empty spot to buy equipment: each one raises the ceiling of an area of the car. Below, the development tree gives specific upgrades that need those machines."]
   },
   {
     clip: "escuderia-auto",
-    es: ["El auto", "Elegí qué se desarrolla entre fechas. Arrastralo para verlo de todos lados."],
-    en: ["The car", "Choose what gets developed between rounds. Drag it to see it from every side."]
+    es: ["El auto", "Elegí qué se desarrolla entre fechas y, con un ingeniero de diseño, armá el motor. Arrastrá el auto para verlo de todos lados."],
+    en: ["The car", "Choose what gets developed between rounds and, with a design engineer, build the engine. Drag the car to see it from every side."]
   },
   {
     clip: "escuderia-sponsors",

@@ -9,6 +9,7 @@ import {
   SPONSORS, SPONSOR_TIER_FOR, SPOTS, TEAM_COLORS, TRACKS, category, equipmentCost, facility, nextCategory,
   setupAxes, type Area, type CatId, type Objective, type Spot
 } from "./data";
+import { TREE, nodeById, type Perk } from "./tree";
 import {
   BASIC_CONTROLS, CAM_CONTROLS, CAM_SKILL, DEFAULT_ENGINE, ENGINE_RULES, SPEC_LIMITS, analyseEngine, engineMultiplier, engineReliability,
   type EngineControl, type EngineReport, type EngineSpec
@@ -69,6 +70,8 @@ export type Game = {
   sponsorNote?: string;
   /** The team's own engine design; the class's stock engine when missing. */
   engine?: EngineSpec;
+  /** Development tree nodes bought in this class. */
+  tree?: string[];
 };
 
 export const SAVE_KEY = "telemetry-one:escuderia:v1";
@@ -141,18 +144,63 @@ export function staffOf(game: Game, role: Role) {
 
 /** The ceiling each area can be developed to with the equipment and designers you have. */
 export function potential(game: Game, area: Area) {
-  let value = 6;
+  let value = 6 + treeCap(game, area);
   for (const item of EQUIPMENT) value += level(game, item.id) * (item.gives[area] ?? 0);
   const team = designers(game);
   if (team[0]) value += team[0].skill / 8;
   for (const other of team.slice(1)) value += other.skill / 20;
-  return Math.min(areaCap(game), value);
+  return Math.min(areaCap(game, area), value);
 }
 
-/** Regulations keep each class within reach: a car can't be developed far past the best of its category. */
-export function areaCap(game: Game) {
-  return Math.min(facility(game.tier).cap, cat(game).carRange[1] + 4);
+/**
+ * Regulations keep each class within reach: a car can't be developed far past the best of its category.
+ * The development tree buys a few points over that line.
+ */
+export function areaCap(game: Game, area?: Area) {
+  return Math.min(facility(game.tier).cap, cat(game).carRange[1] + 4) + (area ? treeCap(game, area) : 0);
 }
+
+/* ---------- development tree ---------- */
+
+export function treeNodes(game: Game) {
+  return (game.tree ?? []).map(nodeById).filter((node) => !!node);
+}
+
+function perkSum(game: Game, pick: (perk: Perk) => number | undefined) {
+  return treeNodes(game).reduce((sum, node) => sum + (pick(node.perk) ?? 0), 0);
+}
+
+export function treeCap(game: Game, area: Area) {
+  return perkSum(game, (perk) => perk.cap?.[area]);
+}
+
+export function treeCost(game: Game, id: string) {
+  return round100((nodeById(id)?.cost ?? 0) * cat(game).build);
+}
+
+export function treeBlock(game: Game, id: string): string | null {
+  const node = nodeById(id);
+  if (!node) return "No existe";
+  if (game.tree?.includes(id)) return "Ya está";
+  if (node.branch === "aero" && cat(game).weights.aero <= 0) return "Esta categoría no tiene aerodinámica";
+  if (node.needs && !game.tree?.includes(node.needs)) return `Primero: ${nodeById(node.needs)!.name.toLowerCase()}`;
+  if (node.machine) {
+    const [id2, lvl] = node.machine;
+    const item = EQUIPMENT.find((e) => e.id === id2)!;
+    if (level(game, id2) < lvl) return `Necesita ${item.name.toLowerCase()} nivel ${lvl}`;
+  }
+  if (node.designer && !designers(game).length) return "Necesita un ingeniero de diseño";
+  if (game.money < treeCost(game, id)) return "No alcanza la plata";
+  return null;
+}
+
+export function buyNode(game: Game, id: string) {
+  if (treeBlock(game, id)) return;
+  game.money -= treeCost(game, id);
+  game.tree = [...(game.tree ?? []), id];
+}
+
+export { TREE };
 
 const MATERIAL_PACE = [0.955, 1, 1.045];
 const MATERIAL_FIAB = [4, 0, -4];
@@ -260,7 +308,7 @@ export function driverMoneyPerRound(game: Game, driver: Driver) {
 }
 
 export function practiceRuns(game: Game) {
-  return 2 + Math.floor(level(game, "simulador") / 2) + (level(game, "mesa") >= 3 ? 1 : 0);
+  return 2 + Math.floor(level(game, "simulador") / 2) + (level(game, "mesa") >= 3 ? 1 : 0) + perkSum(game, (perk) => perk.runs);
 }
 
 export function materials(game: Game) {
@@ -444,7 +492,7 @@ export function focusArea(game: Game): Area | null {
 
 function develop(game: Game) {
   const team = designers(game);
-  const rate = 0.1 + team.reduce((sum, member) => sum + (member.skill / 100) * 0.07, 0);
+  const rate = (0.1 + team.reduce((sum, member) => sum + (member.skill / 100) * 0.07, 0)) * (1 + perkSum(game, (perk) => perk.dev));
   const focus = focusArea(game);
   for (const area of AREAS) {
     const gap = potential(game, area) - game.car[area];
@@ -665,7 +713,7 @@ function noteFor(diff: number, axis: { low: string; high: string }) {
 
 export function feedbackNoise(game: Game) {
   const engineer = staffOf(game, "pista");
-  return Math.max(0.2, 1.6 - level(game, "mesa") * 0.2 - (engineer ? (engineer.skill / 100) * 0.7 : 0));
+  return Math.max(0.2, 1.6 - level(game, "mesa") * 0.2 - (engineer ? (engineer.skill / 100) * 0.7 : 0) - perkSum(game, (perk) => perk.read));
 }
 
 export function practiceRun(game: Game) {
@@ -720,7 +768,7 @@ export function raceField(game: Game, random = raceRandom(game, 1)): Entry[] {
     entries.push({
       id: driver.id, name: driver.name, team: game.name, teamId: YOU, color: carColors(game)[0], you: true,
       score: carR * 0.62 + drv * 0.38 + yourBonus, cons: driver.cons, car: carR + yourBonus / 0.62, driver: drv,
-      dnf: c.dnf * clamp(1.9 - fiabR / 80, 0.35, 2.6) * (1 - (mech ? mech.skill / 300 : 0))
+      dnf: c.dnf * clamp(1.9 - fiabR / 80, 0.35, 2.6) * (1 - (mech ? mech.skill / 300 : 0)) * (1 - perkSum(game, (perk) => perk.dnf))
     });
   }
   for (const rival of game.rivals) {
@@ -914,6 +962,7 @@ export function startSeason(game: Game, promote: boolean) {
     game.cat = next.id;
     // A new class has its own engine rules: the team starts from its stock engine.
     game.engine = undefined;
+    game.tree = [];
     const [lo] = next.carRange;
     for (const area of AREAS) game.car[area] = Math.max(game.car[area], lo);
     game.rep = clamp(game.rep + 4, 0, 100);
