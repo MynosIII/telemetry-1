@@ -8,11 +8,14 @@ import {
   acceptOffer, areaCap, areaRating, buildCost, canHireStaff, canSignDriver, carColors, carRating, cat, counterOffer, designLocked,
   designSlots, designers, driverRating, driverStandings, dropOffer, effective, engineerSetup, feedbackNoise, fireStaff, focusArea,
   hireStaff, level, liveryContract, materials, money, moveBlock, moveUp, negotiationPower, nextSeasonRound, objectiveLabel, potential, practiceRun,
-  practiceRuns, promotionBlock, raceBlock, releaseCost, releaseDriver, reliabilityRating, runRace, seasonPrize, setDesign, signDriver,
+  practiceRuns, promotionBlock, raceBlock, releaseCost, releaseDriver, reliabilityRating, qualifying, seasonPrize, setDesign, signDriver,
   sponsorById, sponsorTerms, spotsFor, staffOf, startSeason, teamStandings, trackFor, upgrade, upgradeBlock,
   type Driver, type Game, type Role, type Staff
 } from "@/lib/escuderia/engine";
 import { Car3D, type Livery } from "./Car3D";
+import { BroadcastView, GridView, WallView } from "./RaceDay";
+import { runRace } from "@/lib/escuderia/race";
+import type { Entry } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
 import { Swatches } from "./Escuderia";
 import { Workshop } from "./Workshop";
@@ -32,7 +35,25 @@ function Meter({ value, cap, label }: { value: number; cap?: number; label: stri
 /* ---------------- Fecha ---------------- */
 
 export function RaceTab({ game, act }: { game: Game; act: Act }) {
+  const [stage, setStage] = useState<{ step: "grid" | "tv" | "wall"; grid: Entry[]; key: string } | null>(null);
+  const key = `${game.season}-${game.round}`;
   if (game.phase === "summary") return <SeasonSummary game={game} act={act} />;
+  if (stage && stage.key === key) {
+    const back = () => setStage(null);
+    if (stage.step === "tv") return <div className="es-race"><BroadcastView game={game} grid={stage.grid} act={act} onDone={back} /></div>;
+    if (stage.step === "wall") return <WallView game={game} grid={stage.grid} act={act} onDone={back} />;
+    return (
+      <div className="es-race">
+        <GridView
+          game={game}
+          grid={stage.grid}
+          onWatch={() => setStage({ ...stage, step: "tv" })}
+          onSim={() => { act((g) => runRace(g)); back(); }}
+          onWall={trackFor(game).pit && cat(game).id !== "kart" && cat(game).id !== "f4" ? () => setStage({ ...stage, step: "wall" }) : null}
+        />
+      </div>
+    );
+  }
   const c = cat(game);
   const track = trackFor(game);
   const axes = setupAxes(game.cat);
@@ -83,7 +104,7 @@ export function RaceTab({ game, act }: { game: Game; act: Act }) {
         </p>
         <div className="es-actions">
           {block && <span className="es-block">{block}</span>}
-          <button className="pw-primary" type="button" disabled={!!block} onClick={() => act(runRace)}>Correr la fecha</button>
+          <button className="pw-primary" type="button" disabled={!!block} onClick={() => setStage({ step: "grid", grid: qualifying(game), key })}>Ir a la clasificación</button>
         </div>
       </section>
       <section className="es-panel">

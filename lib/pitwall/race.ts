@@ -26,6 +26,8 @@ export type RaceConfig = {
   casual: boolean;
   /** How well the other teams run their races. Defaults to "normal". */
   difficulty?: Difficulty;
+  /** A field of its own instead of the 2026 grid (Escudería runs its races here). Ids in `grid` refer to these. */
+  entrants?: { driver: PitDriver; team: PitTeam }[];
 };
 
 export type Difficulty = "easy" | "normal" | "hard";
@@ -151,8 +153,9 @@ export class Race {
     const ranked = rankPlans(cfg.track, cfg.truth, 6);
     const burn = fuelPerLap(cfg.track);
     this.cars = cfg.grid.map((id, index) => {
-      const driver = PIT_DRIVERS.find((d) => d.id === id)!;
-      const team = teamOf(driver.team);
+      const entrant = cfg.entrants?.find((x) => x.driver.id === id);
+      const driver = entrant?.driver ?? PIT_DRIVERS.find((d) => d.id === id)!;
+      const team = entrant?.team ?? teamOf(driver.team);
       const player = id === cfg.player;
       const pick = ranked[Math.min(ranked.length - 1, Math.floor(Math.pow(this.random(), this.ai.pick) * ranked.length))];
       const plan = player ? cfg.plan : pick.plan;

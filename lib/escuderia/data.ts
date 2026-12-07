@@ -151,7 +151,11 @@ export const LAYOUT: Record<number, Record<string, [number, number]>> = {
 /** Where the car stands in each building. */
 export const CAR_SPOT: Record<number, [number, number]> = { 1: [2.4, 1.8], 2: [3, 2.6], 3: [3.2, 3], 4: [4, 3.2] };
 
-export type Track = { name: string; /** 0 all straights, 10 all corners */ twist: number; /** 0 smooth, 10 bumpy */ bumps: number };
+export type Track = {
+  name: string; /** 0 all straights, 10 all corners */ twist: number; /** 0 smooth, 10 bumpy */ bumps: number;
+  /** PitWall circuit id: races there can be run from the pit wall. */
+  pit?: string;
+};
 
 export const TRACKS: Record<CatId, Track[]> = {
   kart: [
@@ -172,39 +176,39 @@ export const TRACKS: Record<CatId, Track[]> = {
     { name: "Autódromo de Paraná", twist: 8, bumps: 6 }
   ],
   f3: [
-    { name: "Monza", twist: 1, bumps: 3 },
-    { name: "Spa-Francorchamps", twist: 4, bumps: 4 },
-    { name: "Hungaroring", twist: 9, bumps: 3 },
-    { name: "Silverstone", twist: 5, bumps: 5 },
-    { name: "Barcelona", twist: 6, bumps: 2 },
-    { name: "Red Bull Ring", twist: 3, bumps: 4 },
-    { name: "Imola", twist: 6, bumps: 7 },
-    { name: "Zandvoort", twist: 8, bumps: 5 }
+    { name: "Monza", twist: 1, bumps: 3, pit: "italia" },
+    { name: "Spa-Francorchamps", twist: 4, bumps: 4, pit: "belgica" },
+    { name: "Hungaroring", twist: 9, bumps: 3, pit: "hungria" },
+    { name: "Silverstone", twist: 5, bumps: 5, pit: "gran-bretana" },
+    { name: "Barcelona", twist: 6, bumps: 2, pit: "espana" },
+    { name: "Red Bull Ring", twist: 3, bumps: 4, pit: "austria" },
+    { name: "Melbourne", twist: 6, bumps: 5, pit: "australia" },
+    { name: "Zandvoort", twist: 8, bumps: 5, pit: "paises-bajos" }
   ],
   f2: [
-    { name: "Baréin", twist: 4, bumps: 2 },
-    { name: "Yeda", twist: 3, bumps: 3 },
-    { name: "Melbourne", twist: 6, bumps: 5 },
-    { name: "Mónaco", twist: 10, bumps: 9 },
-    { name: "Bakú", twist: 3, bumps: 6 },
-    { name: "Silverstone", twist: 5, bumps: 5 },
-    { name: "Hungaroring", twist: 9, bumps: 3 },
-    { name: "Monza", twist: 1, bumps: 3 },
-    { name: "Abu Dabi", twist: 5, bumps: 1 }
+    { name: "Lusail", twist: 4, bumps: 2, pit: "qatar" },
+    { name: "Spa-Francorchamps", twist: 4, bumps: 4, pit: "belgica" },
+    { name: "Melbourne", twist: 6, bumps: 5, pit: "australia" },
+    { name: "Mónaco", twist: 10, bumps: 9, pit: "monaco" },
+    { name: "Bakú", twist: 3, bumps: 6, pit: "azerbaiyan" },
+    { name: "Silverstone", twist: 5, bumps: 5, pit: "gran-bretana" },
+    { name: "Hungaroring", twist: 9, bumps: 3, pit: "hungria" },
+    { name: "Monza", twist: 1, bumps: 3, pit: "italia" },
+    { name: "Abu Dabi", twist: 5, bumps: 1, pit: "abu-dabi" }
   ],
   f1: [
-    { name: "GP de Australia", twist: 6, bumps: 5 },
-    { name: "GP de Japón", twist: 7, bumps: 3 },
-    { name: "GP de Baréin", twist: 4, bumps: 2 },
-    { name: "GP de Miami", twist: 5, bumps: 6 },
-    { name: "GP de Mónaco", twist: 10, bumps: 9 },
-    { name: "GP de Canadá", twist: 3, bumps: 7 },
-    { name: "GP de Gran Bretaña", twist: 5, bumps: 5 },
-    { name: "GP de Bélgica", twist: 4, bumps: 4 },
-    { name: "GP de Hungría", twist: 9, bumps: 3 },
-    { name: "GP de Italia", twist: 1, bumps: 3 },
-    { name: "GP de Singapur", twist: 9, bumps: 8 },
-    { name: "GP de San Pablo", twist: 6, bumps: 8 }
+    { name: "GP de Australia", twist: 6, bumps: 5, pit: "australia" },
+    { name: "GP de Japón", twist: 7, bumps: 3, pit: "japon" },
+    { name: "GP de Qatar", twist: 4, bumps: 2, pit: "qatar" },
+    { name: "GP de Miami", twist: 5, bumps: 6, pit: "miami" },
+    { name: "GP de Mónaco", twist: 10, bumps: 9, pit: "monaco" },
+    { name: "GP de Canadá", twist: 3, bumps: 7, pit: "canada" },
+    { name: "GP de Gran Bretaña", twist: 5, bumps: 5, pit: "gran-bretana" },
+    { name: "GP de Bélgica", twist: 4, bumps: 4, pit: "belgica" },
+    { name: "GP de Hungría", twist: 9, bumps: 3, pit: "hungria" },
+    { name: "GP de Italia", twist: 1, bumps: 3, pit: "italia" },
+    { name: "GP de Singapur", twist: 9, bumps: 8, pit: "singapur" },
+    { name: "GP de San Pablo", twist: 6, bumps: 8, pit: "brasil" }
   ]
 };
 
