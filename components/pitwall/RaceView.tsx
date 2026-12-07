@@ -416,7 +416,7 @@ function TrackMap({ race }: { race: Race }) {
   const nl = Math.hypot(nx, ny) || 1;
   const ordered = [...race.cars].sort((a, b) => Number(a.player) - Number(b.player));
   const lap = race.firstRunning()?.dist ?? 0;
-  const cells = radar ? radarCells(geo, race.cfg.weather, race.cfg.seed, race.cfg.track.laps, lap, race.lapScale) : [];
+  const cells = radar ? radarCells(geo, race.radarAt(lap), race.cfg.seed, race.cfg.track.laps, lap, race.lapScale) : [];
   const zoom = view.current.w / home.current.w;
   const scale = Math.max(0.5, zoom);
   const wetChunks = wetSegments(geo, arrivals, race, lap);

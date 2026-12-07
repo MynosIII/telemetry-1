@@ -20,6 +20,32 @@ export function wetAt(weather: Weather, lap: number, lapScale = 1) {
   return Math.max(0, peak - (lap - rainLap - ramp - hold) * dry);
 }
 
+/**
+ * What the radar predicts, seen from `lap`: the real shower, but its arrival can be off by about a lap
+ * and its length by a bit more, and how hard it rains by a little. The arrival error closes in the last
+ * lap before the rain, the length error as the shower ends. Everyone on the pit wall sees the same picture.
+ */
+export function radarWeather(weather: Weather, seed: number, lap: number, lapScale = 1): Weather {
+  if (weather.rainLap === null) return weather;
+  const random = mulberry32(seed ^ 0x3c6ef3);
+  const arrive = (random() * 2 - 1) * 1.1;
+  const longer = (random() * 2 - 1) * 1.4;
+  const harder = (random() * 2 - 1) * 0.1;
+  const { ramp, hold } = rainShape(weather, lapScale);
+  const toArrive = weather.rainLap - lap;
+  const toEnd = weather.rainLap + ramp + hold - lap;
+  const clamp = (x: number) => Math.max(0, Math.min(1, x));
+  let rainLap = weather.rainLap + arrive * clamp(toArrive);
+  // Before it has rained the radar never puts the shower in the past.
+  if (toArrive > 0) rainLap = Math.max(lap + Math.min(0.3, toArrive), rainLap);
+  return {
+    ...weather,
+    rainLap,
+    hold: Math.max(0.5, weather.hold + longer * lapScale * clamp(toEnd / 1.5)),
+    peak: Math.max(0.2, Math.min(0.95, weather.peak + harder * clamp(toArrive)))
+  };
+}
+
 /** Direction the weather moves towards, radians in map space. */
 export function windAngle(seed: number) {
   return mulberry32(seed ^ 0x51ed27)() * Math.PI * 2;

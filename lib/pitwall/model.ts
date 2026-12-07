@@ -56,7 +56,7 @@ export function fuelPerLap(track: PitTrack) {
 
 /** Extra seconds per lap for running `compound` on a track `wet` (0 dry … 1 flooded). */
 export function wetPenalty(compound: Compound, wet: number) {
-  if (compound === "INTERMEDIATE") return 1.6 + Math.max(0, 0.3 - wet) * 14 + Math.max(0, wet - 0.75) * 12 - TYRES.INTERMEDIATE.pace;
+  if (compound === "INTERMEDIATE") return 1.6 + Math.max(0, 0.3 - wet) * 14 + Math.max(0, wet - 0.7) * 16 - TYRES.INTERMEDIATE.pace;
   if (compound === "WET") return 3.2 + Math.max(0, 0.65 - wet) * 14 - TYRES.WET.pace;
   return wet * 20;
 }
