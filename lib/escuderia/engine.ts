@@ -637,7 +637,16 @@ function runPrograms(game: Game, lines: Line[], notes: string[]) {
   }
   // Kids without a seat only train, and learn much less.
   const racing = new Set((game.programs ?? []).flatMap((program) => programDrivers(game, program).map((kid) => kid.id)));
-  for (const kid of game.academy ?? []) if (!racing.has(kid.id)) kid.skill = Math.min(kid.pot, kid.skill + Math.max(0, kid.pot - kid.skill) * 0.008);
+  const roof = Math.min(academyRoof(game), category("kart").driverRange[1] + 6);
+  for (const kid of game.academy ?? []) if (!racing.has(kid.id)) {
+    const ceiling = Math.min(kid.pot, roof);
+    kid.skill = Math.max(kid.skill, Math.min(ceiling, kid.skill + Math.max(0, ceiling - kid.skill) * 0.008));
+  }
+}
+
+/** How good academy kids can get: a class takes them only a bit past the best of its field. */
+function academyRoof(game: Game) {
+  return Math.max(category("kart").driverRange[1] + 6, ...(game.programs ?? []).map((p) => category(p.cat).driverRange[1] + 6));
 }
 
 /* ---------- workshop ---------- */
@@ -1219,7 +1228,9 @@ export function startSeason(game: Game, promote: boolean) {
   for (const member of game.staff) member.wage = Math.max(member.wage, staffWage(game.cat, member.role, member.skill));
   // Programs: one in the class the team just moved into folds into the main team.
   game.programs = (game.programs ?? []).filter((p) => programClasses(game).includes(p.cat)).map((p) => ({ ...p, points: 0, last: null }));
-  game.academy = (game.academy ?? []).map((kid) => ({ ...kid, age: kid.age + 1, skill: Math.round(Math.min(kid.pot, kid.skill + rand(1, 3)) * 10) / 10 }));
+  // A year older and a bit better, but only as far as the highest class the escudería runs kids in allows.
+  const roof = academyRoof(game);
+  game.academy = (game.academy ?? []).map((kid) => ({ ...kid, age: kid.age + 1, skill: Math.max(kid.skill, Math.round(Math.min(kid.pot, roof, kid.skill + rand(1, 3)) * 10) / 10) }));
   rollScouts(game);
   rollRivals(game);
   rollDriverMarket(game);
