@@ -36,7 +36,10 @@
 .es-figures dd { margin: 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .es-tabs { display: flex; gap: 2px; margin: 10px 0 14px; overflow-x: auto; border-bottom: 1px solid #262626; scrollbar-width: none; }
-.es-tabs button { padding: 10px 14px; background: none; border: 0; color: #8f8f8f; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.es-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; background: none; border: 0; color: #8f8f8f; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.es-tabs button:hover { color: #d0d0d0; }
+.es-tab-icon { flex: none; }
+.es-bar-help { display: none; }
 .es-tabs button[aria-selected=true] { color: #fff; box-shadow: inset 0 -2px var(--red); }
 .es-tabs small { margin-left: 6px; color: #ffd12e; font-weight: 700; }
 .es-tabs .es-tabs-help { margin-left: auto; font-weight: 500; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
@@ -184,6 +187,65 @@ label.es-field input { min-height: 42px; padding: 8px 12px; background: #0b0b0b;
   .es-figures { gap: 16px; }
   .es-runs td:nth-child(2), .es-runs td:nth-child(3) { font-size: 12px; }
   .es-race .es-table th:nth-child(4), .es-race .es-table td:nth-child(4) { display: none; }
+}
+
+/* Season strip: the calendar as circuit outlines */
+.es-season { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px 0 2px; }
+.es-strip { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.es-strip li { display: grid; justify-items: center; gap: 3px; width: 56px; flex: none; padding: 6px 2px 5px; border: 1px solid #222; border-radius: 4px; background: #0f0f0f; }
+.es-strip svg { width: 34px; height: 34px; }
+.es-strip path, .es-strip circle { fill: none; stroke: #4a4a4a; stroke-width: 2.2; stroke-linejoin: round; }
+.es-strip span { font-size: 11px; color: #7a7a7a; font-variant-numeric: tabular-nums; }
+.es-strip .is-done path, .es-strip .is-done circle { stroke: #9a9a9a; }
+.es-strip .is-done span { color: #e6e6e6; font-weight: 650; }
+.es-strip .is-next { border-color: var(--red); background: #170c0b; }
+.es-strip .is-next path, .es-strip .is-next circle { stroke: #fff; }
+.es-strip .is-next span { color: #fff; font-weight: 650; }
+.es-standing { margin: 0; color: #9a9a9a; font-size: 13px; }
+.es-standing b { color: #fff; font-size: 17px; margin-right: 2px; }
+
+.es-track-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; }
+.es-track-head > :not(.es-trackmap) { grid-column: 1; }
+.es-trackmap { grid-column: 2; grid-row: 1 / span 3; width: 96px; height: 96px; }
+.es-trackmap path { fill: none; stroke: #e8e8e8; stroke-width: 3.5; stroke-linejoin: round; }
+
+.es-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.es-helmet { width: 30px; height: 30px; flex: none; }
+.es-who span { color: #8f8f8f; font-size: 12px; }
+
+.es-sponsor-car { margin: 0 0 12px; border-radius: 4px; overflow: hidden; background: #0c0c0c; }
+.es-sponsor-car canvas { max-height: 260px; }
+
+.es-cash { margin: 18px 0 0; }
+.es-cash svg { display: block; width: 100%; height: 120px; }
+.es-cash line { stroke: #333; stroke-width: .4; vector-effect: non-scaling-stroke; }
+.es-cash rect.is-good { fill: #2fa557; }
+.es-cash rect.is-bad { fill: #d9473e; }
+.es-cash figcaption { margin-top: 6px; color: #7f7f7f; font-size: 12px; }
+
+.es-career { list-style: none; display: flex; align-items: flex-end; gap: 6px; height: 150px; margin: 0; padding: 0; overflow-x: auto; }
+.es-career li { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; height: 100%; min-width: 42px; flex: 1 0 42px; max-width: 70px; }
+.es-career-bar { align-self: end; width: 100%; display: flex; justify-content: center; padding-top: 5px; border-radius: 3px 3px 0 0; background: #2a2a2a; }
+.es-career-bar[data-cat=f4] { background: #3a3a3a; }
+.es-career-bar[data-cat=f3] { background: #575757; }
+.es-career-bar[data-cat=f2] { background: #8a8a8a; }
+.es-career-bar[data-cat=f1] { background: var(--red); }
+.es-career-bar b { font-size: 12px; color: #fff; }
+.es-career span { margin-top: 4px; font-size: 11px; color: #c9c9c9; }
+.es-career small { font-size: 10px; color: #6f6f6f; }
+
+@media (max-width: 700px) {
+  .escuderia { padding-bottom: 86px; }
+  .es-tabs { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0; padding: 0 0 env(safe-area-inset-bottom); gap: 0; justify-content: space-between; background: #0b0b0b; border-top: 1px solid #2a2a2a; border-bottom: 0; overflow: visible; }
+  .es-tabs button { flex: 1 1 0; flex-direction: column; gap: 3px; min-width: 0; padding: 8px 0 7px; font-size: 10px; position: relative; }
+  .es-tabs button[aria-selected=true] { box-shadow: inset 0 2px var(--red); }
+  .es-tabs small { position: absolute; top: 4px; right: calc(50% - 18px); margin: 0; font-size: 10px; }
+  .es-tabs .es-tabs-help { display: none; }
+  .es-bar .es-bar-help { display: inline; background: none; border: 0; color: #9a9a9a; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+  .escuderia:has(.es-wall) .es-tabs { display: none; }
+  .es-strip li { width: 46px; }
+  .es-strip svg { width: 28px; height: 28px; }
+  .es-trackmap { width: 72px; height: 72px; }
 }
 
 /* Race day: qualifying, the broadcast and the pit wall */
