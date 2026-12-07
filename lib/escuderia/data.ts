@@ -153,27 +153,29 @@ export const CAR_SPOT: Record<number, [number, number]> = { 1: [2.4, 1.8], 2: [3
 
 export type Track = {
   name: string; /** 0 all straights, 10 all corners */ twist: number; /** 0 smooth, 10 bumpy */ bumps: number;
-  /** PitWall circuit id: races there can be run from the pit wall. */
+  /** PitWall circuit id (Grand Prix circuits). */
   pit?: string;
+  /** Kartódromos and Argentine autódromos: key in public/maps/escuderia-circuits.json or f1-circuits.json. */
+  geo?: string;
 };
 
 export const TRACKS: Record<CatId, Track[]> = {
   kart: [
-    { name: "Kartódromo de Zárate", twist: 6, bumps: 4 },
-    { name: "Kartódromo de Rosario", twist: 5, bumps: 6 },
-    { name: "Kartódromo de Córdoba", twist: 8, bumps: 3 },
-    { name: "Kartódromo de Mar del Plata", twist: 4, bumps: 5 },
-    { name: "Kartódromo de La Plata", twist: 7, bumps: 7 },
-    { name: "Kartódromo de Buenos Aires", twist: 3, bumps: 2 }
+    { name: "Kartódromo Luis Rubén Di Palma", twist: 7, bumps: 4, geo: "kart-dipalma" },
+    { name: "Kartódromo de Mar del Plata", twist: 7, bumps: 5, geo: "kart-mardelplata" },
+    { name: "Kartódromo de Payahuaico", twist: 7, bumps: 6, geo: "kart-payahuaico" },
+    { name: "Kartódromo El Viejo", twist: 9, bumps: 3, geo: "kart-elviejo" },
+    { name: "Complejo de Velocidad de Albardón", twist: 3, bumps: 2, geo: "kart-albardon" },
+    { name: "Kartódromo de 9 de Julio", twist: 6, bumps: 4, geo: "kart-9dejulio" }
   ],
   f4: [
-    { name: "Autódromo de Buenos Aires", twist: 5, bumps: 6 },
-    { name: "Termas de Río Hondo", twist: 4, bumps: 3 },
-    { name: "San Juan Villicum", twist: 6, bumps: 2 },
-    { name: "Potrero de los Funes", twist: 3, bumps: 5 },
-    { name: "Autódromo de Rosario", twist: 7, bumps: 7 },
-    { name: "Autódromo de Concordia", twist: 5, bumps: 4 },
-    { name: "Autódromo de Paraná", twist: 8, bumps: 6 }
+    { name: "Autódromo de Buenos Aires", twist: 6, bumps: 6, geo: "ar-1952" },
+    { name: "Termas de Río Hondo", twist: 4, bumps: 3, geo: "f4-termas" },
+    { name: "Autódromo Oscar Cabalén", twist: 5, bumps: 5, geo: "f4-cabalen" },
+    { name: "Autódromo de Rafaela", twist: 2, bumps: 6, geo: "f4-rafaela" },
+    { name: "Autódromo de Rosario", twist: 7, bumps: 7, geo: "f4-rosario" },
+    { name: "Autódromo de Concordia", twist: 6, bumps: 4, geo: "f4-concordia" },
+    { name: "Autódromo de Paraná", twist: 7, bumps: 6, geo: "f4-parana" }
   ],
   f3: [
     { name: "Monza", twist: 1, bumps: 3, pit: "italia" },

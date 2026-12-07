@@ -13,7 +13,7 @@ import {
   type Driver, type Game, type Role, type Staff
 } from "@/lib/escuderia/engine";
 import { Car3D, type Livery } from "./Car3D";
-import { BroadcastView, GridView, WallView } from "./RaceDay";
+import { GridView, WallView } from "./RaceDay";
 import { runRace } from "@/lib/escuderia/race";
 import type { Entry } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
@@ -35,21 +35,19 @@ function Meter({ value, cap, label }: { value: number; cap?: number; label: stri
 /* ---------------- Fecha ---------------- */
 
 export function RaceTab({ game, act }: { game: Game; act: Act }) {
-  const [stage, setStage] = useState<{ step: "grid" | "tv" | "wall"; grid: Entry[]; key: string } | null>(null);
+  const [stage, setStage] = useState<{ step: "grid" | "wall"; grid: Entry[]; key: string } | null>(null);
   const key = `${game.season}-${game.round}`;
   if (game.phase === "summary") return <SeasonSummary game={game} act={act} />;
   if (stage && stage.key === key) {
     const back = () => setStage(null);
-    if (stage.step === "tv") return <div className="es-race"><BroadcastView game={game} grid={stage.grid} act={act} onDone={back} /></div>;
     if (stage.step === "wall") return <WallView game={game} grid={stage.grid} act={act} onDone={back} />;
     return (
       <div className="es-race">
         <GridView
           game={game}
           grid={stage.grid}
-          onWatch={() => setStage({ ...stage, step: "tv" })}
+          onRace={() => setStage({ ...stage, step: "wall" })}
           onSim={() => { act((g) => runRace(g)); back(); }}
-          onWall={trackFor(game).pit && cat(game).id !== "kart" && cat(game).id !== "f4" ? () => setStage({ ...stage, step: "wall" }) : null}
         />
       </div>
     );
