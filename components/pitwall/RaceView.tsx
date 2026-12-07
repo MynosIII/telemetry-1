@@ -13,7 +13,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
   const [speed, setSpeed] = useState(1);
   const [, setFrame] = useState(0);
   const [boxCompound, setBoxCompound] = useState<Compound>(() => race.player.plan[1]?.compound ?? "HARD");
-  const [view3d, setView3d] = useState(false);
+  const [view3d, setView3d] = useState(true);
   const [tab, setTab] = useState<MobileTab>("car");
   const speedRef = useRef(speed);
   speedRef.current = speed;
