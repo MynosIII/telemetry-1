@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ALL_COMPOUNDS, TYRES, fuelPerLap, formatLap, type Compound, type Mode } from "@/lib/pitwall/model";
-import { compoundName, disqualified, type Car, type Race, type RadioMessage } from "@/lib/pitwall/race";
+import { DRIVER_QUESTIONS, STRATEGY_QUESTIONS, compoundName, disqualified, type Car, type Question, type Race, type RadioMessage } from "@/lib/pitwall/race";
 import { gearFor, indexAtFraction } from "@/lib/pitwall/track";
+import { radarCells, radarView } from "@/lib/pitwall/weather";
+import { Track3D } from "./Track3D";
 import { SpeedControl, Tyre, compoundLabel, useLang } from "./ui";
 
 export function RaceView({ race, title, onFinish }: { race: Race; title: string; onFinish: () => void }) {
@@ -11,6 +13,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
   const [speed, setSpeed] = useState(1);
   const [, setFrame] = useState(0);
   const [boxCompound, setBoxCompound] = useState<Compound>(() => race.player.plan[1]?.compound ?? "HARD");
+  const [view3d, setView3d] = useState(false);
   const speedRef = useRef(speed);
   speedRef.current = speed;
 
@@ -66,7 +69,7 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
           {race.done ? (
             <button type="button" className="pw-primary" onClick={onFinish}>{t("Ver resultado", "See result")}</button>
           ) : (
-            <SpeedControl speed={speed} setSpeed={setSpeed} />
+            <SpeedControl speed={speed} setSpeed={setSpeed} options={race.cfg.track.laps > 30 ? [1, 2, 4, 8] : [1, 2, 4]} />
           )}
         </div>
       </div>
@@ -74,11 +77,17 @@ export function RaceView({ race, title, onFinish }: { race: Race; title: string;
       <div className="pw-wall">
         <div className="pw-col-orders">
           <Orders race={race} boxCompound={boxCompound} setBoxCompound={setBoxCompound} />
+          <Questions race={race} />
           <RadioFeed messages={race.radio} />
         </div>
         <div className="pw-col-car">
           <section className="replay-panel pw-map-panel">
-            <TrackMap race={race} />
+            <div className="pw-view-switch" role="group" aria-label={t("Vista", "View")}>
+              <button type="button" aria-pressed={!view3d} onClick={() => setView3d(false)}>{t("Mapa", "Map")}</button>
+              <button type="button" aria-pressed={view3d} onClick={() => setView3d(true)}>3D</button>
+            </div>
+            {view3d ? <Track3D race={race} /> : <TrackMap race={race} />}
+            {!race.lightsOut ? <StartLights race={race} /> : null}
           </section>
           <CarPanel race={race} car={player} />
         </div>
@@ -173,10 +182,41 @@ function RadioFeed({ messages }: { messages: RadioMessage[] }) {
   );
 }
 
+type View = { x: number; y: number; w: number; h: number };
+
+function parseViewBox(viewBox: string): View {
+  const [x, y, w, h] = viewBox.split(" ").map(Number);
+  return { x, y, w, h };
+}
+
+const RADAR_LEVELS = [0.3, 0.55, 0.8, 1.01];
+
 function TrackMap({ race }: { race: Race }) {
   const { t } = useLang();
   const geo = race.cfg.geo;
+  const svgRef = useRef<SVGSVGElement>(null);
   const dots = useRef<(SVGGElement | null)[]>([]);
+  const home = useRef<View>(parseViewBox(geo.viewBox));
+  const view = useRef<View>(home.current);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const [follow, setFollow] = useState(false);
+  const [radar, setRadar] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const followRef = useRef(follow);
+  followRef.current = follow;
+
+  const apply = () => {
+    const v = view.current;
+    svgRef.current?.setAttribute("viewBox", `${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}`);
+    setZoomed(Math.abs(v.w - home.current.w) > 1 || Math.abs(v.x - home.current.x) > 1 || Math.abs(v.y - home.current.y) > 1);
+  };
+
+  useEffect(() => {
+    home.current = parseViewBox(geo.viewBox);
+    view.current = home.current;
+    apply();
+  }, [geo]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     let raf = 0;
     const loop = () => {
@@ -187,6 +227,11 @@ function TrackMap({ race }: { race: Race }) {
         const index = car.inPit || car.dist < 0 ? 0 : indexAtFraction(geo, car.dist - Math.floor(car.dist));
         node.setAttribute("transform", `translate(${geo.px[index].toFixed(1)} ${geo.py[index].toFixed(1)})`);
         node.style.opacity = car.inPit ? "0.35" : "1";
+        if (car.player && followRef.current) {
+          const v = view.current;
+          view.current = { ...v, x: geo.px[index] - v.w / 2, y: geo.py[index] - v.h / 2 };
+          svgRef.current?.setAttribute("viewBox", `${view.current.x.toFixed(1)} ${view.current.y.toFixed(1)} ${v.w.toFixed(1)} ${v.h.toFixed(1)}`);
+        }
       });
       raf = requestAnimationFrame(loop);
     };
@@ -194,34 +239,222 @@ function TrackMap({ race }: { race: Race }) {
     return () => cancelAnimationFrame(raf);
   }, [race, geo]);
 
+  /** Client pixel to map coordinates, whatever the letterboxing. */
+  const toMap = (clientX: number, clientY: number) => {
+    const svg = svgRef.current;
+    const matrix = svg?.getScreenCTM();
+    if (!svg || !matrix) return null;
+    const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    return { x: point.x, y: point.y };
+  };
+
+  const zoomAt = (factor: number, center?: { x: number; y: number } | null) => {
+    const v = view.current;
+    const max = radarView(geo).w * 1.05;
+    const min = home.current.w / 8;
+    const w = Math.min(max, Math.max(min, v.w * factor));
+    const k = w / v.w;
+    const c = center ?? { x: v.x + v.w / 2, y: v.y + v.h / 2 };
+    view.current = { x: c.x - (c.x - v.x) * k, y: c.y - (c.y - v.y) * k, w, h: v.h * k };
+    apply();
+  };
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      zoomAt(Math.exp(event.deltaY * 0.0015), followRef.current ? null : toMap(event.clientX, event.clientY));
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onPointerDown = (event: ReactPointerEvent<SVGSVGElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  };
+  const onPointerMove = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const map = pointers.current;
+    const prev = map.get(event.pointerId);
+    if (!prev) return;
+    const now = { x: event.clientX, y: event.clientY };
+    if (map.size === 2) {
+      const [other] = [...map.entries()].filter(([id]) => id !== event.pointerId).map(([, p]) => p);
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const after = Math.hypot(now.x - other.x, now.y - other.y);
+      if (before > 0 && after > 0) zoomAt(before / after, toMap((now.x + other.x) / 2, (now.y + other.y) / 2));
+    } else if (map.size === 1 && !followRef.current) {
+      const a = toMap(prev.x, prev.y);
+      const b = toMap(now.x, now.y);
+      if (a && b) {
+        view.current = { ...view.current, x: view.current.x - (b.x - a.x), y: view.current.y - (b.y - a.y) };
+        apply();
+      }
+    }
+    map.set(event.pointerId, now);
+  };
+  const onPointerUp = (event: ReactPointerEvent<SVGSVGElement>) => {
+    pointers.current.delete(event.pointerId);
+  };
+
+  const reset = () => {
+    setFollow(false);
+    view.current = radar ? radarView(geo) : home.current;
+    apply();
+  };
+  const toggleRadar = () => {
+    const next = !radar;
+    setRadar(next);
+    if (!follow) {
+      view.current = next ? radarView(geo) : home.current;
+      apply();
+    }
+  };
+  const toggleFollow = () => {
+    const next = !follow;
+    setFollow(next);
+    if (next && view.current.w > home.current.w * 0.6) {
+      const v = view.current;
+      const w = home.current.w * 0.4;
+      view.current = { ...v, w, h: (v.h / v.w) * w };
+    }
+    if (!next) { view.current = radar ? radarView(geo) : home.current; apply(); }
+  };
+
   const start = { x: geo.px[0], y: geo.py[0] };
   const nx = geo.py[3] - geo.py[0];
   const ny = -(geo.px[3] - geo.px[0]);
   const nl = Math.hypot(nx, ny) || 1;
   const ordered = [...race.cars].sort((a, b) => Number(a.player) - Number(b.player));
+  const lap = race.firstRunning()?.dist ?? 0;
+  const cells = radar ? radarCells(geo, race.cfg.weather, race.cfg.seed, race.cfg.track.laps, lap, race.lapScale) : [];
+  const zoom = view.current.w / home.current.w;
+  const scale = Math.max(0.5, zoom);
   return (
-    <svg className="pw-map" viewBox={geo.viewBox} role="img" aria-label={t("Mapa del circuito", "Track map")}>
-      <path d={geo.path} className="pw-map-track" />
-      <path d={geo.path} className="pw-map-line" />
-      <line x1={start.x + (nx / nl) * 22} y1={start.y + (ny / nl) * 22} x2={start.x - (nx / nl) * 22} y2={start.y - (ny / nl) * 22} className="pw-map-start" />
-      {geo.corners.map((corner) => {
-        const i = corner.index;
-        const a = geo.px[(i + 3) % geo.px.length] - geo.px[(i - 3 + geo.px.length) % geo.px.length];
-        const b = geo.py[(i + 3) % geo.py.length] - geo.py[(i - 3 + geo.py.length) % geo.py.length];
-        const len = Math.hypot(a, b) || 1;
-        return <text key={corner.number} x={geo.px[i] + (b / len) * 40} y={geo.py[i] - (a / len) * 40 + 9} className="pw-map-corner">{corner.number}</text>;
-      })}
-      {ordered.map((car) => {
-        const index = race.cars.indexOf(car);
-        return (
-          <g key={car.driver.id} ref={(node) => { dots.current[index] = node; }} className={car.player ? "pw-dot is-player" : "pw-dot"}>
-            <circle r={car.player ? 17 : 12} fill={car.team.color} />
-            {car.player ? <text x={24} y={8}>{car.driver.code}</text> : null}
+    <div className="pw-map-wrap">
+      <svg
+        ref={svgRef}
+        className={`pw-map${zoomed || follow ? " is-zoomed" : ""}`}
+        viewBox={geo.viewBox}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={t("Mapa del circuito", "Track map")}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        <defs>
+          {RADAR_LEVELS.map((_, i) => (
+            <radialGradient key={i} id={`pw-rain-${i}`}>
+              <stop offset="0" className={`pw-rain-stop pw-rain-${i}`} stopOpacity={0.5} />
+              <stop offset="1" className={`pw-rain-stop pw-rain-${i}`} stopOpacity={0} />
+            </radialGradient>
+          ))}
+        </defs>
+        {radar ? (
+          <g className="pw-radar" aria-hidden="true">
+            {cells.map((cell, i) => (
+              <circle key={i} cx={cell.x} cy={cell.y} r={cell.r} fill={`url(#pw-rain-${RADAR_LEVELS.findIndex((level) => cell.level < level)})`} />
+            ))}
           </g>
-        );
-      })}
-    </svg>
+        ) : null}
+        <path d={geo.path} className="pw-map-track" />
+        <path d={geo.path} className="pw-map-line" />
+        <line x1={start.x + (nx / nl) * 22} y1={start.y + (ny / nl) * 22} x2={start.x - (nx / nl) * 22} y2={start.y - (ny / nl) * 22} className="pw-map-start" />
+        {geo.corners.map((corner) => {
+          const i = corner.index;
+          const a = geo.px[(i + 3) % geo.px.length] - geo.px[(i - 3 + geo.px.length) % geo.px.length];
+          const b = geo.py[(i + 3) % geo.py.length] - geo.py[(i - 3 + geo.py.length) % geo.py.length];
+          const len = Math.hypot(a, b) || 1;
+          return <text key={corner.number} x={geo.px[i] + (b / len) * 40} y={geo.py[i] - (a / len) * 40 + 9} className="pw-map-corner">{corner.number}</text>;
+        })}
+        {ordered.map((car) => {
+          const index = race.cars.indexOf(car);
+          return (
+            <g key={car.driver.id} ref={(node) => { dots.current[index] = node; }} className={car.player ? "pw-dot is-player" : "pw-dot"}>
+              <circle r={(car.player ? 17 : 12) * Math.min(1, scale * 1.4)} fill={car.team.color} />
+              {car.player || zoom < 0.65 ? <text x={24 * Math.min(1, scale * 1.4)} y={8} style={{ fontSize: `${26 * Math.min(1, scale * 1.4)}px` }}>{car.driver.code}</text> : null}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="pw-map-tools" role="toolbar" aria-label={t("Vista del mapa", "Map view")}>
+        <button type="button" onClick={() => zoomAt(1 / 1.4)} aria-label={t("Acercar", "Zoom in")}>+</button>
+        <button type="button" onClick={() => zoomAt(1.4)} aria-label={t("Alejar", "Zoom out")}>−</button>
+        <button type="button" onClick={reset} disabled={!zoomed && !follow}>{t("Ajustar", "Fit")}</button>
+        <button type="button" aria-pressed={follow} onClick={toggleFollow}>{t("Seguir", "Follow")}</button>
+        <button type="button" aria-pressed={radar} onClick={toggleRadar}>Radar</button>
+      </div>
+      {radar ? (
+        <p className="pw-radar-legend">
+          {cells.length ? <><i className="pw-rain-1" />{t("Débil", "Light")}<i className="pw-rain-2" />{t("Moderada", "Moderate")}<i className="pw-rain-3" />{t("Fuerte", "Heavy")}</> : t("Sin lluvia en el radar", "No rain on the radar")}
+        </p>
+      ) : null}
+    </div>
   );
+}
+
+function StartLights({ race }: { race: Race }) {
+  const { t } = useLang();
+  const lit = race.lights;
+  return (
+    <div className="pw-lights" role="img" aria-label={t(`Semáforo: ${lit} luces encendidas`, `Start lights: ${lit} on`)}>
+      <div>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < lit ? "is-on" : undefined} />)}</div>
+      <small>{lit === 0 ? t("Grilla formada", "Grid formed") : t("Largada", "Start")}</small>
+    </div>
+  );
+}
+
+const QUESTION_TEXT: Record<Question, [string, string]> = {
+  tyres: ["Gomas", "Tyres"],
+  balance: ["Sensaciones del auto", "Car feel"],
+  engine: ["Motor y nafta", "Engine and fuel"],
+  weather: ["Clima", "Weather"],
+  ahead: ["¿Podés pasarlo?", "Can you pass?"],
+  behind: ["El de atrás", "Car behind"],
+  life: ["¿Cuánto duran las gomas?", "Tyre life"],
+  pitExit: ["¿Dónde salimos si paramos?", "Pit exit position"],
+  radar: ["Radar", "Radar"]
+};
+
+function Questions({ race }: { race: Race }) {
+  const { t, lang } = useLang();
+  const car = race.player;
+  const out = !!car.retired || car.finished || !race.lightsOut;
+  const [asked, setAsked] = useState<Partial<Record<Question, number>>>({});
+  const cooldown = race.cfg.track.baseLap * 0.4;
+  const button = (question: Question) => {
+    const last = asked[question];
+    const waiting = last !== undefined && race.time - last < cooldown;
+    return (
+      <button key={question} type="button" disabled={out || waiting} onClick={() => {
+        race.ask(question);
+        setAsked({ ...asked, [question]: race.time });
+      }}>{QUESTION_TEXT[question][lang === "en" ? 1 : 0]}</button>
+    );
+  };
+  return (
+    <section className="replay-panel pw-questions" aria-label={t("Preguntas por radio", "Radio questions")}>
+      <h2>{t("Preguntar", "Ask")}</h2>
+      <div className="pw-q-group">
+        <small>{t("Al piloto", "Driver")}</small>
+        <div>{DRIVER_QUESTIONS.map(button)}</div>
+      </div>
+      <div className="pw-q-group">
+        <small>{t("A estrategia", "Strategy")}</small>
+        <div>{STRATEGY_QUESTIONS.map(button)}</div>
+      </div>
+    </section>
+  );
+}
+
+function airLabel(car: Car, t: (es: string, en: string) => string) {
+  if (car.retired || car.inPit || car.gapAhead === null) return "—";
+  if (car.overtake) return `Overtake ${car.gapAhead.toFixed(1)}`;
+  if (car.dirty > 0.05) return t(`Sucio ${car.gapAhead.toFixed(1)}`, `Dirty ${car.gapAhead.toFixed(1)}`);
+  return t("Limpio", "Clean");
 }
 
 function tempClass(temp: number, compound: Compound) {
@@ -291,6 +524,7 @@ function CarPanel({ race, car }: { race: Race; car: Car }) {
           <div><dt>{t("Objetivo", "Target")}</dt><dd className={target < burn ? "is-warn" : undefined}>{target.toFixed(2)} kg/{t("V", "L")}</dd></div>
           <div><dt>{t("Motor", "Engine")}</dt><dd className={car.engine > 124 ? "is-bad" : car.engine > 119 ? "is-warn" : undefined}>{Math.round(car.engine)} °C</dd></div>
           <div><dt>{t("Adelante", "Ahead")}</dt><dd>{ahead && gaps.interval !== null ? `${ahead.driver.code} ${Math.max(0, gaps.interval).toFixed(1)}` : "—"}</dd></div>
+          <div><dt>{t("Aire", "Air")}</dt><dd className={car.overtake ? "is-good" : car.dirty > 0.5 ? "is-warn" : undefined}>{airLabel(car, t)}</dd></div>
           <div><dt>{t("Atrás", "Behind")}</dt><dd>{behind && behindGaps?.interval != null && !behind.retired ? `${behind.driver.code} ${Math.max(0, behindGaps.interval).toFixed(1)}` : "—"}</dd></div>
         </dl>
 

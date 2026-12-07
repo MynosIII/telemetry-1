@@ -153,7 +153,48 @@
 .pw-wear span { padding: 4px 6px; background: #0b0b0b; border: 1px solid #262626; border-radius: 3px; font: 600 13px/1 ui-monospace, Menlo, monospace; text-align: center; }
 
 .pw-map-panel { padding: 8px; }
-.pw-map { display: block; width: 100%; max-height: 320px; }
+.pw-map-panel { position: relative; }
+.pw-map-wrap { position: relative; }
+.pw-view-switch { position: absolute; top: 12px; left: 12px; z-index: 2; display: flex; }
+.pw-view-switch button { height: 30px; padding: 0 12px; background: rgba(11, 11, 11, .88); border: 1px solid #333; font-size: 13px; font-weight: 600; }
+.pw-view-switch button:first-child { border-radius: 4px 0 0 4px; }
+.pw-view-switch button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+.pw-view-switch button[aria-pressed=true] { background: #f2f2f2; color: #0b0b0b !important; border-color: #f2f2f2; }
+.pw-3d { position: relative; }
+.pw-3d-canvas { width: 100%; height: clamp(300px, 34vw, 480px); border-radius: 4px; overflow: hidden; touch-action: none; }
+.pw-3d-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
+.pw-3d-error { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #a8a8a8; font-size: 14px; }
+.pw-3d-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 6px; }
+.pw-3d-tools div { display: flex; gap: 4px; }
+.pw-3d-tools button, .pw-3d-tools select { height: 30px; padding: 0 9px; background: rgba(11, 11, 11, .88); border: 1px solid #333; border-radius: 4px; font-size: 13px; font-weight: 600; color: #fff; }
+.pw-3d-tools button[aria-pressed=true] { border-color: #fff; background: #222; }
+.pw-map { display: block; width: 100%; height: clamp(280px, 30vw, 440px); touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.pw-map.is-zoomed { touch-action: none; }
+.pw-map:active { cursor: grabbing; }
+.pw-map-tools { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; }
+.pw-map-tools button { min-width: 32px; height: 30px; padding: 0 9px; background: rgba(11, 11, 11, .88); border: 1px solid #333; border-radius: 4px; font-size: 13px; font-weight: 600; }
+.pw-map-tools button:hover:not(:disabled) { border-color: #777; }
+.pw-map-tools button[aria-pressed=true] { border-color: #fff; background: #222; }
+.pw-rain-stop.pw-rain-0 { stop-color: #4a86a8; }
+.pw-rain-stop.pw-rain-1 { stop-color: #3f9b6c; }
+.pw-rain-stop.pw-rain-2 { stop-color: #c7a530; }
+.pw-rain-stop.pw-rain-3 { stop-color: #c4473a; }
+.pw-radar-legend { position: absolute; left: 6px; bottom: 4px; display: flex; align-items: center; gap: 6px; margin: 0; padding: 3px 8px; background: rgba(11, 11, 11, .85); border-radius: 4px; color: #a8a8a8; font-size: 11px; }
+.pw-radar-legend i { width: 10px; height: 10px; border-radius: 2px; }
+.pw-radar-legend i.pw-rain-1 { background: #3f9b6c; }
+.pw-radar-legend i.pw-rain-2 { background: #c7a530; margin-left: 6px; }
+.pw-radar-legend i.pw-rain-3 { background: #c4473a; margin-left: 6px; }
+.pw-lights { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; padding: 10px 14px 8px; background: #0b0b0b; border: 1px solid #333; border-radius: 6px; pointer-events: none; }
+.pw-lights div { display: flex; gap: 8px; }
+.pw-lights i { width: 22px; height: 22px; border-radius: 50%; background: #262626; border: 2px solid #111; }
+.pw-lights i.is-on { background: #e10600; }
+.pw-lights small { color: #9a9a9a; font-size: 11px; }
+.pw-questions { display: grid; gap: 8px; }
+.pw-q-group { display: grid; gap: 4px; }
+.pw-q-group small { color: #7f7f7f; font-size: 11px; }
+.pw-q-group div { display: flex; flex-wrap: wrap; gap: 4px; }
+.pw-q-group button { padding: 6px 9px; background: #0b0b0b; border: 1px solid #2c2c2c; border-radius: 4px; font-size: 12px; text-align: left; }
+.pw-q-group button:hover:not(:disabled) { border-color: #777; }
 .pw-map-track { fill: none; stroke: #222; stroke-width: 26; stroke-linejoin: round; }
 .pw-map-line { fill: none; stroke: #4a4a4a; stroke-width: 6; stroke-linejoin: round; }
 .pw-map-start { stroke: #fff; stroke-width: 5; }
@@ -250,7 +291,10 @@
   .pw-box-tyres button { width: 32px; height: 34px; }
   .pw-plan { font-size: 12px; }
   .pw-radio ol { max-height: 260px; }
-  .pw-map { max-height: 300px; }
+  .pw-map { height: 300px; }
+  .pw-3d-canvas { height: 340px; }
+  .pw-3d-tools { top: auto; bottom: 4px; }
+  .pw-questions { order: 1; }
 }
 
 @media (max-width: 600px) {
