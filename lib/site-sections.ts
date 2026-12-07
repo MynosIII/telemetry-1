@@ -22,6 +22,7 @@ export const siteSections: SiteSection[] = [
     match: ["/temporada", "/calendario", "/carreras", "/circuitos", "/informe"],
     links: [
       { href: "/temporada", label: "Clasificación" },
+      { href: "/temporada/resumen/2026", label: "Resumen 2026" },
       { href: "/temporada/constructores", label: "Constructores" },
       { href: "/temporada/duelos", label: "Duelos" },
       { href: "/temporada/ritmo", label: "Ritmo" },

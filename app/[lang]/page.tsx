@@ -30,6 +30,9 @@ import { HomeRaceReport } from "@/components/HomeRaceReport";
 import { HomeLatestArticle } from "@/components/HomeLatestArticle";
 import { getRaceReport } from "@/lib/race-report";
 import "./race-report.css";
+import { HomeSeasonRecap, HomeSeasonRecapBanner } from "@/components/HomeSeasonRecap";
+import { getSeasonRecap, RECAP_SEASON, RECAP_TAKEOVER_AT } from "@/lib/season-recap";
+import "./season-recap.css";
 
 export default async function Home() {
   const [data, rawMarketForecast, historyIndex, news, raceReport] = await Promise.all([
@@ -44,6 +47,13 @@ export default async function Home() {
   const lastRaceAt = raceReport ? Date.parse(`${raceReport.date}T12:00:00Z`) : NaN;
   const reportFirst = Boolean(raceReport) && (!Number.isFinite(nextRaceAt) || Date.now() < (lastRaceAt + nextRaceAt) / 2);
   const reportBlock = raceReport ? <HomeRaceReport report={raceReport} /> : null;
+  // Season recap: a banner under the race block until RECAP_TAKEOVER_AT, then it takes the place of the
+  // race blocks until the next season is two weeks away (or has already raced).
+  const now = Date.now();
+  const nextSeasonClose = Number(data.nextRace.season) > RECAP_SEASON && Number.isFinite(nextRaceAt) && nextRaceAt - now < 14 * 86_400_000;
+  const nextSeasonRaced = Boolean(raceReport && raceReport.season > RECAP_SEASON);
+  const recap = nextSeasonClose || nextSeasonRaced ? null : await getSeasonRecap(RECAP_SEASON).catch(() => null);
+  const recapMode = !recap?.live || !recap.complete || !recap.champion ? "none" : now < RECAP_TAKEOVER_AT ? "banner" : "block";
   // The model's differentiator on the home page: the v7.6 career ELO of the highest-rated drivers.
   const eloLeaders = Object.entries(eloRatings as Record<string, { name: string; careerRating: number }>)
     .map(([id, rating]) => ({ id, ...rating }))
@@ -132,9 +142,12 @@ export default async function Home() {
         lastRace={latestRace ? { name: latestRace.name, results: latestRace.results.map(({ driverId, position, team, points }) => ({ driverId, position, team, points })) } : undefined}
       />
 
-      {reportFirst ? reportBlock : null}
-      <NextRacePanel race={data.nextRace} circuit={data.nextCircuit} />
-      {reportFirst ? null : reportBlock}
+      {recapMode === "block" && recap ? <HomeSeasonRecap recap={recap} lang={lang} /> : <>
+        {reportFirst ? reportBlock : null}
+        <NextRacePanel race={data.nextRace} circuit={data.nextCircuit} />
+        {reportFirst ? null : reportBlock}
+        {recapMode === "banner" && recap ? <HomeSeasonRecapBanner recap={recap} lang={lang} /> : null}
+      </>}
 
       <OnThisDay />
 

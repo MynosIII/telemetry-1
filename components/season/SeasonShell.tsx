@@ -6,18 +6,18 @@ import { seasonTeam } from "@/lib/season-teams";
 import "@/app/[lang]/season-analysis.css";
 
 /** Frame shared by the Temporada analysis pages: the sober archive look, one title, one line. */
-export function SeasonShell({ title, subtitle, children, method }: { title: string; subtitle?: ReactNode; children: ReactNode; method?: ReactNode }) {
+export function SeasonShell({ title, subtitle, children, method, lang = "es" }: { title: string; subtitle?: ReactNode; children: ReactNode; method?: ReactNode; lang?: "es" | "en" }) {
   return (
     <main id="top" className="ency-page season-page">
       <SiteHeader />
       <div className="ency-page-wrap season-wrap">
         <header className="ency-title">
-          <nav className="ency-breadcrumb" aria-label="Ruta"><Link href="/temporada">Temporada</Link><span>/</span><span>{title}</span></nav>
+          <nav className="ency-breadcrumb" aria-label={lang === "en" ? "Breadcrumb" : "Ruta"}><Link href="/temporada">{lang === "en" ? "Season" : "Temporada"}</Link><span>/</span><span>{title}</span></nav>
           <h1>{title}</h1>
           {subtitle ? <p className="ency-subtitle">{subtitle}</p> : null}
         </header>
         {children}
-        {method ? <details className="ency-method season-method"><summary>Cómo se calcula</summary>{method}</details> : null}
+        {method ? <details className="ency-method season-method"><summary>{lang === "en" ? "How it is calculated" : "Cómo se calcula"}</summary>{method}</details> : null}
       </div>
       <SiteFooter />
     </main>

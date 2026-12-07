@@ -1,7 +1,7 @@
 import baseline from "./live-model-baseline.json";
 import { JOLPICA_HEADERS } from "@/lib/jolpica";
 
-const API_ROOT = "https://api.jolpi.ca/ergast/f1";
+const API_ROOT = `${(process.env.JOLPICA_BASE_URL ?? "https://api.jolpi.ca").replace(/\/$/, "")}/ergast/f1`;
 const PAGE_SIZE = 100;
 // A faster online update lets the current season overtake the historical prior
 // after a meaningful run of races without discarding the 1950–2025 baseline.
@@ -57,6 +57,19 @@ export type LivePrediction = {
   usedRookieFallback: boolean;
 };
 
+export type RaceFavorite = {
+  round: number;
+  name: string;
+  favoriteId: string;
+  favorite: string;
+  favoriteProbability: number;
+  winnerId: string;
+  winner: string;
+  winnerProbability: number;
+  /** Where the winner sat in the model's pre-race order (1 = favourite). */
+  winnerModelRank: number;
+};
+
 export type LiveModelSnapshot = {
   status: "ready" | "unavailable";
   season: number;
@@ -94,6 +107,8 @@ export type LiveModelSnapshot = {
   };
   prediction: LivePrediction[];
   driverUpdates: LiveDriverUpdate[];
+  /** What the model said before each completed race (before qualifying), next to who won. */
+  raceFavorites: RaceFavorite[];
   methodology: {
     label: string;
     caveat: string;
@@ -148,13 +163,13 @@ function fullName(driver: RawObject) {
   return [driver?.givenName, driver?.familyName].filter(Boolean).join(" ");
 }
 
-async function fetchAllResultPages() {
-  const first = await fetchJson(`current/results.json?limit=${PAGE_SIZE}&offset=0`);
+async function fetchAllResultPages(season: string) {
+  const first = await fetchJson(`${season}/results.json?limit=${PAGE_SIZE}&offset=0`);
   const total = Number(first?.MRData?.total ?? 0);
   const offsets: number[] = [];
   for (let offset = PAGE_SIZE; offset < total; offset += PAGE_SIZE) offsets.push(offset);
   const rest = await Promise.all(
-    offsets.map((offset) => fetchJson(`current/results.json?limit=${PAGE_SIZE}&offset=${offset}`))
+    offsets.map((offset) => fetchJson(`${season}/results.json?limit=${PAGE_SIZE}&offset=${offset}`))
   );
   return { pages: [first, ...rest], total };
 }
@@ -320,6 +335,7 @@ function emptySnapshot(message: string): LiveModelSnapshot {
     },
     prediction: [],
     driverUpdates: [],
+    raceFavorites: [],
     methodology: {
       label: "Modelo experimental no disponible",
       caveat: "No se reemplazan datos faltantes por valores inventados.",
@@ -329,12 +345,13 @@ function emptySnapshot(message: string): LiveModelSnapshot {
   };
 }
 
-export async function getLiveModelSnapshot(): Promise<LiveModelSnapshot> {
+/** `season` is "current" for the live model or a year to replay a closed season. */
+export async function getLiveModelSnapshot(season = "current"): Promise<LiveModelSnapshot> {
   try {
     const [{ pages }, scheduleRaw, standingsRaw] = await Promise.all([
-      fetchAllResultPages(),
-      fetchJson("current.json?limit=100"),
-      fetchJson("current/driverStandings.json?limit=100")
+      fetchAllResultPages(season),
+      fetchJson(`${season}.json?limit=100`),
+      fetchJson(`${season}/driverStandings.json?limit=100`)
     ]);
     const audit = mergeAndValidateRaces(pages);
     const schedule = parseSchedule(scheduleRaw);
@@ -360,9 +377,35 @@ export async function getLiveModelSnapshot(): Promise<LiveModelSnapshot> {
     };
 
     activeDrivers.forEach(ensureDriver);
+    const raceFavorites: RaceFavorite[] = [];
     for (const race of audit.completed) {
       race.results.forEach(ensureDriver);
       const before = new Map(race.results.map((driver) => [driver.driverId, ratings.get(driver.driverId)!]));
+      // The same score the live panel shows between races (no qualifying yet), frozen before this race.
+      const preRace = race.results.map((driver) => ({
+        driver,
+        score: before.get(driver.driverId)!
+          + (average(recentDriverForm.get(driver.driverId) ?? []) - 0.5) * 120
+          + (average(recentTeamForm.get(driver.team) ?? []) - 0.5) * 480
+          + (modelBaseline.drivers[driver.driverId]?.circuitEffects?.[race.circuitId]?.effect ?? 0) * 400
+      })).sort((a, b) => b.score - a.score);
+      const top = preRace[0]?.score ?? 0;
+      const preWeights = preRace.map((row) => Math.exp((row.score - top) / 90));
+      const preTotal = preWeights.reduce((sum, value) => sum + value, 0);
+      const winnerIndex = preRace.findIndex((row) => row.driver.position === 1);
+      if (preRace.length && winnerIndex >= 0) {
+        raceFavorites.push({
+          round: race.round,
+          name: race.name,
+          favoriteId: preRace[0].driver.driverId,
+          favorite: preRace[0].driver.name,
+          favoriteProbability: round((preWeights[0] / preTotal) * 100, 1),
+          winnerId: preRace[winnerIndex].driver.driverId,
+          winner: preRace[winnerIndex].driver.name,
+          winnerProbability: round((preWeights[winnerIndex] / preTotal) * 100, 1),
+          winnerModelRank: winnerIndex + 1
+        });
+      }
       const deltas = new Map<string, number>();
 
       for (const driver of race.results) {
@@ -389,7 +432,7 @@ export async function getLiveModelSnapshot(): Promise<LiveModelSnapshot> {
 
     const nextRace = schedule.find((race: { round: number }) => !audit.completed.some((done) => done.round === race.round)) ?? null;
     const sessionWindow = isProbabilitySessionWindow(nextRace);
-    const qualifyingPositions = nextRace
+    const qualifyingPositions = nextRace && season === "current"
       ? await fetchQualifyingPositions(nextRace.round, sessionWindow)
       : new Map<string, number>();
     const qualifyingFieldSize = qualifyingPositions.size;
@@ -456,7 +499,7 @@ export async function getLiveModelSnapshot(): Promise<LiveModelSnapshot> {
     const latestRace = audit.completed.at(-1) ?? null;
     return {
       status: "ready",
-      season: 2026,
+      season: Number(scheduleRaw?.MRData?.RaceTable?.season ?? (season === "current" ? 2026 : season)),
       updatedAt: latestRace
         ? new Date(`${latestRace.date}T23:00:00Z`).toISOString()
         : new Date().toISOString(),
@@ -485,6 +528,7 @@ export async function getLiveModelSnapshot(): Promise<LiveModelSnapshot> {
       },
       prediction,
       driverUpdates,
+      raceFavorites,
       methodology: {
         label: "Predicción experimental · no son cuotas",
         caveat: qualifyingPositions.size >= 10

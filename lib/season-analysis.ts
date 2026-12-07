@@ -13,7 +13,7 @@ const REVALIDATE = 1800;
 
 type Json = Record<string, any>;
 
-async function getJson(path: string): Promise<Json> {
+export async function getJson(path: string): Promise<Json> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -32,12 +32,12 @@ async function getJson(path: string): Promise<Json> {
 }
 
 /** Jolpica pages by result row, so one race can straddle two pages: merge them by round. */
-async function allRaces(table: string, key: string): Promise<Json[]> {
+async function allRaces(table: string, key: string, season = "current"): Promise<Json[]> {
   const rounds = new Map<string, Json>();
   let offset = 0;
   let total = Infinity;
   while (offset < total) {
-    const body = await getJson(`/current/${table}.json?limit=${PAGE}&offset=${offset}`);
+    const body = await getJson(`/${season}/${table}.json?limit=${PAGE}&offset=${offset}`);
     total = Number(body.MRData?.total ?? 0);
     const races: Json[] = body.MRData?.RaceTable?.Races ?? [];
     for (const race of races) {
@@ -62,6 +62,8 @@ export type Entry = {
   points: number;
   status: string;
   laps: number;
+  /** Set the fastest lap of the race (Jolpica FastestLap rank 1). */
+  fastestLap: boolean;
 };
 
 export type QualiEntry = { driverId: string; team: string; position: number | null; q1: number | null; q2: number | null; q3: number | null };
@@ -69,6 +71,8 @@ export type QualiEntry = { driverId: string; team: string; position: number | nu
 export type SeasonRace = {
   round: number;
   name: string;
+  /** English name as Jolpica gives it, shortened ("Abu Dhabi"). */
+  englishName: string;
   circuitId: string;
   date: string;
   results: Entry[];
@@ -93,7 +97,8 @@ function entry(raw: Json): Entry {
     grid: Number(raw.grid) > 0 ? Number(raw.grid) : null,
     points: Number(raw.points) || 0,
     status: String(raw.status ?? ""),
-    laps: Number(raw.laps) || 0
+    laps: Number(raw.laps) || 0,
+    fastestLap: String(raw.FastestLap?.rank ?? "") === "1"
   };
 }
 
@@ -104,18 +109,20 @@ export function lapSeconds(value: unknown): number | null {
   return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0];
 }
 
-export const getSeasonData = cache(async (): Promise<SeasonData> => {
+/** `season` is "current" (what Jolpica calls the running season) or a year, for a closed season. */
+export const getSeasonData = cache(async (season: string = "current"): Promise<SeasonData> => {
   try {
     const [results, qualifying, sprints] = await Promise.all([
-      allRaces("results", "Results"),
-      allRaces("qualifying", "QualifyingResults"),
-      allRaces("sprint", "SprintResults")
+      allRaces("results", "Results", season),
+      allRaces("qualifying", "QualifyingResults", season),
+      allRaces("sprint", "SprintResults", season)
     ]);
     const qualiByRound = new Map(qualifying.map((race) => [race.round, race]));
     const sprintByRound = new Map(sprints.map((race) => [race.round, race]));
     const races: SeasonRace[] = results.map((race) => ({
       round: Number(race.round),
       name: shortName(translate(String(race.raceName ?? ""), "races")),
+      englishName: shortName(String(race.raceName ?? "")),
       circuitId: race.Circuit?.circuitId ?? "",
       date: race.date ?? "",
       results: (race.Results ?? []).map(entry),
@@ -129,10 +136,10 @@ export const getSeasonData = cache(async (): Promise<SeasonData> => {
         q3: lapSeconds(raw.Q3)
       }))
     }));
-    const season = Number(results[0]?.season ?? new Date().getUTCFullYear());
-    return { season, races, live: true };
+    const year = Number(results[0]?.season ?? (season === "current" ? new Date().getUTCFullYear() : season));
+    return { season: year, races, live: true };
   } catch {
-    return { season: new Date().getUTCFullYear(), races: [], live: false };
+    return { season: season === "current" ? new Date().getUTCFullYear() : Number(season), races: [], live: false };
   }
 });
 

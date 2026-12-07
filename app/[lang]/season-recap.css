@@ -1,0 +1,59 @@
+/* Season recap (/temporada/resumen/<año>) and its home block. Same sober archive look. */
+.recap-champions { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1px; background: var(--a-line); border: 1px solid var(--a-line); margin: 0 0 44px; }
+.recap-champion { display: flex; gap: 20px; align-items: flex-start; background: var(--a-panel); padding: 22px 24px; }
+.recap-champion img { width: 120px; height: 120px; object-fit: cover; object-position: top; flex: none; background: var(--a-soft); }
+.recap-champion h2 { margin: 0 0 6px; font-family: var(--font-ui); font-size: clamp(24px, 2.6vw, 34px); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; }
+.recap-champion h2 small { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--a-muted); margin-bottom: 6px; }
+.recap-champion p { margin: 0; font-size: 14px; line-height: 1.55; color: #cfcfcf; max-width: 560px; }
+.recap-champion p.recap-champion-team { color: var(--a-muted); font-size: 13px; margin-bottom: 10px; }
+.recap-records { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; max-width: 860px; }
+.recap-standings { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.recap-standings h2 { font-family: var(--font-ui); font-size: 21px; font-weight: 500; letter-spacing: -.3px; margin: 0 0 10px; }
+.recap-races td small { color: var(--a-muted); }
+.recap-hit { color: #5fd47a; }
+.recap-up { color: #5fd47a; }
+.recap-down { color: #ff6b5e; }
+.recap-tallies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 32px; }
+.recap-tally h3, .recap-model-notes h3 { font-size: 12px; font-weight: 600; color: var(--a-muted); margin: 0 0 6px; }
+.recap-tally ol, .recap-model-notes ol { list-style: none; margin: 0 0 18px; padding: 0; }
+.recap-tally li, .recap-model-notes li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--a-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
+.recap-tally li b, .recap-model-notes li b { font-weight: 500; }
+.recap-model-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.recap-model-notes p { font-size: 13px; line-height: 1.6; color: #cfcfcf; margin: 0 0 12px; }
+.recap-more { display: flex; flex-wrap: wrap; gap: 8px 22px; border-top: 1px solid var(--a-line); padding-top: 18px; margin: 0 0 30px; font-size: 13px; }
+
+/* Home: banner under the race block, then the block that takes its place */
+.home-recap-banner { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; background: #0d0d0d; color: #ececec; border-top: 1px solid #262626; padding: 22px clamp(24px, 6vw, 108px); text-decoration: none; }
+.home-recap-banner strong { font-size: clamp(18px, 2vw, 24px); font-weight: 600; letter-spacing: -.01em; }
+.home-recap-banner span { color: #9b9b9b; font-size: 14px; }
+.home-recap-banner b { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.home-recap-banner:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.home-recap { background: #0d0d0d; color: #ececec; border-top: 1px solid #262626; padding: 56px clamp(24px, 6vw, 108px); }
+.home-recap a { color: inherit; }
+.home-recap > header { max-width: 760px; margin-bottom: 28px; }
+.home-recap > header h2 { font-size: clamp(26px, 3vw, 38px); font-weight: 650; letter-spacing: -.02em; line-height: 1.15; margin: 0 0 8px; }
+.home-recap > header h2 a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.home-recap > header p { margin: 0; color: #9b9b9b; font-size: 14px; line-height: 1.55; }
+.home-recap-body { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.home-recap-body img { width: 140px; height: 140px; object-fit: cover; object-position: top; background: #161616; }
+.home-recap h3 { font-size: 12px; font-weight: 600; color: #9b9b9b; margin: 0 0 6px; }
+.home-recap p { margin: 0 0 14px; font-size: 15px; line-height: 1.5; }
+.home-recap ol { list-style: none; margin: 0 0 16px; padding: 0; }
+.home-recap li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #1f1f1f; font-size: 14px; font-variant-numeric: tabular-nums; }
+.home-recap .is-up { color: #5fd47a; }
+.home-recap .is-down { color: #ff6b5e; }
+.home-recap-link { font-size: 14px; font-weight: 600; }
+.home-recap-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .recap-champions, .recap-standings, .recap-model-grid { grid-template-columns: 1fr; }
+  .recap-tallies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-recap-body { grid-template-columns: 1fr; gap: 24px; }
+}
+@media (max-width: 560px) {
+  .recap-champion { flex-direction: column; padding: 18px; }
+  .recap-champion img { width: 96px; height: 96px; }
+  .recap-tallies { grid-template-columns: 1fr; }
+  .home-recap { padding: 40px 16px; }
+  .home-recap-banner { padding: 18px 16px; }
+}
