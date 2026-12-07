@@ -14,6 +14,7 @@ import {
 } from "@/lib/escuderia/engine";
 import { Car3D, type Livery } from "./Car3D";
 import { GridView, WallView } from "./RaceDay";
+import { EngineShop } from "./EngineShop";
 import { runRace } from "@/lib/escuderia/race";
 import type { Entry } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
@@ -422,11 +423,6 @@ export function CarTab({ game, act }: { game: Game; act: Act }) {
         <h3 className="es-sub">Proyecto de la temporada {game.season}</h3>
         {locked && <p className="pw-muted">El proyecto se congeló con la primera fecha. Se vuelve a abrir en la pretemporada.</p>}
         <fieldset className="es-design" disabled={locked}>
-          <label className="es-slider">
-            <span>Motor</span>
-            <input type="range" min={0} max={10} step={1} value={game.design.power} onChange={(e) => act((g) => setDesign(g, { power: Number(e.target.value) }))} />
-            <small><em>durable</em><em>potente</em></small>
-          </label>
           {c.weights.aero > 0 && (
             <label className="es-slider">
               <span>Concepto aerodinámico</span>
@@ -452,6 +448,7 @@ export function CarTab({ game, act }: { game: Game; act: Act }) {
           <div><dt>Fiabilidad</dt><dd>{Math.round(reliabilityRating(game))}</dd></div>
         </dl>
       </section>
+      <EngineShop game={game} act={act} />
     </div>
   );
 }
