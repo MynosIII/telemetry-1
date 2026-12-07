@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GameLogo } from "@/components/GameLogo";
 import { PitWall } from "@/components/pitwall/PitWall";
-import { SiteHeader } from "@/components/SiteHeader";
 import { pitwall } from "@/lib/games";
 import "./pitwall.css";
 
@@ -14,7 +13,6 @@ export const metadata: Metadata = {
 export default function PitWallPage() {
   return (
     <main className="pitwall-page">
-      <SiteHeader />
       <div className="embed-header">
         <div className="embed-identity">
           <GameLogo src={pitwall.logo} />

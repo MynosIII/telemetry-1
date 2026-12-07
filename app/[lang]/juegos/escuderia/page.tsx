@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GameLogo } from "@/components/GameLogo";
 import { Escuderia } from "@/components/escuderia/Escuderia";
-import { SiteHeader } from "@/components/SiteHeader";
 import { escuderia } from "@/lib/games";
 import "./escuderia.css";
 
@@ -14,7 +13,6 @@ export const metadata: Metadata = {
 export default function EscuderiaPage() {
   return (
     <main className="escuderia-page">
-      <SiteHeader />
       <div className="embed-header">
         <div className="embed-identity">
           <GameLogo src={escuderia.logo} />
