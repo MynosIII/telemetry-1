@@ -9,6 +9,10 @@ import {
   SPONSORS, SPONSOR_TIER_FOR, SPOTS, TEAM_COLORS, TRACKS, category, equipmentCost, facility, nextCategory,
   setupAxes, type Area, type CatId, type Objective, type Spot
 } from "./data";
+import {
+  BASIC_CONTROLS, CAM_CONTROLS, CAM_SKILL, DEFAULT_ENGINE, ENGINE_RULES, SPEC_LIMITS, analyseEngine, engineMultiplier, engineReliability,
+  type EngineControl, type EngineReport, type EngineSpec
+} from "./powertrain";
 
 export type Driver = { id: string; name: string; age: number; skill: number; cons: number; /** Per season: positive pays the team, negative is a salary. */ money: number; minRep: number };
 export type Role = "pista" | "diseno" | "mecanico";
@@ -63,6 +67,8 @@ export type Game = {
   titles: number;
   /** Last word from a sponsor negotiation. */
   sponsorNote?: string;
+  /** The team's own engine design; the class's stock engine when missing. */
+  engine?: EngineSpec;
 };
 
 export const SAVE_KEY = "telemetry-one:escuderia:v1";
@@ -152,15 +158,63 @@ const MATERIAL_PACE = [0.955, 1, 1.045];
 const MATERIAL_FIAB = [4, 0, -4];
 const MATERIAL_COST = [0.75, 1, 1.5];
 
+/* ---------- engine shop ---------- */
+
+export function engineOf(game: Game): EngineSpec {
+  return game.engine ?? DEFAULT_ENGINE[game.cat];
+}
+
+const reportCache = new Map<string, EngineReport>();
+export function engineReport(game: Game) {
+  const spec = engineOf(game);
+  const key = `${game.cat}:${spec.bore}:${spec.stroke}:${spec.compression}:${spec.duration}:${spec.lift}:${spec.advance}:${spec.redline}:${spec.boost}`;
+  let report = reportCache.get(key);
+  if (!report) {
+    report = analyseEngine(game.cat, spec);
+    if (reportCache.size > 200) reportCache.clear();
+    reportCache.set(key, report);
+  }
+  return report;
+}
+
+/** Which engine controls the team can touch: none without a design engineer, the cam from CAM_SKILL. */
+export function engineControls(game: Game): EngineControl[] {
+  const lead = designers(game)[0];
+  if (!lead) return [];
+  const controls = [...BASIC_CONTROLS];
+  if (lead.skill >= CAM_SKILL) controls.push(...CAM_CONTROLS);
+  if (lead.skill >= CAM_SKILL && ENGINE_RULES[game.cat].maxBoost > 1) controls.push("boost");
+  return controls;
+}
+
+export function setEngine(game: Game, patch: Partial<EngineSpec>) {
+  if (designLocked(game)) return;
+  const allowed = engineControls(game);
+  const next = { ...engineOf(game) };
+  const rules = ENGINE_RULES[game.cat];
+  for (const [key, value] of Object.entries(patch) as [EngineControl, number][]) {
+    if (!allowed.includes(key) || !Number.isFinite(value)) continue;
+    const range: readonly [number, number] = key === "bore" ? rules.bore : key === "stroke" ? rules.stroke : key === "boost" ? [1, rules.maxBoost] : SPEC_LIMITS[key];
+    next[key] = clamp(value, range[0], range[1]);
+  }
+  game.engine = next;
+}
+
+export function resetEngine(game: Game) {
+  if (designLocked(game)) return;
+  game.engine = undefined;
+}
+
 /** What the car is worth once the design choices are applied. */
 export function effective(game: Game) {
   const d = game.design;
   const quality = 0.985 + d.quality * 0.003;
+  const report = engineReport(game);
   return {
-    motor: game.car.motor * (0.94 + d.power * 0.012) * quality,
+    motor: game.car.motor * engineMultiplier(report) * quality,
     chasis: game.car.chasis * MATERIAL_PACE[d.material] * quality,
     aero: game.car.aero * quality,
-    fiab: game.car.fiab + (5 - d.power) * 2.6 + (d.quality - 5) * 2 + MATERIAL_FIAB[d.material]
+    fiab: game.car.fiab + engineReliability(game.cat, report) + (d.quality - 5) * 2 + MATERIAL_FIAB[d.material]
   };
 }
 
@@ -858,6 +912,8 @@ export function startSeason(game: Game, promote: boolean) {
     const next = nextCategory(game.cat)!;
     game.money -= next.entry;
     game.cat = next.id;
+    // A new class has its own engine rules: the team starts from its stock engine.
+    game.engine = undefined;
     const [lo] = next.carRange;
     for (const area of AREAS) game.car[area] = Math.max(game.car[area], lo);
     game.rep = clamp(game.rep + 4, 0, 100);

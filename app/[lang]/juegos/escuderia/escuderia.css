@@ -209,3 +209,30 @@ label.es-field input { min-height: 42px; padding: 8px 12px; background: #0b0b0b;
   .es-gridlist { grid-template-columns: 1fr; }
   .es-gridlist li:nth-child(even) { transform: none; }
 }
+
+/* Engine shop */
+.escuderia .is-warn { color: #ffd12e; }
+.es-engine { grid-column: 1 / -1; }
+.es-engine-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 22px; align-items: start; }
+.es-engine-controls { display: grid; gap: 14px; }
+.es-engine > .pw-muted, .es-engine > .es-block { margin-bottom: 14px; }
+.es-slider.is-off { opacity: .45; }
+.es-engine-out { display: grid; gap: 12px; }
+.es-dyno, .es-cam { margin: 0; }
+.es-dyno svg, .es-cam svg { width: 100%; height: auto; display: block; background: #0d0d0d; border: 1px solid #1f1f1f; border-radius: 4px; }
+.es-cam svg { max-width: 320px; }
+.es-dyno text { fill: #7a7a7a; font: 11px ui-monospace, Menlo, monospace; }
+.es-dyno-grid { stroke: #1f1f1f; stroke-width: 1; }
+.es-dyno-hp, .es-dyno-tq, .es-dyno-stock { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+.es-dyno-hp { stroke: var(--red); }
+.es-dyno-tq { stroke: #e8e8e8; }
+.es-dyno-stock { stroke: #555; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.is-estimate { stroke-dasharray: 7 5; opacity: .8; }
+.es-dyno figcaption, .es-cam figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; font-size: 12px; color: #8f8f8f; }
+.es-dyno figcaption i { display: inline-block; width: 14px; height: 2px; margin-right: -4px; }
+.es-dyno figcaption i.is-hp { background: var(--red); }
+.es-dyno figcaption i.is-tq { background: #e8e8e8; }
+.es-dyno figcaption i.is-stock { background: repeating-linear-gradient(90deg, #666 0 4px, transparent 4px 8px); }
+@media (max-width: 860px) {
+  .es-engine-grid { grid-template-columns: 1fr; }
+}
