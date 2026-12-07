@@ -172,6 +172,17 @@ async function store(key: string, data: ReportTexts) {
   await neon(process.env.DATABASE_URL)`INSERT INTO race_report_texts (key, data) VALUES (${key}, ${JSON.stringify(data)}::jsonb) ON CONFLICT (key) DO NOTHING`;
 }
 
+/**
+ * Stats, records and trivia are written from data, so the Spanish ones always come from the live
+ * report (a stored copy may predate a fix). A stored translation is only kept while it still lines up.
+ */
+const withCurrentData = (saved: ReportTexts, base: ReportTexts): ReportTexts => {
+  if (base.translator !== "data") return { ...saved, stats: base.stats, records: base.records, curiosities: base.curiosities };
+  const lines = (a: unknown[] = [], b: unknown[]) => a.length === b.length;
+  return lines(saved.stats, base.stats) && lines(saved.records, base.records) && lines(saved.curiosities, base.curiosities)
+    ? saved : { ...saved, stats: base.stats, records: base.records, curiosities: base.curiosities };
+};
+
 const fallback = (report: RaceReport, lang: Lang): ReportTexts => ({
   summary: dataSummary(report, lang),
   stats: report.stats,
@@ -191,7 +202,7 @@ export async function getReportTexts(report: RaceReport, lang: Lang, generate = 
   const key = `${report.season}-${report.round}-${lang}`;
   try {
     const saved = await stored(key);
-    if (saved || !generate) return saved ?? base;
+    if (saved || !generate) return saved ? withCurrentData(saved, base) : base;
 
     const spanishKey = `${report.season}-${report.round}-es`;
     let spanish = lang === "es" ? null : await stored(spanishKey);

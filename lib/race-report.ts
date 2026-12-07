@@ -115,15 +115,27 @@ async function jolpica(path: string, revalidate = FRESH_SECONDS): Promise<Raw> {
   return response.json();
 }
 
+/** Same as `jolpica`, retried twice: the season pages go out in bursts and Jolpica answers 429 when pushed. */
+async function jolpicaRetry(path: string): Promise<Raw> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await jolpica(path);
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+    }
+  }
+}
+
 /** Every result of the season, merged across pages (a race can be split between two pages). */
 async function seasonResults(season: number): Promise<Raw[]> {
-  const first = await jolpica(`/${season}/results.json?limit=100`);
+  const first = await jolpicaRetry(`/${season}/results.json?limit=100`);
   const total = Number(first.MRData?.total ?? 0);
   const pages = [first];
   for (let offset = 100; offset < total; offset += 300) {
     await new Promise(resolve => setTimeout(resolve, 1000)); // Jolpica allows four requests a second
     const batch = [offset, offset + 100, offset + 200].filter(o => o < total);
-    pages.push(...await Promise.all(batch.map(o => jolpica(`/${season}/results.json?limit=100&offset=${o}`))));
+    pages.push(...await Promise.all(batch.map(o => jolpicaRetry(`/${season}/results.json?limit=100&offset=${o}`))));
   }
   const byRound = new Map<number, Raw>();
   for (const page of pages) for (const race of page.MRData?.RaceTable?.Races ?? []) {
@@ -536,9 +548,13 @@ export async function getRaceReport(roundParam: string, seasonParam?: number): P
   ]);
   const scheduleLength: number = scheduleJson?.MRData?.RaceTable?.Races?.length ?? 0;
   const previousRaces = allRaces.filter(r => Number(r.round) < round);
+  // Debuts, firsts, career totals and "Nth different winner" all count the earlier rounds of the
+  // season. If any of them is missing (Jolpica down, rate-limited, a page lost) those texts would be
+  // wrong — a driver in his 24th race "debuting" — so they are left out instead.
+  const seasonLoaded = previousRaces.length === round - 1
+    && previousRaces.every((r, i) => Number(r.round) === i + 1 && r.Results.filter(didStart).length >= 10);
 
   // --- expectation (debutants are left out of the places ranking; their score has a floor)
-  const seasonLoaded = allRaces.length > 0 || round === 1;
   const debutants = new Set<string>(seasonLoaded ? results.filter(didStart).map(r => r.Driver.driverId as string).filter(id =>
     !baseline.drivers[id]?.starts && !previousRaces.some(p => p.Results.some((x: Raw) => x.Driver.driverId === id && didStart(x)))) : []);
   const expectation = expectationRows(results, debutants, consistencyScores(lapData?.times, stops));
@@ -703,11 +719,11 @@ export async function getRaceReport(roundParam: string, seasonParam?: number): P
   for (const r of previousRaces) addRace(before, r.Results);
   const after = new Map([...before].map(([k, v]) => [k, { ...v }]));
   addRace(after, results);
-  const records = [
+  const records = seasonLoaded ? [
     ...milestones(race, before, after, gridSource === "official"),
     ...constructorMilestones(race, previousRaces),
     ...seasonNotes(race, previousRaces)
-  ];
+  ] : [];
 
   // Links for every name the texts can mention: drivers, teams, record holders, races.
   const links: Record<string, string> = {};
@@ -778,7 +794,7 @@ export async function getRaceReport(roundParam: string, seasonParam?: number): P
     date: race.date,
     laps,
     gridSource,
-    complete: gridSource === "official" && Boolean(lapData) && stops.length > 0 && Boolean(fastest),
+    complete: seasonLoaded && gridSource === "official" && Boolean(lapData) && stops.length > 0 && Boolean(fastest),
     expectation,
     overtakes: { source, rows: overtakeRows, total: totalPasses },
     stats,
