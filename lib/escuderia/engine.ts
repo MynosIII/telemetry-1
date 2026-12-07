@@ -75,6 +75,23 @@ export type Game = {
   tree?: string[];
   /** Parts bought in Mercado Lento, by slot, for this class. */
   parts?: Partial<Record<Slot, string>>;
+  /** Teams the escudería keeps running in lower classes, each with its team principal. */
+  programs?: Program[];
+  /** Youth drivers under contract, racing in the programs. */
+  academy?: Youth[];
+  /** Kids the scouts found this season. */
+  scouts?: Youth[];
+  /** Team principals on the market. */
+  marketPrincipals?: Principal[];
+};
+
+export type Principal = { id: string; name: string; skill: number };
+export type Youth = Driver & { /** Ceiling the kid can reach. Hidden: the scouts give an estimate. */ pot: number; /** What the scouts think, in stars 1–5. */ stars: number };
+export type Program = {
+  cat: CatId;
+  principal: Principal | null;
+  points: number;
+  last: { pos: number | null; driver: string; money: number } | null;
 };
 
 export const SAVE_KEY = "telemetry-one:escuderia:v1";
@@ -462,6 +479,163 @@ export function releaseDriver(game: Game, id: string) {
   game.money -= releaseCost(game, driver);
   game.drivers = game.drivers.filter((d) => d.id !== id);
   game.marketDrivers.push(driver);
+}
+
+/* ---------- programs in lower classes, principals and the academy ---------- */
+
+const CAT_ORDER: CatId[] = ["kart", "f4", "f3", "f2", "f1"];
+
+/** Classes below the main team where a program can run. */
+export function programClasses(game: Game) {
+  return CAT_ORDER.slice(0, CAT_ORDER.indexOf(game.cat));
+}
+
+export function programOpenCost(catId: CatId) {
+  const c = category(catId);
+  return round100(c.entry + c.build * c.cars * 4);
+}
+
+export function principalWage(catId: CatId, skill: number) {
+  return round100(category(catId).staffScale * 1.1 * (0.35 + Math.pow(skill / 62, 2.2)));
+}
+
+/** What a program costs each round: running the car and paying its principal. */
+export function programRunCost(program: Program) {
+  const c = category(program.cat);
+  return round100(c.build * c.cars) + (program.principal ? principalWage(program.cat, program.principal.skill) : 0);
+}
+
+export function programBlock(game: Game, catId: CatId): string | null {
+  if (!programClasses(game).includes(catId)) return "Solo en categorías por debajo de la tuya";
+  if (game.programs?.some((p) => p.cat === catId)) return "Ya tenés un equipo ahí";
+  if ((game.programs?.length ?? 0) >= 2) return "Como mucho dos equipos aparte del principal";
+  if (game.money < programOpenCost(catId)) return "No alcanza la plata";
+  return null;
+}
+
+export function openProgram(game: Game, catId: CatId) {
+  if (programBlock(game, catId)) return;
+  game.money -= programOpenCost(catId);
+  game.programs = [...(game.programs ?? []), { cat: catId, principal: null, points: 0, last: null }];
+}
+
+export function closeProgram(game: Game, catId: CatId) {
+  game.programs = (game.programs ?? []).filter((p) => p.cat !== catId);
+}
+
+export function hirePrincipal(game: Game, catId: CatId, id: string) {
+  const program = game.programs?.find((p) => p.cat === catId);
+  const principal = game.marketPrincipals?.find((p) => p.id === id);
+  if (!program || !principal) return;
+  if (program.principal) game.marketPrincipals!.push(program.principal);
+  program.principal = principal;
+  game.marketPrincipals = game.marketPrincipals!.filter((p) => p.id !== id);
+}
+
+/** The kid races in the highest program their talent fits, and only one kid per program car. */
+export function programDrivers(game: Game, program: Program) {
+  const c = category(program.cat);
+  return (game.academy ?? []).filter((kid) => youthClass(game, kid) === program.cat).sort((a, b) => b.skill - a.skill).slice(0, c.cars);
+}
+
+/** Where a kid belongs: the highest open program whose field they can live with. */
+export function youthClass(game: Game, kid: Youth): CatId | null {
+  const open = (game.programs ?? []).map((p) => p.cat).sort((a, b) => CAT_ORDER.indexOf(b) - CAT_ORDER.indexOf(a));
+  for (const catId of open) if (kid.skill >= category(catId).driverRange[0] - 4) return catId;
+  return open.length ? open[open.length - 1] : null;
+}
+
+function rollScouts(game: Game) {
+  const used = usedNames(game);
+  const best = Math.max(0, ...(game.programs ?? []).map((p) => p.principal?.skill ?? 0));
+  game.scouts = [0, 1, 2, 3].map(() => {
+    const pot = Math.round(clamp(55 + gauss() * 14, 45, 97));
+    // A good principal reads talent better: the stars miss by less.
+    const error = gauss() * (1.2 - best / 120);
+    const stars = clamp(Math.round((pot - 35) / 12 + error), 1, 5);
+    return { id: newId("y"), name: personName(used), age: Math.round(rand(13, 15)), skill: Math.round(rand(28, 40)), cons: Math.round(rand(35, 90)), money: 0, minRep: 0, pot, stars };
+  });
+  game.marketPrincipals = [0, 1, 2].map((i) => ({ id: newId("p"), name: personName(used), skill: Math.round(clamp(35 + i * 18 + rand(-6, 10), 25, 95)) }));
+}
+
+export function youthFee(game: Game, kid: Youth) {
+  return round100(category("kart").driverScale * (0.04 + kid.stars * 0.03));
+}
+
+export function signYouthBlock(game: Game, kid: Youth): string | null {
+  if (!(game.programs ?? []).length) return "Primero abrí un equipo en una categoría menor";
+  if ((game.academy ?? []).length >= 4) return "La academia tiene lugar para cuatro";
+  if (game.money < youthFee(game, kid)) return "No alcanza la plata";
+  return null;
+}
+
+export function signYouth(game: Game, id: string) {
+  const kid = game.scouts?.find((k) => k.id === id);
+  if (!kid || signYouthBlock(game, kid)) return;
+  game.money -= youthFee(game, kid);
+  game.scouts = game.scouts!.filter((k) => k.id !== id);
+  game.academy = [...(game.academy ?? []), kid];
+}
+
+export function releaseYouth(game: Game, id: string) {
+  game.academy = (game.academy ?? []).filter((k) => k.id !== id);
+}
+
+/** Bring a kid up to the main team: they sign for half what the market would pay them. */
+export function promoteYouthBlock(game: Game, kid: Youth): string | null {
+  if (game.drivers.length >= cat(game).cars) return "No hay butaca libre en el equipo principal";
+  if (kid.skill < cat(game).driverRange[0] - 6) return `Todavía le falta para la ${cat(game).name}`;
+  return null;
+}
+
+export function promoteYouth(game: Game, id: string) {
+  const kid = game.academy?.find((k) => k.id === id);
+  if (!kid || promoteYouthBlock(game, kid)) return;
+  const value = driverValue(game.cat, kid.skill, game.rep);
+  const driver: Driver = { id: kid.id, name: kid.name, age: kid.age, skill: kid.skill, cons: kid.cons, money: value.money < 0 ? roundMoney(value.money * 0.5) : value.money, minRep: 0 };
+  game.academy = game.academy!.filter((k) => k.id !== id);
+  game.drivers.push(driver);
+}
+
+/** One round for every program: a simulated race, money in and out, and the kids learn. */
+function runPrograms(game: Game, lines: Line[], notes: string[]) {
+  for (const program of game.programs ?? []) {
+    const c = category(program.cat);
+    const kids = programDrivers(game, program);
+    const [lo, hi] = c.driverRange;
+    const boss = program.principal?.skill ?? 20;
+    const field = c.rivals + 1;
+    let best: { pos: number | null; driver: string } = { pos: null, driver: "" };
+    let points = 0;
+    for (const kid of kids) {
+      const drv = clamp(((kid.skill - lo) / (hi - lo)) * 100, -20, 120);
+      const score = (30 + boss * 0.55) * 0.55 + drv * 0.45 + gauss() * 12;
+      const out = Math.random() < c.dnf * 1.4;
+      let pos: number | null = null;
+      if (!out) {
+        pos = 1;
+        for (let i = 1; i < field; i++) if (50 + gauss() * 16 > score) pos += 1;
+      }
+      points += pos && pos <= 10 ? POINTS[pos - 1] : 0;
+      if (pos && (best.pos === null || pos < best.pos)) best = { pos, driver: kid.name };
+      if (!best.driver) best.driver = kid.name;
+      // Racing teaches: closer to the ceiling the slower, faster with a good principal. A class only takes a kid
+      // so far: past the best of its field they need to race higher up.
+      const ceiling = Math.min(kid.pot, hi + 6);
+      kid.skill = Math.min(ceiling, kid.skill + Math.max(0, ceiling - kid.skill) * 0.03 * (0.6 + boss / 100));
+    }
+    program.points += points;
+    const income = round100(c.sponsorScale * 0.45 + points * c.prizePerPoint);
+    const cost = programRunCost(program);
+    lines.push([`Equipo de ${c.short}: sponsors y premios`, income]);
+    lines.push([`Equipo de ${c.short}: autos y jefe de equipo`, -cost]);
+    program.last = { ...best, money: income - cost };
+    if (kids.length) notes.push(`${c.short}: ${best.pos ? `${best.driver} terminó ${best.pos}º` : `abandono de ${best.driver}`}.`);
+    else notes.push(`${c.short}: sin pilotos de la academia, el auto quedó en el taller.`);
+  }
+  // Kids without a seat only train, and learn much less.
+  const racing = new Set((game.programs ?? []).flatMap((program) => programDrivers(game, program).map((kid) => kid.id)));
+  for (const kid of game.academy ?? []) if (!racing.has(kid.id)) kid.skill = Math.min(kid.pot, kid.skill + Math.max(0, kid.pot - kid.skill) * 0.008);
 }
 
 /* ---------- workshop ---------- */
@@ -878,6 +1052,8 @@ export function applyRace(game: Game, grid: Entry[], finish: Finish[], extraNote
   lines.push(["Construcción y repuestos", -buildCost(game)]);
   for (const member of game.staff) lines.push([`Sueldo de ${member.name}`, -member.wage]);
   lines.push([`Alquiler: ${facility(game.tier).name.toLowerCase()}`, -facility(game.tier).rent]);
+  const programNotes: string[] = [];
+  runPrograms(game, lines, programNotes);
   const total = lines.reduce((sum, [, value]) => sum + value, 0);
   game.money += total;
 
@@ -888,7 +1064,7 @@ export function applyRace(game: Game, grid: Entry[], finish: Finish[], extraNote
   for (const r of mine) {
     notes.push(r.pos ? `${r.name}: largó ${r.grid}º y terminó ${r.pos}º.` : `${r.name}: largó ${r.grid}º y abandonó (${r.out!.toLowerCase()}).`);
   }
-  notes.push(...extraNotes);
+  notes.push(...extraNotes, ...programNotes);
   const focus = focusArea(game);
 
   game.ledger.unshift({ label: `${track.name} · temporada ${game.season}`, lines });
@@ -1037,6 +1213,10 @@ export function startSeason(game: Game, promote: boolean) {
     return { ...d, age, skill: Math.round(skill), ...driverValue(c.id, skill, game.rep) };
   }).slice(0, c.cars);
   for (const member of game.staff) member.wage = Math.max(member.wage, staffWage(game.cat, member.role, member.skill));
+  // Programs: one in the class the team just moved into folds into the main team.
+  game.programs = (game.programs ?? []).filter((p) => programClasses(game).includes(p.cat)).map((p) => ({ ...p, points: 0, last: null }));
+  game.academy = (game.academy ?? []).map((kid) => ({ ...kid, age: kid.age + 1, skill: Math.round(Math.min(kid.pot, kid.skill + rand(1, 3)) * 10) / 10 }));
+  rollScouts(game);
   rollRivals(game);
   rollDriverMarket(game);
   rollStaffMarket(game);
