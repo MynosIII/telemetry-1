@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { translate } from "./dictionary";
 import { seasonTeam, seasonTeamId, teamOrder } from "./season-teams";
+import { JOLPICA_HEADERS } from "@/lib/jolpica";
 
 /**
  * Season-long analysis for the Temporada section, built from Jolpica (results, qualifying, sprints,
@@ -16,7 +17,7 @@ async function getJson(path: string): Promise<Json> {
   let lastError: unknown;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      const response = await fetch(`${API_ROOT}${path}`, { next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(10_000) });
+      const response = await fetch(`${API_ROOT}${path}`, { headers: JOLPICA_HEADERS, next: { revalidate: REVALIDATE }, signal: AbortSignal.timeout(10_000) });
       if (response.status === 429) {
         await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
         continue;
