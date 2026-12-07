@@ -21,10 +21,7 @@ const sfx = mobile ? '-m' : '-d';
   await clip('setup', async () => {
     await s.click(p.locator('.pw-mode-row').first(), { after: 600 });
     await s.click(p.getByText('Franco Colapinto'), { after: 600 });
-    const sel = p.locator('.pw-select select');
-    await s.to(sel, { hover: 400 });
-    await sel.selectOption('italia');
-    await p.waitForTimeout(700);
+    await s.click(p.getByRole('radio', { name: 'GP de Italia' }), { after: 700 });
     await s.click(p.getByRole('button', { name: 'Seguir' }), { after: 600 });
     await s.click(p.locator('.pw-options button').first(), { after: 600 });
     await s.click(p.locator('.pw-options button').nth(1), { after: 500 });
