@@ -42,30 +42,30 @@ export const CATEGORIES: Category[] = [
   {
     id: "kart", name: "Karting", short: "Karting", rounds: 6, cars: 1, rivals: 13, minTier: 1,
     carRange: [6, 30], driverRange: [30, 66], entry: 0, sponsorScale: 5000, prizePerPoint: 120,
-    seasonPrize: [25000, 14000, 8000, 2000], driverScale: 45000, staffScale: 700, build: 700,
+    seasonPrize: [45000, 28000, 16000, 5000], driverScale: 45000, staffScale: 700, build: 700,
     weights: { motor: 0.45, chasis: 0.55, aero: 0, fiab: 0 }, dnf: 0.05, repGain: 0.7
   },
   {
     id: "f4", name: "Fórmula 4", short: "F4", rounds: 7, cars: 2, rivals: 9, minTier: 2,
-    carRange: [22, 46], driverRange: [42, 72], entry: 25000, sponsorScale: 20000, prizePerPoint: 900,
+    carRange: [22, 46], driverRange: [42, 72], entry: 15000, sponsorScale: 20000, prizePerPoint: 900,
     seasonPrize: [110000, 60000, 35000, 10000], driverScale: 160000, staffScale: 4500, build: 6000,
     weights: { motor: 0.35, chasis: 0.4, aero: 0.25, fiab: 0 }, dnf: 0.05, repGain: 0.8
   },
   {
     id: "f3", name: "Fórmula 3", short: "F3", rounds: 8, cars: 2, rivals: 9, minTier: 2,
-    carRange: [36, 58], driverRange: [52, 80], entry: 220000, sponsorScale: 60000, prizePerPoint: 3500,
+    carRange: [36, 58], driverRange: [52, 80], entry: 150000, sponsorScale: 60000, prizePerPoint: 3500,
     seasonPrize: [450000, 250000, 140000, 40000], driverScale: 550000, staffScale: 16000, build: 22000,
     weights: { motor: 0.3, chasis: 0.35, aero: 0.35, fiab: 0 }, dnf: 0.055, repGain: 0.9
   },
   {
     id: "f2", name: "Fórmula 2", short: "F2", rounds: 9, cars: 2, rivals: 10, minTier: 3,
-    carRange: [52, 76], driverRange: [62, 86], entry: 1000000, sponsorScale: 210000, prizePerPoint: 12000,
+    carRange: [52, 76], driverRange: [62, 86], entry: 500000, sponsorScale: 210000, prizePerPoint: 12000,
     seasonPrize: [1600000, 900000, 500000, 150000], driverScale: 1700000, staffScale: 55000, build: 80000,
     weights: { motor: 0.3, chasis: 0.3, aero: 0.4, fiab: 0 }, dnf: 0.06, repGain: 1
   },
   {
     id: "f1", name: "Fórmula 1", short: "F1", rounds: 12, cars: 2, rivals: 11, minTier: 4,
-    carRange: [68, 100], driverRange: [74, 96], entry: 5000000, sponsorScale: 1300000, prizePerPoint: 40000,
+    carRange: [68, 100], driverRange: [74, 96], entry: 2500000, sponsorScale: 1300000, prizePerPoint: 40000,
     seasonPrize: [30000000, 20000000, 14000000, 5000000], driverScale: 9000000, staffScale: 260000, build: 900000,
     weights: { motor: 0.32, chasis: 0.28, aero: 0.4, fiab: 0 }, dnf: 0.06, repGain: 1.1
   }
@@ -95,9 +95,9 @@ export type Facility = {
 
 export const FACILITIES: Facility[] = [
   { tier: 1, name: "Garage de barrio", blurb: "Una persiana, un banco y el kart arriba de dos caballetes.", cost: 0, rent: 300, cap: 30, size: [7, 6], designSlots: 1 },
-  { tier: 2, name: "Taller profesional", blurb: "Nave alquilada con piso pintado, compresor central y lugar para dos autos de fórmula.", cost: 60000, rent: 4000, cap: 55, size: [9, 7], designSlots: 1 },
-  { tier: 3, name: "Centro técnico", blurb: "Edificio propio con oficina de diseño, laboratorio y túnel de viento a escala.", cost: 1200000, rent: 30000, cap: 78, size: [11, 8], designSlots: 2 },
-  { tier: 4, name: "Fábrica", blurb: "Campus de Fórmula 1: producción de compuestos, banco de potencia y simulación a escala real.", cost: 10000000, rent: 300000, cap: 100, size: [13, 9], designSlots: 3 }
+  { tier: 2, name: "Taller profesional", blurb: "Nave alquilada con piso pintado, compresor central y lugar para dos autos de fórmula.", cost: 40000, rent: 4000, cap: 55, size: [9, 7], designSlots: 1 },
+  { tier: 3, name: "Centro técnico", blurb: "Edificio propio con oficina de diseño, laboratorio y túnel de viento a escala.", cost: 600000, rent: 30000, cap: 78, size: [11, 8], designSlots: 2 },
+  { tier: 4, name: "Fábrica", blurb: "Campus de Fórmula 1: producción de compuestos, banco de potencia y simulación a escala real.", cost: 4000000, rent: 300000, cap: 100, size: [13, 9], designSlots: 3 }
 ];
 
 export function facility(tier: number) {

@@ -861,7 +861,7 @@ export function focusArea(game: Game): Area | null {
 
 function develop(game: Game) {
   const team = designers(game);
-  const rate = (0.1 + team.reduce((sum, member) => sum + (member.skill / 100) * 0.07, 0)) * (1 + perkSum(game, (perk) => perk.dev));
+  const rate = (0.15 + team.reduce((sum, member) => sum + (member.skill / 100) * 0.07, 0)) * (1 + perkSum(game, (perk) => perk.dev));
   const focus = focusArea(game);
   for (const area of AREAS) {
     const gap = potential(game, area) - game.car[area];
