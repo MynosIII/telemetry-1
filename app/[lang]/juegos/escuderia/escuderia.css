@@ -287,3 +287,23 @@ label.es-field input { min-height: 42px; padding: 8px 12px; background: #0b0b0b;
 @media (max-width: 600px) {
   .ml-search { flex-basis: 100%; }
 }
+
+/* Programs and academy */
+.es-academy { grid-column: 1 / -1; }
+.es-programs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.es-program { display: grid; gap: 10px; align-content: start; padding: 14px; background: #101010; border: 1px solid #2a2a2a; border-radius: 6px; }
+.es-program h3 { margin: 0; font-size: 15px; }
+.es-program.is-closed { border-style: dashed; }
+.es-program > button { justify-self: start; }
+.es-principals { display: grid; gap: 6px; }
+.es-principals button { text-align: left; font-size: 12.5px; min-height: 34px; }
+.es-link { justify-self: start; background: none; border: 0; padding: 0; color: #8f8f8f; font-size: 12.5px; text-decoration: underline; cursor: pointer; }
+.es-kids { list-style: none; margin: 0; padding: 0; }
+.es-kids .es-person { grid-template-columns: minmax(0, 1fr) auto; }
+.es-kids .es-why { grid-column: 1 / -1; }
+@media (max-width: 560px) {
+  .es-kids .es-person { grid-template-columns: 1fr; }
+  .es-kids .es-person > button, .es-kids .es-actions { justify-self: start; }
+}
+.es-kids small { display: block; color: #8f8f8f; font-size: 12px; margin-top: 2px; }
+.es-why { grid-column: 1 / -1; color: #8f8f8f; font-size: 12px; font-style: normal; }

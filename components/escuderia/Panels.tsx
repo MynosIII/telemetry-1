@@ -16,6 +16,7 @@ import { Car3D, type Livery } from "./Car3D";
 import { GridView, WallView } from "./RaceDay";
 import { EngineShop } from "./EngineShop";
 import { DevTree } from "./DevTree";
+import { AcademyPanel } from "./Academy";
 import { runRace } from "@/lib/escuderia/race";
 import type { Entry } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
@@ -531,6 +532,7 @@ export function TeamTab({ game, act }: { game: Game; act: Act }) {
           );
         })}
       </section>
+      <AcademyPanel game={game} act={act} />
     </div>
   );
 }
