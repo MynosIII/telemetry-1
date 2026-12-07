@@ -138,11 +138,40 @@ function mount(
   scene.add(buildScenery(THREE, geo, world, centre.span, keep));
 
   // Cars.
+  const shadowMap = shadowTexture(THREE, keep);
   const cars = race.cars.map((car) => {
-    const model = buildCar(THREE, car, keep, profile.car);
+    const model = buildCar(THREE, car, keep, profile.car, shadowMap);
     scene.add(model);
-    return { car, model, lateral: 0 };
+    return { car, model, lateral: 0, lane: 0 };
   });
+
+  // Distance along the outline, so cars can be kept a car length apart and never drawn inside each other.
+  const n = geo.x.length;
+  const arc = new Float64Array(n + 1);
+  for (let i = 1; i <= n; i++) {
+    const a = world(i - 1);
+    const b = world(i);
+    arc[i] = arc[i - 1] + Math.hypot(b.x - a.x, b.z - a.z);
+  }
+  const lapLength = arc[n];
+  const arcAt = (index: number) => {
+    const k = ((index % n) + n) % n;
+    const i = Math.floor(k);
+    return arc[i] + (arc[i + 1] - arc[i]) * (k - i);
+  };
+  const indexAt = (distance: number) => {
+    const d = ((distance % lapLength) + lapLength) % lapLength;
+    let lo = 0;
+    let hi = n;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (arc[mid] <= d) lo = mid;
+      else hi = mid;
+    }
+    return lo + (d - arc[lo]) / Math.max(1e-6, arc[lo + 1] - arc[lo]);
+  };
+  const CAR_GAP = 5.6 * profile.car + 0.8 * k;
+  const LANE = 3.4 * k;
 
   const label = buildLabel(THREE, keep);
   scene.add(label.sprite);
@@ -182,29 +211,51 @@ function mount(
     last = now;
     const order = race.order;
 
-    for (const entry of cars) {
+    // Where every car goes: running cars in race order, each in a lane free of the cars already placed,
+    // or tucked a car length behind if none is.
+    const placed: { at: number; lane: number; lateral: number }[] = [];
+    const pitted: typeof cars = [];
+    const byOrder = [...cars].sort((a, b) => order.indexOf(a.car) - order.indexOf(b.car));
+    for (const entry of byOrder) {
       const { car, model } = entry;
       if (car.retired) { model.visible = false; continue; }
       model.visible = true;
-      let index: number;
-      let side = 0;
+      let at: number;
+      let side: number;
       if (car.inPit) {
-        // Pit lane: alongside the start straight.
-        index = 6 + (car.grid % 6) * 1.5;
+        // Pit lane: alongside the start straight, one behind the other.
+        at = 60 + pitted.length * CAR_GAP;
         side = -TRACK_WIDTH * 1.4;
+        pitted.push(entry);
       } else if (car.dist < 0) {
-        // On the grid, two by two behind the line.
-        index = geo.x.length - 3 - (car.grid - 1) * 1.1;
-        side = (car.grid % 2 ? 1 : -1) * 2.6 * k;
+        // On the grid, two by two and staggered behind the line.
+        at = lapLength - 12 - (car.grid - 1) * CAR_GAP * 0.9;
+        side = (car.grid % 2 ? 1 : -1) * LANE * 0.8;
       } else {
-        index = floatIndexAtFraction(geo, car.dist - Math.floor(car.dist));
-        // Side by side when two cars are on top of each other.
-        const pos = order.indexOf(car);
-        const ahead = order[pos - 1];
-        const close = ahead && !ahead.inPit && !ahead.retired && (ahead.dist - car.dist) * geo.length < 9 * k;
-        side = close ? (pos % 2 ? 2.4 : -2.4) * k : 0;
+        at = arcAt(floatIndexAtFraction(geo, car.dist - Math.floor(car.dist)));
+        const gap = (other: { at: number }) => {
+          let d = other.at - at;
+          if (d > lapLength / 2) d -= lapLength;
+          if (d < -lapLength / 2) d += lapLength;
+          return d;
+        };
+        const clash = (lane: number, room = CAR_GAP) => placed.find((other) => Math.abs(gap(other)) < room && (Math.abs(other.lane - lane) < 2.6 * k || Math.abs(other.lateral - lane) < 2.6 * k));
+        // Back to the racing line once there is clear room; otherwise keep the lane, then any free one.
+        const free = entry.lane !== 0 && !clash(0, CAR_GAP * 1.6) ? 0 : [entry.lane, 0, LANE, -LANE].find((lane) => !clash(lane));
+        if (free !== undefined) entry.lane = free;
+        else {
+          // Boxed in: sit right behind whoever is in our lane.
+          let blocker = clash(entry.lane);
+          for (let guard = 0; blocker && guard < cars.length; guard++) {
+            at = blocker.at - CAR_GAP;
+            blocker = clash(entry.lane);
+          }
+        }
+        side = entry.lane;
+        placed.push({ at, lane: entry.lane, lateral: entry.lateral });
       }
       entry.lateral += (side - entry.lateral) * Math.min(1, dt * 3);
+      const index = indexAt(at);
       const p = world(index);
       const h = heading(index);
       const nx = -Math.sin(h);
@@ -242,6 +293,15 @@ function mount(
       cam.lookAt(look);
     }
     lastMode = mode;
+    // A car right under the lens would fill the screen: leave it out until it moves away.
+    // In the chase view, cars between the lens and the followed car are left out as well.
+    const fwdX = Math.cos(camHeading);
+    const fwdZ = Math.sin(camHeading);
+    for (const entry of cars) {
+      if (entry === followed || !entry.model.visible) continue;
+      const rel = (entry.model.position.x - fp.x) * fwdX + (entry.model.position.z - fp.z) * fwdZ;
+      if (entry.model.position.distanceTo(cam.position) < 7 * k || (mode === "chase" && rel < -5 * k && rel > -22 * k)) entry.model.visible = false;
+    }
 
     label.set(followed.car.driver.code);
     label.sprite.position.set(fp.x, 4.2 * profile.car, fp.z);
@@ -444,56 +504,153 @@ function buildScenery(THREE: Three, geo: TrackGeometry, world: World, span: numb
   return group;
 }
 
-/** A stylised car: floor, tub, nose, sidepods, engine cover, wings, halo, helmet and four wheels. */
-function buildCar(THREE: Three, car: Car, keep: Keep, scale: number) {
+/**
+ * A low-poly car with 2026 proportions (5.4 m long, 3.4 m wheelbase, 1.9 m wide): a lofted tub and nose,
+ * undercut sidepods, an engine cover with airbox and fin, two-element front wing, rear and beam wing with
+ * endplates, halo, mirrors, suspension arms, wheels with rims and a soft shadow underneath. Nothing
+ * overlaps the wheels, so they can turn freely.
+ */
+function buildCar(THREE: Three, car: Car, keep: Keep, scale: number, shadowMap: THREE_NS.Texture) {
   const group = new THREE.Group();
-  const team = keep(new THREE.MeshLambertMaterial({ color: car.team.color, flatShading: true }));
-  const dark = keep(new THREE.MeshLambertMaterial({ color: "#16171a", flatShading: true }));
-  const tyre = keep(new THREE.MeshLambertMaterial({ color: "#0d0d0d", flatShading: true }));
-  const helmet = keep(new THREE.MeshLambertMaterial({ color: car.player ? "#f4f4f4" : "#c9c9c9", flatShading: true }));
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE_NS.Material) => {
-    const mesh = new THREE.Mesh(keep(new THREE.BoxGeometry(w, h, d)), mat);
+  const paint = keep(new THREE.MeshPhongMaterial({ color: car.team.color, shininess: 70, specular: "#666666" }));
+  const carbon = keep(new THREE.MeshPhongMaterial({ color: "#18191c", shininess: 30, specular: "#2a2a2a" }));
+  const rubber = keep(new THREE.MeshLambertMaterial({ color: "#111111" }));
+  const rim = keep(new THREE.MeshPhongMaterial({ color: "#3a3d42", shininess: 60 }));
+  const visor = keep(new THREE.MeshPhongMaterial({ color: "#0c0c0e", shininess: 90 }));
+  const helmet = keep(new THREE.MeshPhongMaterial({ color: car.player ? "#f4f4f4" : "#c9c9c9", shininess: 80 }));
+  const add = (geometry: THREE_NS.BufferGeometry, mat: THREE_NS.Material, x = 0, y = 0, z = 0) => {
+    const mesh = new THREE.Mesh(keep(geometry), mat);
     mesh.position.set(x, y, z);
     group.add(mesh);
     return mesh;
   };
-  box(4.9, 0.1, 1.5, 0, 0.12, 0, dark); // floor
-  box(2.6, 0.5, 0.78, 0.1, 0.45, 0, team); // tub
-  const nose = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.12, 0.36, 1.6, 4)), team);
-  nose.rotation.z = -Math.PI / 2;
-  nose.rotation.x = Math.PI / 4;
-  nose.position.set(2.15, 0.36, 0);
-  group.add(nose);
-  box(1.5, 0.42, 1.55, -0.2, 0.38, 0, team); // sidepods
-  box(1.8, 0.42, 0.5, -1.2, 0.78, 0, team); // engine cover
-  box(0.32, 0.06, 1.9, 2.85, 0.16, 0, dark); // front wing
-  box(0.36, 0.06, 1.95, 2.95, 0.24, 0, team);
-  box(0.4, 0.07, 1.05, -2.3, 1.1, 0, dark); // rear wing
-  box(0.4, 0.07, 1.05, -2.3, 0.95, 0, team);
-  box(0.08, 0.7, 0.08, -2.25, 0.62, 0.3, dark);
-  box(0.08, 0.7, 0.08, -2.25, 0.62, -0.3, dark);
-  box(0.9, 0.05, 0.08, 0.55, 0.95, 0, dark); // halo
-  const head = new THREE.Mesh(keep(new THREE.IcosahedronGeometry(0.2, 0)), helmet);
-  head.position.set(0.35, 0.82, 0);
-  group.add(head);
-  const wheelGeo = keep(new THREE.CylinderGeometry(0.36, 0.36, 0.4, 8));
-  const wheels: THREE_NS.Object3D[] = [];
-  for (const [x, z, w] of [[1.75, 0.86, 0.36], [1.75, -0.86, 0.36], [-1.6, 0.88, 0.44], [-1.6, -0.88, 0.44]] as const) {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, 0.36, z);
-    pivot.rotation.x = Math.PI / 2;
-    const wheel = new THREE.Mesh(wheelGeo, tyre);
-    wheel.scale.set(1, w / 0.4, 1);
-    pivot.add(wheel);
-    group.add(pivot);
-    wheels.push(pivot);
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, mat: THREE_NS.Material) => add(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+
+  // Shadow first, just above the kerbs so it never flickers against them.
+  const shadow = add(new THREE.PlaneGeometry(6.2, 2.5), keep(new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false })), -0.05, 0.03, 0);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = -1;
+
+  // Tub, nose and engine cover as one loft: [x, half width, bottom, top].
+  add(loft(THREE, [
+    [2.62, 0.07, 0.17, 0.25], [2.2, 0.14, 0.17, 0.38], [1.6, 0.21, 0.16, 0.52], [1.0, 0.3, 0.14, 0.62],
+    [0.6, 0.36, 0.12, 0.68], [0.05, 0.4, 0.12, 0.7], [-0.35, 0.36, 0.12, 0.97], [-0.75, 0.3, 0.14, 0.9],
+    [-1.3, 0.24, 0.16, 0.7], [-1.9, 0.16, 0.2, 0.52], [-2.35, 0.1, 0.22, 0.4]
+  ]), paint);
+  // Sidepods, undercut at the front and tapering into the coke bottle.
+  for (const side of [1, -1]) {
+    add(loft(THREE, [
+      [0.62, 0.04, 0.26, 0.42], [0.45, 0.22, 0.2, 0.5], [0.05, 0.26, 0.16, 0.52], [-0.55, 0.2, 0.15, 0.46], [-1.25, 0.06, 0.18, 0.34]
+    ]), paint, 0, 0, side * 0.44);
+    // Bargeboard-style floor edge in carbon, ahead of the rear wheels.
+    box(1.95, 0.04, 0.1, -0.1, 0.1, side * 0.74, carbon);
   }
-  group.userData.wheels = wheels;
+  // Floor, between the wheels.
+  box(2.4, 0.05, 1.42, 0, 0.08, 0, carbon);
+  box(0.5, 0.05, 0.9, -1.65, 0.1, 0, carbon); // diffuser
+  // Cockpit opening, driver and halo.
+  box(0.75, 0.02, 0.5, 0.32, 0.705, 0, carbon);
+  const head = add(new THREE.SphereGeometry(0.17, 10, 8), helmet, 0.22, 0.82, 0);
+  head.scale.set(1.15, 1, 0.95);
+  box(0.06, 0.06, 0.2, 0.39, 0.83, 0, visor);
+  const halo = add(new THREE.TorusGeometry(0.27, 0.03, 5, 14, Math.PI), carbon, 0.3, 0.9, 0);
+  halo.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  const pillar = box(0.04, 0.24, 0.05, 0.6, 0.79, 0, carbon);
+  pillar.rotation.z = -0.35;
+  for (const side of [1, -1]) {
+    box(0.12, 0.08, 0.16, 0.62, 0.76, side * 0.48, carbon); // mirrors
+    box(0.04, 0.12, 0.03, 0.62, 0.69, side * 0.42, carbon);
+  }
+  // Shark fin on the engine cover.
+  box(0.95, 0.16, 0.02, -1.05, 0.88, 0, paint);
+  // Front wing: two elements, endplates and the pylons from the nose.
+  box(0.32, 0.03, 1.72, 2.5, 0.12, 0, carbon);
+  box(0.2, 0.03, 1.66, 2.38, 0.2, 0, paint);
+  for (const side of [1, -1]) box(0.5, 0.2, 0.03, 2.45, 0.17, side * 0.86, carbon);
+  box(0.1, 0.12, 0.05, 2.45, 0.22, 0.06, carbon);
+  box(0.1, 0.12, 0.05, 2.45, 0.22, -0.06, carbon);
+  // Rear wing, beam wing, endplates and the central pylon.
+  box(0.34, 0.04, 1.0, -2.45, 0.92, 0, carbon);
+  box(0.22, 0.04, 1.0, -2.55, 1.02, 0, paint);
+  box(0.2, 0.03, 0.9, -2.3, 0.5, 0, carbon);
+  for (const side of [1, -1]) box(0.5, 0.46, 0.03, -2.47, 0.84, side * 0.51, carbon);
+  box(0.12, 0.5, 0.05, -2.35, 0.66, 0, carbon);
+  // Suspension arms from the tub to each upright.
+  const arm = (x: number, y: number, inner: number, outer: number, side: number) => {
+    const length = outer - inner;
+    box(0.05, 0.025, length, x, y, side * (inner + length / 2), carbon);
+  };
+  // Wheels with rims; front 0.30 m wide, rear 0.38 m.
+  const wheels: THREE_NS.Object3D[] = [];
+  const tyreGeo = (width: number) => keep(new THREE.CylinderGeometry(0.36, 0.36, width, 16));
+  const rimGeo = (width: number) => keep(new THREE.CylinderGeometry(0.22, 0.22, width + 0.012, 12));
+  for (const [x, width] of [[1.75, 0.3], [-1.65, 0.38]] as const) {
+    for (const side of [1, -1]) {
+      const z = side * (0.95 - width / 2);
+      const pivot = new THREE.Group();
+      pivot.position.set(x, 0.36, z);
+      pivot.rotation.x = Math.PI / 2;
+      pivot.add(new THREE.Mesh(tyreGeo(width), rubber));
+      pivot.add(new THREE.Mesh(rimGeo(width), rim));
+      group.add(pivot);
+      wheels.push(pivot);
+      const inner = x > 0 ? 0.2 : 0.14;
+      arm(x + 0.08, 0.46, inner, Math.abs(z) - width / 2, side);
+      arm(x - 0.08, 0.3, inner, Math.abs(z) - width / 2, side);
+    }
+  }
   group.scale.setScalar(scale);
   const outer = new THREE.Group();
   outer.add(group);
   outer.userData.wheels = wheels;
   return outer;
+}
+
+/** Closed solid through rounded cross-sections, each [x, half width, bottom, top], centred on z = 0. */
+function loft(THREE: Three, sections: [number, number, number, number][]) {
+  // Unit octagon-ish profile: flat bottom, rounded shoulders, narrower top.
+  const ring: [number, number][] = [[1, 0], [1, 0.55], [0.82, 0.88], [0.45, 1], [-0.45, 1], [-0.82, 0.88], [-1, 0.55], [-1, 0]];
+  const m = ring.length;
+  const positions: number[] = [];
+  const index: number[] = [];
+  for (const [x, half, bottom, top] of sections) {
+    for (const [u, v] of ring) positions.push(x, bottom + (top - bottom) * v, u * half);
+  }
+  for (let s = 0; s < sections.length - 1; s++) {
+    for (let k = 0; k < m; k++) {
+      const a = s * m + k;
+      const b = s * m + ((k + 1) % m);
+      const c = a + m;
+      const d = b + m;
+      index.push(a, c, b, b, c, d);
+    }
+  }
+  // End caps.
+  const last = (sections.length - 1) * m;
+  for (let k = 1; k < m - 1; k++) {
+    index.push(0, k, k + 1);
+    index.push(last, last + k + 1, last + k);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Soft oval shadow drawn once and shared by every car; the plane it sits on stretches it. */
+function shadowTexture(THREE: Three, keep: Keep) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gradient.addColorStop(0, "rgba(0,0,0,0.6)");
+  gradient.addColorStop(0.55, "rgba(0,0,0,0.4)");
+  gradient.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 64, 64);
+  return keep(new THREE.CanvasTexture(canvas));
 }
 
 function buildLabel(THREE: Three, keep: Keep) {
