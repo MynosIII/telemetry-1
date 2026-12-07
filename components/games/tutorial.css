@@ -1,0 +1,55 @@
+/* Game tutorials (components/games/GameTutorial.tsx). Same sober dark panels as the games. */
+
+.tut-open {
+  background: none; border: 0; padding: 4px; color: #9a9a9a; font: inherit; font-size: 13px; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.tut-open:hover { color: #fff; }
+
+.tut {
+  width: min(980px, calc(100vw / var(--site-zoom, 1) - 32px)); max-width: none; max-height: calc(100dvh / var(--site-zoom, 1) - 32px); padding: 0;
+  background: #0d0d0d; color: #ececec; border: 1px solid #2c2c2c; border-radius: 6px;
+}
+.tut::backdrop { background: rgba(0, 0, 0, .78); }
+.tut button { font-family: inherit; color: inherit; cursor: pointer; }
+
+.tut-box { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 18px; max-height: calc(100dvh / var(--site-zoom, 1) - 34px); }
+.tut-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tut-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.tut-skip {
+  background: none; border: 1px solid #3a3a3a; border-radius: 4px; padding: 8px 14px; font-size: 14px; font-weight: 650; white-space: nowrap;
+}
+.tut-skip:hover { border-color: #777; }
+
+.tut-media { min-height: 0; background: #050505; border: 1px solid #222; border-radius: 4px; overflow: hidden; }
+.tut-media video { display: block; width: 100%; height: auto; aspect-ratio: 1120 / 700; max-height: calc(100dvh / var(--site-zoom, 1) - 270px); object-fit: contain; background: #050505; }
+
+.tut-copy h3 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.tut-copy p { margin: 0; color: #b9b9b9; font-size: 14px; line-height: 1.45; max-width: 70ch; min-height: 2.9em; }
+
+.tut-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.tut-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.tut-steps button { display: block; width: 28px; height: 18px; padding: 0; background: none; border: 0; position: relative; }
+.tut-steps button::after { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 3px; background: #333; border-radius: 1px; }
+.tut-steps button[aria-current="step"]::after { background: var(--red); }
+.tut-steps button:hover::after { background: #666; }
+.tut-steps button[aria-current="step"]:hover::after { background: var(--red); }
+.tut-nav { display: flex; gap: 10px; }
+.tut-back, .tut-next { min-height: 40px; padding: 9px 18px; border-radius: 4px; font-size: 14px; font-weight: 650; }
+.tut-back { background: #151515; border: 1px solid #3a3a3a; }
+.tut-back:hover { border-color: #777; }
+.tut-next { background: var(--red); border: 1px solid var(--red); color: #fff !important; }
+.tut-next:hover { background: #c80500; }
+
+@media (max-width: 700px) {
+  .tut { width: calc(100vw / var(--site-zoom, 1)); height: calc(100dvh / var(--site-zoom, 1)); max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .tut-box { height: 100%; max-height: none; padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); gap: 10px; }
+  .tut-head h2 { font-size: 16px; }
+  .tut-skip { padding: 7px 12px; }
+  .tut-media { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+  .tut-media video { width: auto; height: 100%; max-width: 100%; max-height: none; aspect-ratio: 390 / 760; }
+  .tut-copy p { font-size: 14px; }
+  .tut-foot { flex-wrap: wrap; }
+  .tut-nav { flex: 1; justify-content: flex-end; }
+  .tut-next { flex: 1; max-width: 220px; }
+}
