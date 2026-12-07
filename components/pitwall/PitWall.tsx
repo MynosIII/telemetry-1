@@ -6,11 +6,36 @@ import { formatLap, mulberry32, rollTyreTruth, type Compound, type Stint, type T
 import { DIFFICULTIES, Race, disqualified, type Difficulty, type Weather } from "@/lib/pitwall/race";
 import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
 import { quickGrid, rollWeather } from "@/lib/pitwall/weekend";
+import { FlagIcon, MedalIcon, ShuffleIcon, SignalHighIcon, SignalLowIcon, SignalMediumIcon, ThumbsDownIcon, TrophyIcon } from "./icons";
 import { RaceView } from "./RaceView";
 import { LangContext, Tyre, useDocumentLang, useLang } from "./ui";
 import { GridPreview, Practice, QualifyingView, StrategyView } from "./WeekendViews";
 
 type GameMode = "casual" | "pro" | "champ";
+
+/** Free-licensed photos already used by the site's articles (see data/article-photo-provenance.json). */
+const MODE_PHOTOS: Record<GameMode, { src: string; credit: string }> = {
+  casual: { src: "/articles/photos/mercedes-w12.jpg", credit: "Lukas Raich, CC BY-SA 4.0" },
+  pro: { src: "/articles/photos/evolucion-volante-f1.jpg", credit: "Hullian111, CC BY-SA 4.0" },
+  champ: { src: "/articles/photos/red-bull-rb6.jpg", credit: "Andrew Griffith, CC BY 2.0" }
+};
+
+/** Drivers without a face photo in /drivers/faces. */
+const NO_FACE = new Set(["lindblad"]);
+
+export function DriverFace({ id, size = 48 }: { id: string; size?: number }) {
+  const driver = PIT_DRIVERS.find((x) => x.id === id)!;
+  const team = teamOf(driver.team);
+  const style = { width: size, height: size, "--team": team.color } as React.CSSProperties;
+  if (NO_FACE.has(id)) return <span className="pw-face is-empty" style={style} aria-hidden="true">{driver.code}</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="pw-face" style={style} src={`/drivers/faces/${id}.webp`} alt="" width={size} height={size} loading="lazy" />;
+}
+
+function TrackThumb({ id, className }: { id: string; className?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={`pw-track-thumb${className ? ` ${className}` : ""}`} src={`/games/pitwall/tracks/${id}.svg`} alt="" loading="lazy" />;
+}
 type Phase = "practice" | "quali" | "strategy" | "race" | "results";
 
 type Champ = {
@@ -269,8 +294,12 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
       <div className="pw-modes-list">
         {modes.map(([m, label, copy]) => (
           <button key={m} type="button" className="pw-mode-row" onClick={() => onPick(m)}>
-            <b>{label}</b>
-            <span>{copy}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={MODE_PHOTOS[m].src} alt="" />
+            <span className="pw-mode-copy">
+              <b>{label}</b>
+              <span>{copy}</span>
+            </span>
           </button>
         ))}
         {champ ? (
@@ -283,6 +312,7 @@ function Menu({ champ, onPick, onContinue, onStandings }: { champ: Champ | null;
           </div>
         ) : null}
       </div>
+      <p className="pw-credits">{t("Fotos: ", "Photos: ")}{(Object.values(MODE_PHOTOS)).map((photo) => photo.credit).join(" · ")}{t(", vía Wikimedia Commons.", ", via Wikimedia Commons.")}</p>
       <details className="pw-help">
         <summary>{t("Cómo se juega", "How to play")}</summary>
         <ul>
@@ -358,7 +388,13 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
         {steps.map(([key, label], i) => (
           <li key={key} className={i === index ? "is-current" : i < index ? "is-done" : undefined}>
             {i < index ? (
-              <button type="button" onClick={() => go(key)}><small>{label}</small><b>{summary[key]}</b></button>
+              <button type="button" onClick={() => go(key)}>
+                <small>{label}</small>
+                <b>
+                  {key === "driver" ? <DriverFace id={driver} size={20} /> : key === "race" && chosen && mode !== "champ" ? <TrackThumb id={chosen.id} className="is-tiny" /> : null}
+                  {summary[key]}
+                </b>
+              </button>
             ) : (
               <span><small>{label}</small>{i === index ? null : <b>—</b>}</span>
             )}
@@ -372,7 +408,8 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
           <div className="pw-drivers">
             {PIT_TEAMS.flatMap((team) => PIT_DRIVERS.filter((x) => x.team === team.id).map((x) => (
               <button key={x.id} type="button" aria-pressed={driver === x.id} style={{ "--team": team.color } as React.CSSProperties} onClick={() => { setDriver(x.id); go("race"); }}>
-                <b>{x.name}</b><small>{team.name}</small>
+                <DriverFace id={x.id} size={44} />
+                <span><b>{x.name}</b><small>{team.name}</small></span>
               </button>
             )))}
           </div>
@@ -400,13 +437,18 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
           ) : (
             <>
               <h3>{t("¿Dónde corremos?", "Where are we racing?")}</h3>
-              <label className="pw-select">
-                <span className="sr-only">{t("Gran Premio", "Grand Prix")}</span>
-                <select value={trackId} onChange={(event) => setTrackId(event.target.value)}>
-                  <option value="">{t("Al azar", "Random")}</option>
-                  {PIT_TRACKS.map((track) => <option key={track.id} value={track.id}>{lang === "en" ? track.en : track.es}</option>)}
-                </select>
-              </label>
+              <div className="pw-tracks" role="radiogroup" aria-label={t("Gran Premio", "Grand Prix")}>
+                <button type="button" role="radio" aria-checked={trackId === ""} onClick={() => setTrackId("")}>
+                  <ShuffleIcon size={40} className="pw-track-thumb is-icon" />
+                  <b>{t("Al azar", "Random")}</b>
+                </button>
+                {PIT_TRACKS.map((track) => (
+                  <button key={track.id} type="button" role="radio" aria-checked={trackId === track.id} onClick={() => setTrackId(track.id)}>
+                    <TrackThumb id={track.id} />
+                    <b>{lang === "en" ? track.en : track.es}</b>
+                  </button>
+                ))}
+              </div>
             </>
           )}
         </section>
@@ -417,8 +459,12 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
           <h3>{t("¿Cuántas vueltas?", "How many laps?")}</h3>
           <div className="pw-options">
             {RACE_LENGTHS.map((value) => (
-              <button key={value} type="button" aria-pressed={length === value} onClick={() => { setLength(value); go("rivals"); }}>
-                <b>{lengthLabel(value)}</b><small>{lengthNote[value]}</small>
+              <button key={value} type="button" className="pw-option-visual" aria-pressed={length === value} onClick={() => { setLength(value); go("rivals"); }}>
+                <span className="pw-laps-visual" aria-hidden="true">
+                  {chosen && mode !== "champ" ? <TrackThumb id={chosen.id} /> : <FlagIcon size={26} />}
+                  <i><em style={{ width: `${value === "short" ? 22 : value === "medium" ? 40 : 100}%` }} /></i>
+                </span>
+                <span><b>{lengthLabel(value)}</b><small>{lengthNote[value]}</small></span>
               </button>
             ))}
           </div>
@@ -430,8 +476,9 @@ function Setup({ mode, onBack, onStart }: { mode: GameMode; onBack: () => void; 
           <h3>{t("¿Qué tan buenos son los otros muros?", "How good are the other pit walls?")}</h3>
           <div className="pw-options">
             {DIFFICULTIES.map((value) => (
-              <button key={value} type="button" aria-pressed={difficulty === value} onClick={() => setDifficulty(value)}>
-                <b>{difficultyLabel[value][0]}</b><small>{difficultyLabel[value][1]}</small>
+              <button key={value} type="button" className="pw-option-visual" aria-pressed={difficulty === value} onClick={() => setDifficulty(value)}>
+                <span className="pw-level" aria-hidden="true">{value === "easy" ? <SignalLowIcon size={34} /> : value === "normal" ? <SignalMediumIcon size={34} /> : <SignalHighIcon size={34} />}</span>
+                <span><b>{difficultyLabel[value][0]}</b><small>{difficultyLabel[value][1]}</small></span>
               </button>
             ))}
           </div>
@@ -457,6 +504,8 @@ function WeekendBar({ weekend, champ, onQuit }: { weekend: Weekend; champ: Champ
   const current = steps.findIndex(([phase]) => phase === weekend.phase);
   return (
     <div className="pw-weekend-bar">
+      <DriverFace id={weekend.driver} size={40} />
+      <TrackThumb id={weekend.track.id} className="is-small" />
       <div>
         <strong>{lang === "en" ? weekend.track.en : weekend.track.es}</strong>
         <span>
@@ -469,6 +518,42 @@ function WeekendBar({ weekend, champ, onQuit }: { weekend: Weekend; champ: Champ
       </ol>
       <button type="button" className="pw-link" onClick={onQuit}>{t("Salir", "Quit")}</button>
     </div>
+  );
+}
+
+/**
+ * How the race went for the player's car, in one line the pit wall would say on the radio:
+ * a win, a podium or a big climb is celebrated; a crash, a disqualification or a big drop is owned.
+ */
+function Verdict({ mine, driver, summary }: { mine: ResultRow; driver: string; summary: string }) {
+  const { t, lang } = useLang();
+  const moved = mine.pos ? mine.grid - mine.pos : 0;
+  type Tone = "win" | "podium" | "good" | "plain" | "bad";
+  let tone: Tone = "plain";
+  let title = t("Carrera hecha", "Job done");
+  if (mine.pos === 1) { tone = "win"; title = t("¡Ganamos! ¡Qué carrera!", "We won! What a race!"); }
+  else if (mine.pos && mine.pos <= 3) { tone = "podium"; title = t(`¡Podio! P${mine.pos}`, `Podium! P${mine.pos}`); }
+  else if (mine.pos && (moved >= 5 || (moved >= 3 && mine.pos <= 10))) { tone = "good"; title = t(`Carrerón: ${moved} puestos ganados`, `Great drive: ${moved} places gained`); }
+  else if (!mine.pos) { tone = "bad"; title = mine.retired === disqualified(lang) ? t("Descalificados. Dolió.", "Disqualified. That hurts.") : t("Carrera para el olvido", "One to forget"); }
+  else if (moved <= -4) { tone = "bad"; title = t(`Día difícil: ${-moved} puestos perdidos`, `Tough day: ${-moved} places lost`); }
+  else if (mine.points) { tone = "plain"; title = t("En los puntos", "In the points"); }
+  const icon = tone === "win" ? <TrophyIcon size={30} /> : tone === "podium" || tone === "good" ? <MedalIcon size={30} /> : tone === "bad" ? <ThumbsDownIcon size={30} /> : <FlagIcon size={30} />;
+  const quote: Record<Tone, [string, string]> = {
+    win: ["Gracias, equipo. La estrategia fue perfecta.", "Thank you, guys. The strategy was perfect."],
+    podium: ["¡Podio! Buen trabajo desde el muro.", "Podium! Great job from the pit wall."],
+    good: ["Qué remontada. Bien leída la carrera.", "What a comeback. Well read race."],
+    plain: ["Gracias, equipo. Seguimos sumando.", "Thanks, guys. We keep learning."],
+    bad: ["Hoy no salió. Lo revisamos y volvemos.", "Not our day. We'll review it and come back."]
+  };
+  return (
+    <section className={`pw-verdict is-${tone}`} aria-live="polite">
+      <DriverFace id={driver} size={88} />
+      <div>
+        <h3>{icon}<span>{title}</span></h3>
+        <p className="pw-verdict-quote">“{quote[tone][lang === "en" ? 1 : 0]}”</p>
+        <p>{summary}</p>
+      </div>
+    </section>
   );
 }
 
@@ -497,8 +582,8 @@ function Results({ rows, weekend, title, champ, onAgain, onMenu, onStandings }: 
     <div className="pw-stage">
       <div className="pw-stage-head">
         <h2>{t("Resultado", "Result")} · {title}</h2>
-        <p>{summary}{mine.points ? t(` ${mine.points} puntos.`, ` ${mine.points} points.`) : ""}</p>
       </div>
+      <Verdict mine={mine} driver={weekend.driver} summary={`${summary}${mine.points ? t(` ${mine.points} puntos.`, ` ${mine.points} points.`) : ""}`} />
       <section className="replay-panel pw-results">
         <table>
           <thead>
