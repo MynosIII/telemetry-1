@@ -515,3 +515,15 @@
   .pw-end { gap: 6px; }
   .pw-end-line { font-size: 13px; }
 }
+
+/* Results: grid slot and places gained beside each car; sharing a race. */
+.pitwall .pw-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pitwall .pw-dim { color: #8a8a8a; }
+.pitwall .pw-moved { font-weight: 700; }
+.pw-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #262626; }
+.pw-share > span { margin-right: 6px; color: #9a9a9a; font-size: 13px; }
+.pw-share .pw-button { min-height: 36px; padding: 7px 14px; font-size: 13px; }
+.pw-share small { flex-basis: 100%; color: #9a9a9a; font-size: 12px; word-break: break-all; }
+.pw-challenge { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 0 0 14px; }
+.pw-challenge p { margin: 0; color: #d6d6d6; font-size: 15px; }
+.pw-challenge .pw-primary, .pitwall-page .pw-actions .pw-button { display: inline-flex; align-items: center; text-decoration: none; }

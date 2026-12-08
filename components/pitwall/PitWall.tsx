@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PIT_DRIVERS, PIT_TEAMS, PIT_TRACKS, POINTS, RACE_LENGTHS, championshipCalendar, lapsFor, teamOf, trackById, withLength, type PitTrack, type RaceLength } from "@/lib/pitwall/data";
-import { formatLap, mulberry32, rollTyreTruth, type Compound, type Stint, type TyreTruth } from "@/lib/pitwall/model";
-import { DIFFICULTIES, Race, disqualified, type Difficulty, type Weather } from "@/lib/pitwall/race";
+import { PIT_DRIVERS, PIT_TEAMS, PIT_TRACKS, RACE_LENGTHS, championshipCalendar, lapsFor, teamOf, trackById, withLength, type PitTrack, type RaceLength } from "@/lib/pitwall/data";
+import { mulberry32, rollTyreTruth, type Compound, type Stint, type TyreTruth } from "@/lib/pitwall/model";
+import { DIFFICULTIES, Race, type Difficulty, type Weather } from "@/lib/pitwall/race";
 import { buildTrack, loadCircuits, type TrackGeometry } from "@/lib/pitwall/track";
 import { quickGrid, rollWeather } from "@/lib/pitwall/weekend";
+import { SHARE_ID, parseSharedRace, type SharedRace } from "@/lib/pitwall/shared";
 import { GameTutorial, TutorialButton } from "@/components/games/GameTutorial";
 import { PITWALL_TUTORIAL } from "@/components/games/tutorials";
-import { FlagIcon, MedalIcon, ShuffleIcon, SignalHighIcon, SignalLowIcon, SignalMediumIcon, ThumbsDownIcon, TrophyIcon } from "./icons";
+import { FlagIcon, ShuffleIcon, SignalHighIcon, SignalLowIcon, SignalMediumIcon } from "./icons";
+import { DriverFace, ResultTable, ShareRace, Verdict, pointsFor, resultSummary, type ResultRow } from "./RaceResult";
 import { RaceView } from "./RaceView";
-import { LangContext, Tyre, useDocumentLang, useLang } from "./ui";
+import { LangContext, useDocumentLang, useLang } from "./ui";
 import { GridPreview, Practice, QualifyingView, StrategyView } from "./WeekendViews";
 
 type GameMode = "casual" | "pro" | "champ";
@@ -21,20 +23,6 @@ const MODE_SHOTS: Record<GameMode, string> = {
   pro: "/games/pitwall/modes/pro.jpg",
   champ: "/games/pitwall/modes/champ.jpg"
 };
-
-/** Drivers without a face photo in /drivers/faces. */
-const NO_FACE = new Set(["lindblad"]);
-/** Archive ids that differ from the game's: "verstappen" in the archive is Jos, Max is "max_verstappen". */
-const FACE_FILE: Record<string, string> = { verstappen: "max_verstappen" };
-
-export function DriverFace({ id, size = 48 }: { id: string; size?: number }) {
-  const driver = PIT_DRIVERS.find((x) => x.id === id)!;
-  const team = teamOf(driver.team);
-  const style = { width: size, height: size, "--team": team.color } as React.CSSProperties;
-  if (NO_FACE.has(id)) return <span className="pw-face is-empty" style={style} aria-hidden="true">{driver.code}</span>;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img className="pw-face" style={style} src={`/drivers/faces/${FACE_FILE[id] ?? id}.webp`} alt="" width={size} height={size} loading="lazy" />;
-}
 
 function TrackThumb({ id, className }: { id: string; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -70,9 +58,12 @@ type Weekend = {
   weekendFormat: boolean;
   length: RaceLength;
   difficulty: Difficulty;
+  /** A shared race replayed: the same race luck as the one that was shared. */
+  raceSeed?: number;
 };
 
-type ResultRow = { id: string; pos: number | null; gap: number; lapsDown: number; retired: string | null; stints: Compound[]; points: number; grid: number; best: number | null };
+/** The shared race the player came from, to compare at the end. */
+type Challenge = { track: string; driver: string; pos: number | null };
 
 const SAVE_KEY = "telemetry-one:pitwall:championship";
 
@@ -108,7 +99,7 @@ export function PitWall() {
   );
 }
 
-function newWeekend(mode: GameMode, base: PitTrack, driver: string, weekendFormat: boolean, length: RaceLength, difficulty: Difficulty, fixedSeed?: number): Weekend {
+function newWeekend(mode: GameMode, base: PitTrack, driver: string, weekendFormat: boolean, length: RaceLength, difficulty: Difficulty, fixedSeed?: number, raceSeed?: number): Weekend {
   const track = withLength(base, length);
   const seed = fixedSeed ?? Math.floor(Math.random() * 1e9);
   const random = mulberry32(seed ^ 0x9e3779b9);
@@ -116,7 +107,7 @@ function newWeekend(mode: GameMode, base: PitTrack, driver: string, weekendForma
   const weather = rollWeather(track, random);
   const known = mode === "casual" ? { SOFT: truth.SOFT, MEDIUM: truth.MEDIUM, HARD: truth.HARD } : {};
   const phase: Phase = weekendFormat ? "practice" : "strategy";
-  return { mode, track, driver, seed, truth, weather, known, grid: weekendFormat ? null : quickGrid(track, random).map((e) => e.id), phase, weekendFormat, length, difficulty };
+  return { mode, track, driver, seed, truth, weather, known, grid: weekendFormat ? null : quickGrid(track, random).map((e) => e.id), phase, weekendFormat, length, difficulty, raceSeed };
 }
 
 function Game() {
@@ -132,6 +123,24 @@ function Game() {
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => setChamp(loadChamp()), []);
+
+  // A shared race link (/juegos/pitwall?carrera=<id>) starts that same weekend: same GP, driver, grid, weather and luck.
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("carrera");
+    if (!id || !SHARE_ID.test(id)) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    fetch(`/api/pitwall/carreras/${id}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const shared = parseSharedRace(data);
+        if (!shared) return;
+        const mine = shared.rows.find((row) => row.id === shared.driver)!;
+        setChallenge({ track: shared.track, driver: shared.driver, pos: mine.pos });
+        startWeekend(shared.casual ? "casual" : "pro", shared.track, shared.driver, shared.weekend, shared.length, shared.difficulty, shared.seed, shared.raceSeed);
+      })
+      .catch(() => undefined);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Each new step starts at the top of the game, with the site header out of the way.
   const phase = weekend?.phase;
@@ -157,9 +166,9 @@ function Game() {
     scrollTop();
   };
 
-  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean, length: RaceLength, difficulty: Difficulty, seed?: number) => {
+  const startWeekend = (m: GameMode, trackId: string | null, driver: string, format: boolean, length: RaceLength, difficulty: Difficulty, seed?: number, raceSeed?: number) => {
     const track = trackId ? trackById(trackId) : PIT_TRACKS[Math.floor(Math.random() * PIT_TRACKS.length)];
-    setWeekend(newWeekend(m, track, driver, format, length, difficulty, seed));
+    setWeekend(newWeekend(m, track, driver, format, length, difficulty, seed, raceSeed));
     setRace(null);
     setResults(null);
     setScreen("weekend");
@@ -170,7 +179,7 @@ function Game() {
     if (!weekend || !geo || !weekend.grid) return;
     setRace(new Race({
       track: weekend.track, geo, lang, grid: weekend.grid, player: weekend.driver, truth: weekend.truth,
-      plan, fuel, weather: weekend.weather, seed: weekend.seed + 7, casual: weekend.mode === "casual", difficulty: weekend.difficulty
+      plan, fuel, weather: weekend.weather, seed: weekend.raceSeed ?? weekend.seed + 7, casual: weekend.mode === "casual", difficulty: weekend.difficulty
     }));
     go({ phase: "race" });
   };
@@ -193,7 +202,7 @@ function Game() {
       const pos = row.retired ? null : ++scored;
       return {
         id: row.car.driver.id, pos, gap: row.gap, lapsDown: row.lapsDown, retired: row.retired,
-        stints: row.car.stints.map((s) => s.compound), points: pos && pos <= 10 ? POINTS[pos - 1] : 0, grid: row.car.grid, best: row.car.bestLap
+        stints: row.car.stints.map((s) => s.compound), points: pointsFor(pos), grid: row.car.grid, best: row.car.bestLap
       };
     });
     setResults(rows);
@@ -286,6 +295,12 @@ function Game() {
               weekend={weekend}
               title={title}
               champ={weekend.mode === "champ" ? champ : null}
+              share={{
+                v: 1, track: weekend.track.id, driver: weekend.driver, length: weekend.length, difficulty: weekend.difficulty,
+                weekend: weekend.weekendFormat, casual: weekend.mode === "casual", seed: weekend.seed, raceSeed: race?.cfg.seed ?? weekend.seed + 7,
+                rows: results.map(({ id, pos, grid, retired, gap, lapsDown, stints, best }) => ({ id, pos, grid, retired, gap, lapsDown, stints, best }))
+              }}
+              challenge={challenge}
               onRestart={restartRace}
               onOther={() => startWeekend(weekend.mode, PIT_TRACKS.filter((track) => track.id !== weekend.track.id)[Math.floor(Math.random() * (PIT_TRACKS.length - 1))].id, weekend.driver, weekend.weekendFormat, weekend.length, weekend.difficulty)}
               onMenu={() => { setWeekend(null); setScreen("menu"); }}
@@ -538,95 +553,32 @@ function WeekendBar({ weekend, champ, onQuit }: { weekend: Weekend; champ: Champ
   );
 }
 
-/**
- * How the race went for the player's car, in one line the pit wall would say on the radio:
- * a win, a podium or a big climb is celebrated; a crash, a disqualification or a big drop is owned.
- */
-function Verdict({ mine, driver, summary }: { mine: ResultRow; driver: string; summary: string }) {
-  const { t, lang } = useLang();
-  const moved = mine.pos ? mine.grid - mine.pos : 0;
-  type Tone = "win" | "podium" | "good" | "plain" | "bad";
-  let tone: Tone = "plain";
-  let title = t("Carrera hecha", "Job done");
-  if (mine.pos === 1) { tone = "win"; title = t("¡Ganamos! ¡Qué carrera!", "We won! What a race!"); }
-  else if (mine.pos && mine.pos <= 3) { tone = "podium"; title = t(`¡Podio! P${mine.pos}`, `Podium! P${mine.pos}`); }
-  else if (mine.pos && (moved >= 5 || (moved >= 3 && mine.pos <= 10))) { tone = "good"; title = t(`Carrerón: ${moved} puestos ganados`, `Great drive: ${moved} places gained`); }
-  else if (!mine.pos) { tone = "bad"; title = mine.retired === disqualified(lang) ? t("Descalificados. Dolió.", "Disqualified. That hurts.") : t("Carrera para el olvido", "One to forget"); }
-  else if (moved <= -4) { tone = "bad"; title = t(`Día difícil: ${-moved} puestos perdidos`, `Tough day: ${-moved} places lost`); }
-  else if (mine.points) { tone = "plain"; title = t("En los puntos", "In the points"); }
-  const icon = tone === "win" ? <TrophyIcon size={30} /> : tone === "podium" || tone === "good" ? <MedalIcon size={30} /> : tone === "bad" ? <ThumbsDownIcon size={30} /> : <FlagIcon size={30} />;
-  const quote: Record<Tone, [string, string]> = {
-    win: ["Gracias, equipo. La estrategia fue perfecta.", "Thank you, guys. The strategy was perfect."],
-    podium: ["¡Podio! Buen trabajo desde el muro.", "Podium! Great job from the pit wall."],
-    good: ["Qué remontada. Bien leída la carrera.", "What a comeback. Well read race."],
-    plain: ["Gracias, equipo. Seguimos sumando.", "Thanks, guys. We keep learning."],
-    bad: ["Hoy no salió. Lo revisamos y volvemos.", "Not our day. We'll review it and come back."]
-  };
-  return (
-    <section className={`pw-verdict is-${tone}`} aria-live="polite">
-      <DriverFace id={driver} size={88} />
-      <div>
-        <h3>{icon}<span>{title}</span></h3>
-        <p className="pw-verdict-quote">“{quote[tone][lang === "en" ? 1 : 0]}”</p>
-        <p>{summary}</p>
-      </div>
-    </section>
-  );
-}
-
-function Results({ rows, weekend, title, champ, onRestart, onOther, onMenu, onStandings }: {
-  rows: ResultRow[]; weekend: Weekend; title: string; champ: Champ | null; onRestart: () => void; onOther: () => void; onMenu: () => void; onStandings: () => void;
+function Results({ rows, weekend, title, champ, share, challenge, onRestart, onOther, onMenu, onStandings }: {
+  rows: ResultRow[]; weekend: Weekend; title: string; champ: Champ | null; share: SharedRace; challenge: Challenge | null;
+  onRestart: () => void; onOther: () => void; onMenu: () => void; onStandings: () => void;
 }) {
   const { t, lang } = useLang();
   const mine = rows.find((row) => row.id === weekend.driver)!;
   const d = PIT_DRIVERS.find((x) => x.id === weekend.driver)!;
-  const moved = mine.pos ? mine.grid - mine.pos : 0;
-  const summary = mine.pos
-    ? t(`${d.name}: largó P${mine.grid} y terminó P${mine.pos}${moved > 0 ? `, ${moved} ${moved === 1 ? "puesto" : "puestos"} ganados` : moved < 0 ? `, ${-moved} ${moved === -1 ? "puesto" : "puestos"} perdidos` : ""}.`,
-        `${d.name}: started P${mine.grid} and finished P${mine.pos}${moved > 0 ? `, gained ${moved}` : moved < 0 ? `, lost ${-moved}` : ""}.`)
-    : mine.retired === disqualified(lang)
-      ? t(`${d.name} fue descalificado: terminó sin usar dos compuestos de seco.`, `${d.name} was disqualified: finished without using two dry compounds.`)
-      : t(`${d.name} no terminó (${mine.retired?.toLowerCase()}).`, `${d.name} did not finish (${mine.retired?.toLowerCase()}).`);
-  const share = () => {
-    const text = mine.pos
-      ? t(`PitWall · ${title}: P${mine.pos} con ${d.name} (largó P${mine.grid}).`, `PitWall · ${title}: P${mine.pos} with ${d.name} (started P${mine.grid}).`)
-      : t(`PitWall · ${title}: abandono con ${d.name}.`, `PitWall · ${title}: DNF with ${d.name}.`);
-    const url = `${window.location.origin}/juegos/pitwall`;
-    window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
-  };
+  let summary = resultSummary(mine, weekend.driver, lang);
+  if (challenge && challenge.track === weekend.track.id && challenge.driver === weekend.driver) {
+    summary += challenge.pos
+      ? t(` En la carrera compartida: P${challenge.pos}.`, ` In the shared race: P${challenge.pos}.`)
+      : t(" En la carrera compartida: abandono.", " In the shared race: DNF.");
+  }
+  const text = mine.pos
+    ? t(`PitWall · ${title}: P${mine.pos} con ${d.name} (largó P${mine.grid}).`, `PitWall · ${title}: P${mine.pos} with ${d.name} (started P${mine.grid}).`)
+    : t(`PitWall · ${title}: abandono con ${d.name}.`, `PitWall · ${title}: DNF with ${d.name}.`);
   const finished = champ && champ.round >= champ.rounds.length;
   return (
     <div className="pw-stage">
       <div className="pw-stage-head">
         <h2>{t("Resultado", "Result")} · {title}</h2>
       </div>
-      <Verdict mine={mine} driver={weekend.driver} summary={`${summary}${mine.points ? t(` ${mine.points} puntos.`, ` ${mine.points} points.`) : ""}`} />
-      <section className="replay-panel pw-results">
-        <table>
-          <thead>
-            <tr><th>P</th><th>{t("Piloto", "Driver")}</th><th className="pw-hide-sm">{t("Equipo", "Team")}</th><th>{t("Diferencia", "Gap")}</th><th>{t("Neumáticos", "Tyres")}</th><th className="pw-hide-sm">{t("Mejor vuelta", "Best lap")}</th><th>{t("Pts", "Pts")}</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const driver = PIT_DRIVERS.find((x) => x.id === row.id)!;
-              const team = teamOf(driver.team);
-              return (
-                <tr key={row.id} className={row.id === weekend.driver ? "is-player" : undefined}>
-                  <td>{row.pos ?? "—"}</td>
-                  <td><span className="tower-driver"><i style={{ background: team.color }} /><b>{driver.name}</b></span></td>
-                  <td className="pw-hide-sm">{team.name}</td>
-                  <td><code>{row.retired ? row.retired : row.pos === 1 ? t("Ganador", "Winner") : row.lapsDown ? `+${row.lapsDown} ${row.lapsDown === 1 ? t("vuelta", "lap") : t("vueltas", "laps")}` : `+${row.gap.toFixed(3)}`}</code></td>
-                  <td><span className="pw-stint-chips">{row.stints.map((c, i) => <Tyre key={i} compound={c} />)}</span></td>
-                  <td className="pw-hide-sm"><code>{formatLap(row.best)}</code></td>
-                  <td>{row.points || ""}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
+      <Verdict mine={mine} driver={weekend.driver} summary={summary} />
+      <ResultTable rows={rows} player={weekend.driver} />
+      <ShareRace key={`${share.seed}-${share.track}`} race={share} text={text} />
       <div className="pw-actions">
-        <button type="button" className="pw-button" onClick={share}>{t("Compartir en X", "Share on X")}</button>
         {champ ? (
           <>
             <button type="button" className="pw-button" onClick={onMenu}>{t("Menú", "Menu")}</button>
