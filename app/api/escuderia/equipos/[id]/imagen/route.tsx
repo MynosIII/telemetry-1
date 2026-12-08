@@ -49,7 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: portrait ? 56 : 46, fontWeight: 700 }}>{team.name}</div>
-            <div style={{ display: "flex", fontSize: portrait ? 26 : 22, color: team.over ? "#ff6b5e" : MUTED, marginTop: 4 }}>Escudería · {teamHeadline(team)}</div>
+            <div style={{ display: "flex", fontSize: portrait ? 26 : 22, color: team.over ? "#ff6b5e" : MUTED, marginTop: 4 }}>Scuderia · {teamHeadline(team)}</div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 20, fontWeight: 700 }}>

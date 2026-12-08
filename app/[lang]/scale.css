@@ -112,7 +112,7 @@ html[data-header="hidden"] .site-header:not(:focus-within) { transform: translat
 
 /* Escudería featured block: same layout, in black and green. */
 .escuderia-feature { background: #08100b; border-top: 1px solid #16301f; }
-.escuderia-feature::before { content: "E"; color: #2e9e4f0a; }
+.escuderia-feature::before { content: "S"; color: #2e9e4f0a; }
 .escuderia-feature h2 { color: #fff; }
 .escuderia-feature .predestinato-lede { color: #cfe0d4; }
 .escuderia-feature ul { border-top-color: #1f4029; }

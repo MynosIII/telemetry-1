@@ -26,7 +26,7 @@ const load = (id: string) => getShare("escuderia", id, parseSharedTeam).catch(()
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const team = await load(id);
-  if (!team) return { title: "Escudería" };
+  if (!team) return { title: "Scuderia" };
   const title = `${team.name} · ${teamHeadline(team)}`;
   const description = "Una escudería que arrancó en un garage de karting. Mirá hasta dónde llegó y armá la tuya.";
   const image = `/api/escuderia/equipos/${id}/imagen`;

@@ -7,7 +7,7 @@ import "../pitwall/pitwall.css";
 import "./escuderia.css";
 
 export const metadata: Metadata = {
-  title: "Escudería",
+  title: "Scuderia",
   description: "Llevá un equipo del karting a la Fórmula 1: taller, ingenieros, pilotos, sponsors y plata, fecha por fecha."
 };
 
