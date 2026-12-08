@@ -171,7 +171,7 @@
  },
  "arvid_lindblad": {
   "name": "Arvid Lindblad",
-  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Arvid%20Lindblad%20at%20the%20Red%20Bull%20Fan%20Zone%20%E2%80%93%20Crown%20Riverwalk%2C%20Melbourne%20%28028A7869%29%20%28cropped%29.jpg?width=600"
+  "url": "/drivers/photos/arvid_lindblad.jpg"
  },
  "ascari": {
   "name": "Alberto Ascari",
@@ -2094,7 +2094,7 @@
  },
  "lindblad": {
   "name": "Arvid Lindblad",
-  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Arvid%20Lindblad%20at%20the%20Red%20Bull%20Fan%20Zone%20%E2%80%93%20Crown%20Riverwalk%2C%20Melbourne%20%28028A7869%29%20%28cropped%29.jpg?width=600"
+  "url": "/drivers/photos/arvid_lindblad.jpg"
  },
  "lippi": {
   "name": "Roberto Lippi",
@@ -2797,6 +2797,10 @@
   "name": "Ian Raby",
   "url": "/drivers/photos/raby.png"
  },
+ "rafael_camara": {
+  "name": "Rafael Câmara",
+  "url": "/drivers/photos/rafael_camara.jpg"
+ },
  "rahal": {
   "name": "Bobby Rahal",
   "url": "/drivers/photos/rahal.jpg"
@@ -2972,6 +2976,10 @@
  "ryan": {
   "name": "Peter Ryan",
   "url": "/drivers/photos/ryan.png"
+ },
+ "ryo_hirakawa": {
+  "name": "Ryo Hirakawa",
+  "url": "/drivers/photos/ryo_hirakawa.jpg"
  },
  "said": {
   "name": "Bob Said",

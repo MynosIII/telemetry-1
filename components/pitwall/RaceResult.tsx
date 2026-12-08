@@ -16,7 +16,7 @@ export function pointsFor(pos: number | null) {
 }
 
 /** Drivers without a face photo in /drivers/faces. */
-const NO_FACE = new Set(["lindblad"]);
+const NO_FACE = new Set<string>();
 /** Archive ids that differ from the game's: "verstappen" in the archive is Jos, Max is "max_verstappen". */
 const FACE_FILE: Record<string, string> = { verstappen: "max_verstappen" };
 
