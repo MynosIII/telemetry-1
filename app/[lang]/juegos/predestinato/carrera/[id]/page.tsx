@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GameNav } from "@/components/GameNav";
 import { notFound } from "next/navigation";
 import { GameLogo } from "@/components/GameLogo";
 import { ShareButtons } from "@/components/games/ShareButtons";
@@ -67,9 +68,7 @@ export default async function SharedCareerPage({ params }: Props) {
             <h1>{predestinato.title}</h1>
           </div>
         </div>
-        <div className="embed-actions">
-          <Link href="/juegos">← {t("JUEGOS", "GAMES")}</Link>
-        </div>
+        <GameNav />
       </div>
       <div className="pd-shared">
         <header className="pd-head">

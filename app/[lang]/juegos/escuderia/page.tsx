@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { GameNav } from "@/components/GameNav";
 import { GameLogo } from "@/components/GameLogo";
 import { Escuderia } from "@/components/escuderia/Escuderia";
 import { escuderia } from "@/lib/games";
@@ -22,9 +22,7 @@ export default function EscuderiaPage() {
             <h1>{escuderia.title}</h1>
           </div>
         </div>
-        <div className="embed-actions">
-          <Link href="/juegos">← JUEGOS</Link>
-        </div>
+        <GameNav />
       </div>
       <Escuderia />
     </main>

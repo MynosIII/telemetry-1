@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GameNav } from "@/components/GameNav";
 import { notFound } from "next/navigation";
 import { GameLogo } from "@/components/GameLogo";
 import { dailyPrompts, dayNumber, LAP, MAX_POINTS, parseShareCode, tierFor, todayKey } from "@/lib/formularare/game";
@@ -55,9 +56,7 @@ export default async function SharedResultPage({ params }: Props) {
             <h1>{formularare.title}</h1>
           </div>
         </div>
-        <div className="embed-actions">
-          <Link href="/juegos">{en ? "← GAMES" : "← JUEGOS"}</Link>
-        </div>
+        <GameNav />
       </div>
       <div className="fr">
         <header className="fr-head">

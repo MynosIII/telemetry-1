@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GameNav } from "@/components/GameNav";
 import { notFound } from "next/navigation";
 import { GameLogo } from "@/components/GameLogo";
 import { SharedRaceView } from "@/components/pitwall/SharedRaceView";
@@ -58,9 +59,7 @@ export default async function SharedRacePage({ params }: Props) {
             <h1>{pitwall.title}</h1>
           </div>
         </div>
-        <div className="embed-actions">
-          <Link href="/juegos">← JUEGOS</Link>
-        </div>
+        <GameNav />
       </div>
       <SharedRaceView id={id} race={race} lang={lang} />
     </main>
