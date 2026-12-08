@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { GameLogo } from "./GameLogo";
+import { GameNav } from "./GameNav";
 import { GameProgressBridge } from "./account/GameProgressBridge";
 
 type EmbeddedExperienceProps = {
@@ -7,14 +7,13 @@ type EmbeddedExperienceProps = {
   label: string;
   source: string;
   logo?: string;
-  back?: { href: string; label: string };
   /** Game slug: lets the game save progress to the visitor's account. */
   game?: string;
   /** Site language, passed to the game so it matches the page and hides its own language bar. */
   language?: "es" | "en";
 };
 
-export function EmbeddedExperience({ title, label, source, logo, back = { href: "/", label: "INICIO" }, game, language }: EmbeddedExperienceProps) {
+export function EmbeddedExperience({ title, label, source, logo, game, language }: EmbeddedExperienceProps) {
   const frameSource = language ? `${source}${source.includes("?") ? "&" : "?"}lang=${language}` : source;
   return (
     <main className="embedded-experience">
@@ -26,10 +25,7 @@ export function EmbeddedExperience({ title, label, source, logo, back = { href: 
           <h1>{title}</h1>
           </div>
         </div>
-        <div className="embed-actions">
-          <Link href={back.href}>← {back.label}</Link>
-          <a href={source} target="_blank" rel="noreferrer">ABRIR / OPEN ↗</a>
-        </div>
+        <GameNav><a href={source} target="_blank" rel="noreferrer">ABRIR / OPEN ↗</a></GameNav>
       </div>
       {game ? <GameProgressBridge game={game} source={source} frameId="experience-frame" /> : null}
       <iframe

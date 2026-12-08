@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GameNav } from "@/components/GameNav";
 import { notFound } from "next/navigation";
 import { GameLogo } from "@/components/GameLogo";
 import { ShareTeam } from "@/components/escuderia/ShareTeam";
@@ -57,9 +58,7 @@ export default async function SharedTeamPage({ params }: Props) {
             <h1>{escuderia.title}</h1>
           </div>
         </div>
-        <div className="embed-actions">
-          <Link href="/juegos">← JUEGOS</Link>
-        </div>
+        <GameNav />
       </div>
       <div className="escuderia es-shared">
         <header className="es-bar">

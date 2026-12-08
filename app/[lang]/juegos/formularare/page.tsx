@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { GameNav } from "@/components/GameNav";
 import { GameLogo } from "@/components/GameLogo";
 import { FormulaRare } from "@/components/formularare/FormulaRare";
 import { formularare } from "@/lib/games";
@@ -29,9 +29,7 @@ export default async function FormulaRarePage({ params }: Props) {
             <h1>{formularare.title}</h1>
           </div>
         </div>
-        <div className="embed-actions">
-          <Link href="/juegos">{lang === "en" ? "← GAMES" : "← JUEGOS"}</Link>
-        </div>
+        <GameNav />
       </div>
       <FormulaRare lang={lang === "en" ? "en" : "es"} />
     </main>

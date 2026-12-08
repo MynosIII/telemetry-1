@@ -27,7 +27,6 @@ export default async function GamePage({ params }: Props) {
       title={entry.title}
       source={entry.source}
       logo={entry.logo}
-      back={{ href: "/juegos", label: "JUEGOS" }}
       game={entry.slug}
       language={lang === "en" ? "en" : "es"}
     />

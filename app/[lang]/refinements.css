@@ -538,3 +538,34 @@ footer > p { color: #a6a6aa; }
 .embedded-experience .embed-title span, .pitwall-page .embed-title span, .escuderia-page .embed-title span { display: none; }
 /* PitWall and Escudería have only the way back in that row: keep it on phones too. */
 .pitwall-page .embed-actions a:last-child, .escuderia-page .embed-actions a:last-child { display: inline-block; color: #c9c9c9; }
+
+/* Games: the site's sections stay one click away from inside any game (GameNav). */
+.embed-header { position: relative; z-index: 30; }
+.game-nav { display: flex; align-items: center; justify-content: flex-end; gap: 22px; min-width: 0; }
+.game-nav nav { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 26px); }
+.game-nav nav a, .game-nav > a, .game-nav summary {
+  font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #b8b8bb;
+  padding-block: 10px; transition: color .2s ease;
+}
+.game-nav nav a:hover, .game-nav nav a:focus-visible, .game-nav > a:hover, .game-nav > a:focus-visible,
+.game-nav summary:hover, .game-nav summary:focus-visible { color: #fff; }
+.game-nav nav a[aria-current="page"] { color: #fff; box-shadow: inset 0 -2px var(--red); }
+.game-nav > a:not(.game-nav-back) { color: #8b8b90; }
+.game-nav-back, .game-nav-menu { display: none; }
+.game-nav-menu summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid #3a3a40; border-radius: 4px; }
+.game-nav-menu summary::-webkit-details-marker { display: none; }
+.game-nav-menu summary::after { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s ease; }
+.game-nav-menu[open] summary { color: #fff; }
+.game-nav-menu[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.game-nav-panel { position: absolute; top: 100%; right: 0; left: 0; background: #0b0b0d; border-bottom: 1px solid #303035; box-shadow: 0 12px 24px rgba(0, 0, 0, .5); }
+.game-nav-panel nav { flex-direction: column; align-items: stretch; gap: 0; padding: 4px 18px 10px; }
+.game-nav-panel nav a { display: block; padding: 14px 0; font-size: 13px; border-bottom: 1px solid #1f1f23; }
+.game-nav-panel nav a:last-child { border-bottom: 0; }
+.game-nav-panel nav a[aria-current="page"] { box-shadow: none; color: #fff; border-left: 2px solid var(--red); padding-left: 10px; }
+@media (max-width: 1080px) {
+  .game-nav { gap: 14px; }
+  .game-nav-inline, .game-nav > a:not(.game-nav-back) { display: none; }
+  .game-nav-back { display: flex; align-items: center; min-height: 40px; color: #fff; }
+  .game-nav-menu { display: block; }
+}
+@media (max-width: 420px) { .game-nav-back { display: none; } }
