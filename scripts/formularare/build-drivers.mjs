@@ -17,6 +17,19 @@ try {
   console.warn("No popularity.json yet: weights fall back to career stats.");
 }
 
+// Seasons the archive does not have yet (data/formularare/seasons/<year>.json, made by season-overlay.mjs).
+const seasonsDir = path.join(root, "data/formularare/seasons");
+const overlays = [];
+try {
+  for (const f of (await readdir(seasonsDir)).filter((f) => f.endsWith(".json")).sort()) {
+    overlays.push(JSON.parse(await readFile(path.join(seasonsDir, f), "utf8")));
+  }
+} catch {}
+for (const o of overlays) {
+  for (const [id, name] of Object.entries(o.names?.constructors ?? {})) names[`constructors:${id}`] ??= name;
+  for (const [id, name] of Object.entries(o.names?.engines ?? {})) names[`engines:${id}`] ??= name;
+}
+
 const teams = [];
 const engines = [];
 const slot = (list, id, category) => {
@@ -25,27 +38,55 @@ const slot = (list, id, category) => {
   return i;
 };
 
-const drivers = [];
+// Archive drivers, plus drivers who only appear in a newer season.
+const entities = [];
 for (const file of (await readdir(dir)).filter((f) => f.endsWith(".json")).sort()) {
-  const e = JSON.parse(await readFile(path.join(dir, file), "utf8"));
+  entities.push(JSON.parse(await readFile(path.join(dir, file), "utf8")));
+}
+for (const o of overlays) {
+  for (const [id, d] of Object.entries(o.newDrivers ?? {})) {
+    if (entities.some((e) => e.id === id)) continue;
+    entities.push({ id, name: d.name, fullName: d.fullName, country: d.country, firstSeason: o.season, lastSeason: o.season - 1, relations: [], seasons: [], titleSeasons: [], officialPoints: 0, stats: { starts: 0, wins: 0, poles: 0, podiums: 0 } });
+  }
+}
+
+const drivers = [];
+for (const e of entities) {
   const rel = (category) => e.relations.find((r) => r.category === category)?.items ?? [];
   // Only seasons with at least one start count for decades; a DNQ-only season does not make a 1990s driver.
   const decades = new Set(e.seasons.filter((s) => s.starts > 0 || s.entries > 0).map((s) => Math.floor(s.season / 10) * 10));
-  const s = e.stats;
+  const s = { ...e.stats };
+  let titles = e.titleSeasons.length;
+  let scored = (e.officialPoints ?? 0) > 0;
+  const teamIds = rel("constructors").map((x) => x.id);
+  const engineIds = rel("engines").map((x) => x.id);
+  let [first, last] = [e.firstSeason, e.lastSeason];
+  for (const o of overlays) {
+    const x = o.drivers[e.id];
+    if (!x || last >= o.season) continue;
+    s.starts += x.starts; s.wins += x.wins; s.poles += x.poles; s.podiums += x.podiums;
+    if (x.champion) titles++;
+    if (x.points > 0) scored = true;
+    for (const t of x.teams) if (!teamIds.includes(t)) teamIds.push(t);
+    for (const g of x.engines) if (!engineIds.includes(g)) engineIds.push(g);
+    decades.add(Math.floor(o.season / 10) * 10);
+    first = Math.min(first, o.season);
+    last = o.season;
+  }
   const pop = popularity[e.id];
   // Fallback weight for drivers Wikipedia did not cover: a small number that still grows with a career.
-  const fallback = 300 + s.starts * 20 + s.wins * 400 + e.titleSeasons.length * 5000;
+  const fallback = 300 + s.starts * 20 + s.wins * 400 + titles * 5000;
   drivers.push({
     id: e.id,
     n: e.name,
     f: e.fullName && e.fullName !== e.name ? e.fullName : undefined,
     c: e.country,
-    t: rel("constructors").map((x) => slot(teams, x.id, "constructors")),
-    e: rel("engines").map((x) => slot(engines, x.id, "engines")),
+    t: teamIds.map((id) => slot(teams, id, "constructors")),
+    e: engineIds.map((id) => slot(engines, id, "engines")),
     d: [...decades].sort(),
-    y: [e.firstSeason, e.lastSeason],
+    y: [first, last],
     // starts, wins, poles, podiums, titles, points scored (0/1)
-    s: [s.starts, s.wins, s.poles, s.podiums, e.titleSeasons.length, (e.officialPoints ?? 0) > 0 ? 1 : 0],
+    s: [s.starts, s.wins, s.poles, s.podiums, titles, scored ? 1 : 0],
     w: Math.round(pop ?? fallback)
   });
 }

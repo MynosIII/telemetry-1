@@ -1,0 +1,380 @@
+{
+ "season": 2026,
+ "names": {
+  "constructors": {
+   "audi": "Audi",
+   "cadillac": "Cadillac"
+  },
+  "engines": {
+   "red-bull-ford": "Red Bull Ford",
+   "audi": "Audi"
+  }
+ },
+ "newDrivers": {
+  "arvid_lindblad": {
+   "name": "Arvid Lindblad",
+   "country": "United Kingdom"
+  },
+  "ryo_hirakawa": {
+   "name": "Ryo Hirakawa",
+   "country": "Japan"
+  },
+  "rafael_camara": {
+   "name": "Rafael Camara",
+   "country": "Brazil"
+  }
+ },
+ "drivers": {
+  "russell": {
+   "starts": 23,
+   "wins": 3,
+   "poles": 6,
+   "podiums": 9,
+   "points": 294,
+   "champion": false,
+   "teams": [
+    "mercedes"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "antonelli": {
+   "starts": 23,
+   "wins": 10,
+   "poles": 8,
+   "podiums": 18,
+   "points": 442,
+   "champion": true,
+   "teams": [
+    "mercedes"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "leclerc": {
+   "starts": 23,
+   "wins": 1,
+   "poles": 0,
+   "podiums": 6,
+   "points": 262,
+   "champion": false,
+   "teams": [
+    "ferrari"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  },
+  "hamilton": {
+   "starts": 23,
+   "wins": 1,
+   "poles": 1,
+   "podiums": 7,
+   "points": 283,
+   "champion": false,
+   "teams": [
+    "ferrari"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  },
+  "norris": {
+   "starts": 22,
+   "wins": 3,
+   "poles": 4,
+   "podiums": 7,
+   "points": 284,
+   "champion": false,
+   "teams": [
+    "mclaren"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "max_verstappen": {
+   "starts": 23,
+   "wins": 5,
+   "poles": 2,
+   "podiums": 14,
+   "points": 341,
+   "champion": false,
+   "teams": [
+    "red-bull"
+   ],
+   "engines": [
+    "red-bull-ford"
+   ]
+  },
+  "bearman": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 24,
+   "champion": false,
+   "teams": [
+    "haas"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  },
+  "arvid_lindblad": {
+   "starts": 22,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 38,
+   "champion": false,
+   "teams": [
+    "racing-bulls"
+   ],
+   "engines": [
+    "red-bull-ford"
+   ]
+  },
+  "bortoleto": {
+   "starts": 22,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 15,
+   "champion": false,
+   "teams": [
+    "audi"
+   ],
+   "engines": [
+    "audi"
+   ]
+  },
+  "gasly": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 1,
+   "podiums": 0,
+   "points": 54,
+   "champion": false,
+   "teams": [
+    "alpine"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "ocon": {
+   "starts": 18,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 7,
+   "champion": false,
+   "teams": [
+    "haas"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  },
+  "albon": {
+   "starts": 21,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 5,
+   "champion": false,
+   "teams": [
+    "williams"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "lawson": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 91,
+   "champion": false,
+   "teams": [
+    "racing-bulls",
+    "red-bull"
+   ],
+   "engines": [
+    "red-bull-ford"
+   ]
+  },
+  "colapinto": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 35,
+   "champion": false,
+   "teams": [
+    "alpine"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "sainz": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 11,
+   "champion": false,
+   "teams": [
+    "williams"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "perez": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 0,
+   "champion": false,
+   "teams": [
+    "cadillac"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  },
+  "stroll": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 0,
+   "champion": false,
+   "teams": [
+    "aston-martin"
+   ],
+   "engines": [
+    "honda"
+   ]
+  },
+  "alonso": {
+   "starts": 23,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 7,
+   "champion": false,
+   "teams": [
+    "aston-martin"
+   ],
+   "engines": [
+    "honda"
+   ]
+  },
+  "bottas": {
+   "starts": 22,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 0,
+   "champion": false,
+   "teams": [
+    "cadillac"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  },
+  "hadjar": {
+   "starts": 20,
+   "wins": 0,
+   "poles": 1,
+   "podiums": 3,
+   "points": 130,
+   "champion": false,
+   "teams": [
+    "red-bull"
+   ],
+   "engines": [
+    "red-bull-ford"
+   ]
+  },
+  "piastri": {
+   "starts": 21,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 5,
+   "points": 200,
+   "champion": false,
+   "teams": [
+    "mclaren"
+   ],
+   "engines": [
+    "mercedes"
+   ]
+  },
+  "hulkenberg": {
+   "starts": 22,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 14,
+   "champion": false,
+   "teams": [
+    "audi"
+   ],
+   "engines": [
+    "audi"
+   ]
+  },
+  "tsunoda": {
+   "starts": 3,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 1,
+   "champion": false,
+   "teams": [
+    "racing-bulls"
+   ],
+   "engines": [
+    "red-bull-ford"
+   ]
+  },
+  "ryo_hirakawa": {
+   "starts": 1,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 1,
+   "champion": false,
+   "teams": [
+    "haas"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  },
+  "rafael_camara": {
+   "starts": 4,
+   "wins": 0,
+   "poles": 0,
+   "podiums": 0,
+   "points": 0,
+   "champion": false,
+   "teams": [
+    "haas"
+   ],
+   "engines": [
+    "ferrari"
+   ]
+  }
+ }
+}
