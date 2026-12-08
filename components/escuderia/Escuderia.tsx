@@ -8,6 +8,7 @@ import { ESCUDERIA_TUTORIAL } from "@/components/games/tutorials";
 import { CarTab, FinanceTab, RaceTab, SponsorTab, TeamTab, WorkshopTab } from "./Panels";
 import { ShopTab } from "./Shop";
 import { SeasonStrip, TabIcon } from "./Visuals";
+import { ShareTeam } from "./ShareTeam";
 
 type Tab = "fecha" | "taller" | "auto" | "tienda" | "equipo" | "sponsors" | "finanzas";
 const TABS: [Tab, string][] = [["fecha", "Fecha"], ["taller", "Taller"], ["auto", "Auto"], ["tienda", "Tienda"], ["equipo", "Equipo"], ["sponsors", "Sponsors"], ["finanzas", "Finanzas"]];
@@ -162,6 +163,7 @@ function Bankrupt({ game, onReset }: { game: Game; onReset: () => void }) {
         {game.history.length > 0 && ` Corrió ${game.history.length} ${game.history.length === 1 ? "temporada completa" : "temporadas completas"}.`}
       </p>
       <div className="es-actions"><button className="pw-primary" type="button" onClick={onReset}>Empezar otra escudería</button></div>
+      <ShareTeam game={game} />
     </section>
   );
 }
