@@ -383,3 +383,9 @@ export function parseShareCode(code: string): SharedResult | null {
   const ok = Number.isInteger(position) && Number.isInteger(players) && position >= 1 && players >= position && players < 100_000;
   return { day, points, total: points.reduce((a, b) => a + b, 0), position: ok ? position : null, players: ok ? players : null };
 }
+
+/** Six prompts from six different families, at random: the practice game after the daily one. */
+export function randomPrompts(data: RareData, seed: number): Prompt[] {
+  const random = rng(seed);
+  return shuffled(promptFamilies(data), random).slice(0, ROUNDS).map((family) => family.prompts[Math.floor(random() * family.prompts.length)]);
+}

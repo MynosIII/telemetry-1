@@ -102,7 +102,7 @@ export function RareTrack({ seed, distance, others, lang }: { seed: number; dist
       </svg>
       <figcaption>
         <span>{name}</span>
-        <span>{lang === "en" ? `Passed ${passed} of ${others.length}` : `Pasaste a ${passed} de ${others.length}`}</span>
+        {others.length ? <span>{lang === "en" ? `Passed ${passed} of ${others.length}` : `Pasaste a ${passed} de ${others.length}`}</span> : null}
       </figcaption>
     </figure>
   );

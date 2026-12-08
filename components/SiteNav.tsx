@@ -15,7 +15,7 @@ function usePublicPathname() {
 export function SiteNav({ lang }: { lang: LangCode }) {
   const active = sectionFor(usePublicPathname());
   return (
-    <nav aria-label="Navegación principal">
+    <nav aria-label={lang === "en" ? "Main navigation" : "Navegación principal"}>
       {siteSections.filter((section) => !section.hidden).map((section) => {
         let label = section.label;
         if (section.href === "/") label = uiDict[lang]["nav.home"];
@@ -55,11 +55,11 @@ function SubNavLinks({ categoria, lang }: { categoria: string | null, lang: Lang
   
   if (!section?.links) return null;
   return (
-    <nav ref={bar} className="site-subnav" aria-label={`Secciones de ${section.label}`}>
+    <nav ref={bar} className="site-subnav" aria-label={lang === "en" ? "Section pages" : `Secciones de ${section.label}`}>
       {section.links.map((link) => (
         <Link key={link.href} href={link.href} aria-current={link.href === current ? "page" : undefined}
           onClick={() => setClicked({ pathname, hash: link.href.includes("#") ? link.href.slice(link.href.indexOf("#")) : "" })}>
-          {link.label}
+          {lang === "en" ? link.en ?? link.label : link.label}
         </Link>
       ))}
     </nav>
