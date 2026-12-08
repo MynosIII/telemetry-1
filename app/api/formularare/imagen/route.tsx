@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { BrandMark } from "@/components/BrandMark";
-import { dailyPrompts, dayNumber, LAP, MAX_POINTS, parseShareCode } from "@/lib/formularare/game";
+import { dailyPrompts, dayNumber, LAP, MAX_POINTS, parseShareCode, tierFor } from "@/lib/formularare/game";
 import { rareData } from "@/lib/formularare/store";
 import { SITE_URL } from "@/lib/site";
 
@@ -50,13 +50,15 @@ export async function GET(request: Request) {
       <div style={{ display: "flex", flexDirection: "column", gap: rowGap, marginTop: portrait ? 48 : 24, flex: 1 }}>
         {prompts.map((prompt, i) => {
           const points = result.points[i];
+          const tier = tierFor(points);
           return (
             <div key={prompt.key} style={{ display: "flex", flexDirection: portrait ? "column" : "row", gap: portrait ? 10 : 18, alignItems: portrait ? "stretch" : "center" }}>
-              <div style={{ display: "flex", width: portrait ? "100%" : 560, fontSize: rowSize, color: TEXT }}>{lang === "en" ? prompt.en : prompt.es}</div>
+              <div style={{ display: "flex", width: portrait ? "100%" : 500, fontSize: rowSize, color: TEXT }}>{lang === "en" ? prompt.en : prompt.es}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1 }}>
                 <div style={{ display: "flex", flex: 1, height: portrait ? 16 : 12, background: "#1d1d1f" }}>
-                  <div style={{ display: "flex", width: `${(points / MAX_POINTS) * 100}%`, height: "100%", background: points >= 13 ? RED : "#e8e8e8" }} />
+                  <div style={{ display: "flex", width: `${(points / MAX_POINTS) * 100}%`, height: "100%", background: tier?.color ?? "#333" }} />
                 </div>
+                <div style={{ display: "flex", width: portrait ? 170 : 130, fontSize: rowSize - 3, fontWeight: 700, color: tier?.color ?? MUTED }}>{tier ? (lang === "en" ? tier.en : tier.es) : (lang === "en" ? "Skipped" : "Pasó")}</div>
                 <div style={{ display: "flex", width: 70, justifyContent: "flex-end", fontSize: rowSize, fontWeight: 700, color: points ? TEXT : MUTED }}>+{points}</div>
               </div>
             </div>
