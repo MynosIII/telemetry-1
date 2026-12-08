@@ -58,7 +58,7 @@ export function FollowOnX() {
   }, []);
 
   // Never over a game in progress: on a phone the card sits on top of the controls.
-  if (!open || /\/juegos\/(pitwall|escuderia)/.test(pathname)) return null;
+  if (!open || /\/juegos\/(pitwall|escuderia|formularare)/.test(pathname)) return null;
   const copy = COPY[variant(pathname)][lang];
   const close = (days: number) => {
     write(() => localStorage, KEY, String(Date.now() + days * 86_400_000));

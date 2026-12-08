@@ -1,0 +1,96 @@
+/* FormulaRare — daily game. Same sober dark panels as PitWall; one accent (the player's car). */
+
+.fr-page { min-height: 100dvh; background: var(--ink); }
+.fr-page > .embed-header { min-height: 56px; padding-block: 8px; }
+.fr-page .embed-identity .game-logo { width: 40px; height: 40px; }
+.fr-page .embed-title span { display: none; }
+.fr-page .embed-actions a:last-child { display: inline-block; color: #c9c9c9; }
+@media (max-width: 600px) {
+  .fr-page > .embed-header { min-height: 48px; padding: 6px 12px; }
+  .fr-page .embed-identity .game-logo { width: 32px; height: 32px; }
+}
+
+.fr { max-width: 860px; margin: 0 auto; padding: 20px clamp(14px, 3vw, 28px) 56px; display: grid; gap: 18px; }
+.fr button { font: inherit; color: inherit; cursor: pointer; }
+.fr button:disabled { cursor: default; opacity: .45; }
+.fr-muted { margin: 0; color: #8a8a8a; font-size: 14px; line-height: 1.5; }
+.fr-muted a { color: #c9c9c9; text-decoration: underline; text-underline-offset: 3px; }
+
+.fr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.fr-head h2 { margin: 0 0 4px; font-size: 28px; line-height: 1.1; }
+.fr-head h2 span { color: #8a8a8a; font-weight: 400; }
+.fr-head .fr-muted::first-letter { text-transform: uppercase; }
+.fr-score { display: grid; grid-template-columns: auto auto; column-gap: 6px; align-items: baseline; justify-items: end; text-align: right; }
+.fr-score b { font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.fr-score span { color: #8a8a8a; font-size: 16px; justify-self: start; }
+.fr-score small { grid-column: 1 / -1; color: #c9c9c9; font-size: 13px; margin-top: 4px; }
+
+.fr-track { margin: 0; background: #0f0f0f; border: 1px solid #232323; border-radius: 4px; padding: 10px 12px 8px; }
+.fr-track.is-empty { aspect-ratio: 1000 / 480; }
+.fr-track svg { display: block; width: 100%; height: auto; max-height: 400px; }
+.fr-track-base { fill: none; stroke: #2a2a2a; stroke-width: 20; stroke-linejoin: round; stroke-linecap: round; }
+.fr-track-done { fill: none; stroke: #e8e8e8; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.fr-track-flag { fill: #0f0f0f; stroke: #e8e8e8; stroke-width: 3; }
+.fr-other { fill: #7a7a7a; stroke: #0f0f0f; stroke-width: 3; transition: fill .3s; }
+.fr-other.is-passed { fill: #353535; }
+.fr-car { fill: var(--red); stroke: #fff; stroke-width: 4; }
+.fr-track figcaption { display: flex; justify-content: space-between; gap: 12px; color: #8a8a8a; font-size: 12px; padding-top: 6px; }
+
+.fr-rules { margin: 0; color: #c9c9c9; font-size: 15px; line-height: 1.55; max-width: 68ch; }
+
+.fr-card { background: #111; border: 1px solid #262626; border-radius: 4px; padding: 20px; display: grid; gap: 12px; }
+.fr-step { margin: 0; color: #8a8a8a; font-size: 13px; }
+.fr-card h3 { margin: 0; font-size: 26px; line-height: 1.2; }
+.fr-form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+.fr-form input {
+  min-height: 46px; padding: 10px 14px; border-radius: 4px; border: 1px solid #3a3a3a; background: #0a0a0a; color: #fff; font-size: 17px;
+}
+.fr-form input:focus { border-color: #8a8a8a; outline: none; }
+.fr-note { grid-column: 1 / -1; margin: 0; color: #ffb4ae; font-size: 14px; }
+
+.fr-primary, .fr-button, .fr-link { min-height: 44px; padding: 10px 18px; border-radius: 4px; font-size: 15px; font-weight: 650; }
+.fr-primary { display: inline-flex; align-items: center; justify-content: center; justify-self: start; background: var(--red); border: 1px solid var(--red); color: #fff !important; }
+.fr-primary:hover:not(:disabled) { background: #c80500; }
+.fr-button { background: #151515; border: 1px solid #3a3a3a; }
+.fr-button:hover { border-color: #777; }
+.fr-link { background: none; border: 0; color: #9a9a9a !important; text-decoration: underline; text-underline-offset: 3px; padding-inline: 6px; }
+
+.fr-reveal { display: grid; gap: 8px; }
+.fr-answer { margin: 0; display: flex; align-items: baseline; gap: 14px; font-size: 22px; }
+.fr-gain { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fr-reveal .fr-primary { margin-top: 6px; }
+
+.fr-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid #232323; }
+.fr-list li {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 120px 44px; gap: 14px; align-items: center;
+  padding: 10px 4px; border-bottom: 1px solid #1d1d1d; font-size: 14px;
+}
+.fr-list.is-shared li { grid-template-columns: minmax(0, 1fr) 160px 44px; }
+.fr-list-prompt { color: #a9a9a9; }
+.fr-list code { font: 600 14px/1 ui-monospace, "SFMono-Regular", Menlo, monospace; text-align: right; }
+.fr-bar { display: block; height: 6px; background: #1d1d1f; }
+.fr-bar i { display: block; height: 100%; background: #e8e8e8; }
+
+.fr-end { display: grid; gap: 14px; }
+.fr-verdict { margin: 0; font-size: 20px; line-height: 1.4; }
+.fr-share { display: grid; gap: 10px; }
+.fr-share-text { margin: 0; padding: 12px 14px; background: #0f0f0f; border: 1px solid #232323; border-radius: 4px; font: 14px/1.6 ui-monospace, "SFMono-Regular", Menlo, monospace; white-space: pre-wrap; }
+.fr-share-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.fr-share small { color: #8a8a8a; }
+
+@media (max-width: 640px) {
+  .fr-head h2 { font-size: 22px; }
+  .fr-score b { font-size: 32px; }
+  .fr-card { padding: 16px; }
+  .fr-card h3 { font-size: 21px; }
+  .fr-form { grid-template-columns: minmax(0, 1fr) auto; }
+  .fr-form .fr-link { grid-column: 1 / -1; justify-self: start; }
+  .fr-list li { grid-template-columns: minmax(0, 1fr) 44px; row-gap: 4px; }
+  .fr-list-prompt { grid-column: 1 / -1; font-size: 13px; }
+  .fr-list li > b { grid-column: 1; }
+  .fr-list li .fr-bar { grid-column: 1; grid-row: 3; }
+  .fr-list li code { grid-column: 2; grid-row: 2 / 4; }
+  .fr-list.is-shared li { grid-template-columns: minmax(0, 1fr) 44px; }
+  .fr-list.is-shared li .fr-bar { grid-row: 2; }
+  .fr-list.is-shared li code { grid-row: 2; }
+}
