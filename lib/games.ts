@@ -12,7 +12,7 @@ export type Game = {
   internal?: boolean;
 };
 
-/** The games. El Predestinado and PitWall (internal) have their own featured blocks; the grid lists the rest. */
+/** The games. El Predestinado, PitWall and Escudería have their own featured blocks; the grid lists the quizzes. */
 export const games: Game[] = [
   {
     slug: "pitwall",

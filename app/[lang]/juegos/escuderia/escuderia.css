@@ -417,3 +417,17 @@ label.es-field input { min-height: 42px; padding: 8px 12px; background: #0b0b0b;
 .es-garage-grid span.is-full { background: #232323; color: #fff; border-right: 1px solid #111; }
 .es-garage-grid span.is-whole { grid-column: 1 / -1; border-right: 0; }
 .es-garage-grid li:has(span.is-full) { border-style: solid; border-color: #555; }
+
+/* Shared team page and the share row inside the game. */
+.escuderia .pw-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #262626; }
+.escuderia .pw-share > span { margin-right: 6px; color: #9a9a9a; font-size: 13px; }
+.escuderia .pw-share small { flex-basis: 100%; color: #9a9a9a; font-size: 12px; word-break: break-all; }
+.es-shared { max-width: 980px; display: grid; gap: 14px; }
+.es-shared .es-figures { flex-wrap: wrap; }
+.es-shared .pw-challenge { margin-bottom: 6px; }
+.es-shared .pw-challenge .pw-primary { display: inline-flex; align-items: center; text-decoration: none; }
+.es-shared-table { width: 100%; margin-top: 16px; }
+.es-shared-table .pw-num { text-align: right; font-variant-numeric: tabular-nums; }
+.es-shared-table b { color: #ffd12e; }
+.es-shared-table th { padding: 6px 8px; border-bottom: 1px solid #2a2a2a; color: #7f7f7f; font-weight: 500; text-align: left; }
+.es-shared-table th.pw-num { text-align: right; }

@@ -23,6 +23,7 @@ import type { Entry } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
 import { Swatches } from "./Escuderia";
 import { Workshop } from "./Workshop";
+import { ShareTeam } from "./ShareTeam";
 
 const fmt = (value: number, digits = 1) => value.toLocaleString("es-AR", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 const signed = (value: number) => (value > 0 ? `+${money(value)}` : money(value));
@@ -260,6 +261,7 @@ function SeasonSummary({ game, act }: { game: Game; act: Act }) {
           )}
         </div>
         {next && block && <p className="pw-muted">{block}.</p>}
+        <ShareTeam key={game.season} game={game} />
       </section>
       <Standings game={game} />
     </div>
@@ -712,9 +714,10 @@ export function FinanceTab({ game, onReset }: { game: Game; onReset: () => void 
         {game.history.length > 0 && (
           <>
             <h3 className="es-sub">Temporadas</h3>
-            <Career game={game} />
+            <Career history={game.history} />
           </>
         )}
+        <ShareTeam key={`${game.season}-${game.round}`} game={game} />
         <div className="es-actions es-actions-left"><button className="pw-link" type="button" onClick={onReset}>Borrar la escudería</button></div>
       </section>
       <section className="es-panel">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EscuderiaFeature } from "@/components/EscuderiaFeature";
 import { GameGrid } from "@/components/GameGrid";
 import { PitWallFeature } from "@/components/PitWallFeature";
 import { PredestinatoFeature } from "@/components/PredestinatoFeature";
@@ -7,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Juegos",
-  description: "El Predestinado y los juegos de Fórmula 1 de Telemetry One."
+  description: "El Predestinado, PitWall, Escudería y los quizzes de Fórmula 1 de Telemetry One."
 };
 
 export default function GamesPage() {
@@ -17,14 +18,14 @@ export default function GamesPage() {
       <h1 className="sr-only">Juegos de Fórmula 1</h1>
       <PredestinatoFeature />
       <PitWallFeature />
+      <EscuderiaFeature />
       <section className="section section-dark" id="juegos" aria-labelledby="games-title">
         <div className="section-heading heading-dark">
           <div>
-            <p className="eyebrow eyebrow-yellow">PARTIDAS RÁPIDAS</p>
-            <h2 id="games-title">MÁS <em>JUEGOS</em></h2>
+            <h2 id="games-title">QUIZZES</h2>
           </div>
         </div>
-        <GameGrid />
+        <GameGrid quizzes />
       </section>
       <SiteFooter />
     </main>

@@ -109,3 +109,31 @@ html[data-header="hidden"] .site-header:not(:focus-within) { transform: translat
   .pitwall-panel-body { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   .pitwall-mini-tyres { justify-self: center; }
 }
+
+/* Escudería featured block: same layout, in black and green. */
+.escuderia-feature { background: #08100b; border-top: 1px solid #16301f; }
+.escuderia-feature::before { content: "E"; color: #2e9e4f0a; }
+.escuderia-feature h2 { color: #fff; }
+.escuderia-feature .predestinato-lede { color: #cfe0d4; }
+.escuderia-feature ul { border-top-color: #1f4029; }
+.escuderia-feature li { border-bottom-color: #1f4029; }
+.escuderia-feature li span { color: #5fd47a; }
+.escuderia-button { background: #2e9e4f; color: #fff; }
+.escuderia-button:hover { background: #26843f; }
+.escuderia-panel { background: #060a07; border-color: #1f4029 !important; box-shadow: 18px 18px 0 #123a1f !important; }
+.escuderia-panel .career-header { border-bottom-color: #16301f; }
+.escuderia-panel .career-header b { color: #ffd12e; }
+.escuderia-mini-ladder { display: flex; align-items: flex-end; gap: 8px; height: 230px; margin: 0; padding: 26px 28px 18px; list-style: none; }
+.escuderia-feature .escuderia-mini-ladder li { display: grid; grid-template-rows: 1fr auto; flex: 1; height: 100%; padding: 0; border: 0; }
+.escuderia-mini-ladder i { align-self: end; display: flex; justify-content: center; padding-top: 5px; border-top: 3px solid transparent; background: #2c2c2e; }
+.escuderia-mini-ladder i.is-f4 { background: #3c3c3f; }
+.escuderia-mini-ladder i.is-f3 { background: #58585c; }
+.escuderia-mini-ladder i.is-f2 { background: #86868b; }
+.escuderia-mini-ladder i.is-f1 { background: #e10600; }
+.escuderia-mini-ladder i.is-champ { border-top-color: #ffd12e; }
+.escuderia-mini-ladder b { color: #fff; font-size: 12px; font-style: normal; }
+.escuderia-feature .escuderia-mini-ladder span { height: 16px; margin-top: 6px; color: #9fb7a6; font-size: 10px; font-weight: 700; text-align: center; }
+.escuderia-cards { border-top-color: #16301f !important; }
+.escuderia-cards > div { border-right-color: #16301f !important; }
+.escuderia-cards span { color: #5fd47a; }
+@media (max-width: 600px) { .escuderia-mini-ladder { gap: 4px; padding: 18px; height: 190px; } }

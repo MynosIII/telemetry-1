@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CATEGORIES, type CatId } from "@/lib/escuderia/data";
-import { GARAGE_PER_CAR, WORKSHOP_PLACES, buyGarage, cat, garageCost, garageNeed, garagePlaces, money, teamStandings, trackFor, YOU, type Game } from "@/lib/escuderia/engine";
+import { GARAGE_PER_CAR, WORKSHOP_PLACES, buyGarage, cat, garageCost, garageNeed, garagePlaces, money, teamStandings, trackFor, YOU, type Game, type SeasonLog } from "@/lib/escuderia/engine";
 import type { Act } from "./Escuderia";
 import { geoKey, loadEsCircuits, outlinePath } from "@/lib/escuderia/circuits";
 
@@ -139,11 +139,11 @@ export function CashChart({ game }: { game: Game }) {
 const LEVEL: Record<CatId, number> = { kart: 1, f4: 2, f3: 3, f2: 4, f1: 5 };
 
 /** Season by season, how high the team climbed and where it finished. */
-export function Career({ game }: { game: Game }) {
-  if (!game.history.length) return null;
+export function Career({ history }: { history: SeasonLog[] }) {
+  if (!history.length) return null;
   return (
     <ol className="es-career" aria-label="Temporadas">
-      {game.history.map((h) => (
+      {history.map((h) => (
         <li key={h.season} title={`Temporada ${h.season}: ${h.pos}º, ${h.points} pts, ${h.wins} victorias`}>
           <div className="es-career-bar" style={{ height: `${LEVEL[h.cat] * 20}%` }} data-cat={h.cat}>
             <b>{h.pos}º</b>

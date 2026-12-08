@@ -1,0 +1,17 @@
+/* Shared El Predestinado career. */
+.pd-shared { max-width: 980px; margin: 0 auto; padding: 22px clamp(12px, 2.4vw, 36px) 56px; color: #ececec; }
+.pd-head h2 { margin: 0; font-size: clamp(30px, 5vw, 46px); line-height: 1; text-transform: uppercase; }
+.pd-head p { margin: 8px 0 0; color: #9a9a9a; font-size: 14px; }
+.pd-figures { display: flex; flex-wrap: wrap; gap: 14px 34px; margin: 22px 0; padding: 14px 0; border-block: 1px solid #262626; }
+.pd-figures div { display: grid; gap: 2px; }
+.pd-figures dt { color: #7f7f7f; font-size: 12px; }
+.pd-figures dd { margin: 0; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pd-table-wrap { overflow-x: auto; }
+.pd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pd-table th { padding: 6px 8px; border-bottom: 1px solid #2a2a2a; color: #7f7f7f; font-weight: 500; text-align: left; }
+.pd-table td { padding: 7px 8px; border-bottom: 1px solid #1b1b1b; }
+.pd-table .pw-num { text-align: right; font-variant-numeric: tabular-nums; }
+.pd-table tr.is-title td { color: #ffd12e; }
+.pd-muted { color: #8a8a8a; font-size: 13px; }
+.pd-shared .pw-share .pw-button { min-height: 36px; padding: 7px 14px; font-size: 13px; }
+@media (max-width: 640px) { .pd-hide-sm { display: none; } }
