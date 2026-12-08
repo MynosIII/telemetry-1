@@ -585,7 +585,7 @@ async function getTelemetryProfile(driverId: string): Promise<TelemetryProfile |
 }
 
 export async function getDriverProfile(driverId: string): Promise<DriverProfile | undefined> {
-  if (!/^[a-z0-9_-]+$/.test(driverId)) return undefined;
+  if (!/^[A-Za-z0-9_-]+$/.test(driverId)) return undefined;
   const historyPromise = getHistoryEntity("drivers", driverId);
   const seasonPromise = getSeasonData();
   const resultsPromise = fetch(`${API_ROOT}/current/drivers/${encodeURIComponent(driverId)}/results.json?limit=100`, { headers: JOLPICA_HEADERS, next: { revalidate: 1800 }, signal: AbortSignal.timeout(5000) }).then(async response => response.ok ? response.json() : undefined).catch(() => undefined);
