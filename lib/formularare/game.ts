@@ -302,14 +302,28 @@ export function pointsFor(id: string, share: Map<string, number>) {
   return Math.max(1, Math.min(MAX_POINTS, Math.round(1 + 3.3 * Math.log(top / mine))));
 }
 
-export function rarityLabel(points: number, lang: Lang) {
-  const t = (es: string, en: string) => (lang === "en" ? en : es);
-  if (points <= 2) return t("Lo dijo todo el mundo", "Everybody said it");
-  if (points <= 6) return t("Bastante común", "Quite common");
-  if (points <= 12) return t("Poco común", "Uncommon");
-  if (points <= 19) return t("Raro", "Rare");
-  return t("Rarísimo", "Very rare");
+/** How rare an answer was, by how far it moved the car. Same five steps in the game, the share text and the image. */
+export type Tier = { key: "normal" | "raro" | "legendario" | "mitico" | "imposible"; es: string; en: string; color: string; square: string };
+
+export const TIERS: Tier[] = [
+  { key: "normal", es: "Normal", en: "Common", color: "#b4b4b4", square: "⬜" },
+  { key: "raro", es: "Raro", en: "Rare", color: "#3b8cff", square: "🟦" },
+  { key: "legendario", es: "Legendario", en: "Legendary", color: "#f2b705", square: "🟨" },
+  { key: "mitico", es: "Mítico", en: "Mythic", color: "#b45cff", square: "🟪" },
+  { key: "imposible", es: "Imposible", en: "Impossible", color: "#ff2d2d", square: "🟥" }
+];
+
+/** Tier for an answer worth `points` (0 = skipped, no tier). */
+export function tierFor(points: number): Tier | null {
+  if (points <= 0) return null;
+  if (points <= 4) return TIERS[0];
+  if (points <= 10) return TIERS[1];
+  if (points <= 16) return TIERS[2];
+  if (points <= 22) return TIERS[3];
+  return TIERS[4];
 }
+
+export const tierName = (tier: Tier, lang: Lang) => (lang === "en" ? tier.en : tier.es);
 
 // ---------------------------------------------------------------- the field
 

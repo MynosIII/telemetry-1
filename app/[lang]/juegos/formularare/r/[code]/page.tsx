@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GameLogo } from "@/components/GameLogo";
-import { dailyPrompts, dayNumber, LAP, MAX_POINTS, parseShareCode, todayKey } from "@/lib/formularare/game";
+import { dailyPrompts, dayNumber, LAP, MAX_POINTS, parseShareCode, tierFor, todayKey } from "@/lib/formularare/game";
 import { squares } from "@/lib/formularare/share";
 import { rareData } from "@/lib/formularare/store";
 import { formularare } from "@/lib/games";
@@ -72,8 +72,11 @@ export default async function SharedResultPage({ params }: Props) {
         </header>
         <ol className="fr-list is-shared">
           {prompts.map((prompt, i) => (
-            <li key={prompt.key}>
+            <li key={prompt.key} style={{ "--tier": tierFor(result.points[i])?.color ?? "#444" } as React.CSSProperties}>
               <span className="fr-list-prompt">{en ? prompt.en : prompt.es}</span>
+              {(() => { const tier = tierFor(result.points[i]); return tier
+                ? <span className="fr-tier">{en ? tier.en : tier.es}</span>
+                : <span className="fr-tier is-none">{en ? "Skipped" : "Pasó"}</span>; })()}
               <span className="fr-bar" aria-hidden="true"><i style={{ width: `${(result.points[i] / MAX_POINTS) * 100}%` }} /></span>
               <code>+{result.points[i]}</code>
             </li>

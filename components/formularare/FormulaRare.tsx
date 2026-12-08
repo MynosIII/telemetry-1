@@ -3,13 +3,27 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  dailyPrompts, dayNumber, fieldFor, hash, LAP, matchAnswer, MAX_POINTS, msToNext, pointsFor, rarityLabel, ROUNDS, shareCode,
-  shares, todayKey, type Counts, type Lang, type Prompt, type RareData, type RareDriver
+  dailyPrompts, dayNumber, fieldFor, hash, LAP, matchAnswer, MAX_POINTS, msToNext, pointsFor, ROUNDS, shareCode,
+  shares, tierFor, tierName, TIERS, todayKey, type Counts, type Lang, type Prompt, type RareData, type RareDriver
 } from "@/lib/formularare/game";
 import { ShareResult } from "./ShareResult";
 import { RareTrack } from "./RareTrack";
 
 type Answer = { id: string | null; points: number };
+
+/** Face crop of an archive driver (every archive driver has one in /drivers/faces). */
+function Face({ id, size }: { id: string | null; size: number }) {
+  if (!id) return <span className="fr-face is-empty" style={{ width: size, height: size }} aria-hidden="true" />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className="fr-face" src={`/drivers/faces/${id}.webp`} alt="" width={size} height={size} loading="lazy" />;
+}
+
+/** Rarity tier as coloured text with a square, or "Pasaste" for a skip. */
+function TierTag({ points, lang }: { points: number; lang: Lang }) {
+  const tier = tierFor(points);
+  if (!tier) return <span className="fr-tier is-none">{lang === "en" ? "Skipped" : "Pasaste"}</span>;
+  return <span className="fr-tier" style={{ "--tier": tier.color } as React.CSSProperties}>{tierName(tier, lang)}</span>;
+}
 type Saved = { answers: Answer[]; prompts?: string[] };
 type Stats = { counts: Counts[]; totals: number[] };
 
@@ -143,6 +157,18 @@ export function FormulaRare({ lang }: { lang: Lang }) {
         </div>
       </header>
 
+      {done ? (
+        <EndScreen
+          lang={lang}
+          day={day}
+          answers={answers}
+          names={answers.map((a) => (a.id ? data.drivers.find((d) => d.id === a.id)?.n ?? "" : ""))}
+          total={total}
+          position={position}
+          field={field}
+        />
+      ) : null}
+
       <RareTrack seed={circuit} distance={total} others={field} lang={lang} />
 
       {round === 0 && !reveal ? (
@@ -159,13 +185,15 @@ export function FormulaRare({ lang }: { lang: Lang }) {
           <p className="fr-step">{t(`Consigna ${shown + 1} de ${ROUNDS}`, `Prompt ${shown + 1} of ${ROUNDS}`)}</p>
           <h3 id="fr-prompt">{lang === "en" ? prompts[shown].en : prompts[shown].es}</h3>
           {reveal ? (
-            <div className="fr-reveal">
-              {reveal.driver ? (
-                <p className="fr-answer"><b>{reveal.driver.n}</b><span className="fr-gain">+{reveal.points}</span></p>
-              ) : (
-                <p className="fr-answer"><b>{t("Pasaste", "Skipped")}</b><span className="fr-gain">+0</span></p>
-              )}
-              {reveal.driver ? <p className="fr-muted">{rarityLabel(reveal.points, lang)}.</p> : null}
+            <div className="fr-reveal" style={{ "--tier": tierFor(reveal.points)?.color ?? "#555" } as React.CSSProperties}>
+              <div className="fr-answer">
+                <Face id={reveal.driver?.id ?? null} size={72} />
+                <div>
+                  <b>{reveal.driver ? reveal.driver.n : t("Pasaste", "Skipped")}</b>
+                  <TierTag points={reveal.points} lang={lang} />
+                </div>
+                <span className="fr-gain">+{reveal.points}</span>
+              </div>
               <p className="fr-muted">{t("Los más nombrados: ", "Most named: ")}{reveal.top.join(", ")}.</p>
               <button type="button" className="fr-primary" onClick={next} autoFocus>
                 {answers.length >= ROUNDS ? t("Ver resultado", "See result") : t("Siguiente consigna", "Next prompt")}
@@ -194,28 +222,97 @@ export function FormulaRare({ lang }: { lang: Lang }) {
 
       {answers.length ? (
         <ol className="fr-list">
-          {answers.map((a, i) => (
-            <li key={i}>
-              <span className="fr-list-prompt">{lang === "en" ? prompts[i].en : prompts[i].es}</span>
-              <b>{a.id ? data.drivers.find((d) => d.id === a.id)?.n : t("—", "—")}</b>
-              <span className="fr-bar" aria-hidden="true"><i style={{ width: `${(a.points / MAX_POINTS) * 100}%` }} /></span>
-              <code>+{a.points}</code>
-            </li>
-          ))}
+          {answers.map((a, i) => {
+            const tier = tierFor(a.points);
+            return (
+              <li key={i} style={{ "--tier": tier?.color ?? "#444" } as React.CSSProperties}>
+                <Face id={a.id} size={40} />
+                <span className="fr-list-main">
+                  <span className="fr-list-prompt">{lang === "en" ? prompts[i].en : prompts[i].es}</span>
+                  <b>{a.id ? data.drivers.find((d) => d.id === a.id)?.n : "—"}</b>
+                </span>
+                <TierTag points={a.points} lang={lang} />
+                <span className="fr-bar" aria-hidden="true"><i style={{ width: `${(a.points / MAX_POINTS) * 100}%` }} /></span>
+                <code>+{a.points}</code>
+              </li>
+            );
+          })}
         </ol>
       ) : null}
 
-      {done ? (
-        <section className="fr-end">
-          <p className="fr-verdict">
-            {t(`Terminaste ${total} de ${LAP}: P${position} entre ${field.length + 1} jugadores.`, `You finished on ${total} of ${LAP}: P${position} of ${field.length + 1} players.`)}
-          </p>
-          <ShareResult code={shareCode(day, answers.map((a) => a.points), position, field.length + 1)} day={day} points={answers.map((a) => a.points)} total={total} position={position} players={field.length + 1} lang={lang} />
-          <Countdown lang={lang} />
-          <p className="fr-muted"><Link href="/juegos">{t("← Más juegos", "← More games")}</Link></p>
-        </section>
-      ) : null}
     </div>
+  );
+}
+
+function EndScreen({ lang, day, answers, names, total, position, field }: { lang: Lang; day: string; answers: Answer[]; names: string[]; total: number; position: number; field: number[] }) {
+  const t = (es: string, en: string) => (lang === "en" ? en : es);
+  const players = field.length + 1;
+  const beaten = field.filter((x) => x < total).length;
+  const percent = field.length ? Math.round((beaten / field.length) * 100) : 100;
+  const best = answers.reduce((b, a, i) => (a.points > answers[b].points ? i : b), 0);
+  const bestTier = tierFor(answers[best].points);
+  const points = answers.map((a) => a.points);
+
+  // Where everyone finished, in steps of 10, with the player's own step marked.
+  const step = 10;
+  const buckets = Array.from({ length: LAP / step }, () => 0);
+  for (const x of [...field, total]) buckets[Math.min(buckets.length - 1, Math.floor(x / step))]++;
+  const mine = Math.min(buckets.length - 1, Math.floor(total / step));
+  const tallest = Math.max(...buckets);
+  const tally = TIERS.map((tier) => ({ tier, n: answers.filter((a) => tierFor(a.points)?.key === tier.key).length })).filter((x) => x.n);
+
+  return (
+    <section className="fr-end">
+      <div className="fr-result">
+        <div className="fr-result-place">
+          <b>P{position}</b>
+          <span>{t(`de ${players} jugadores`, `of ${players} players`)}</span>
+        </div>
+        <div className="fr-result-detail">
+          <p>{t(`Hiciste ${total} de ${LAP} y le ganaste al ${percent}% de los jugadores de hoy.`, `You made ${total} of ${LAP} and beat ${percent}% of today's players.`)}</p>
+          {bestTier ? (
+            <p className="fr-best">
+              <Face id={answers[best].id} size={44} />
+              <span>
+                <small>{t("Tu mejor respuesta", "Your best answer")}</small>
+                <b>{names[best]}</b>
+                <span className="fr-tier" style={{ "--tier": bestTier.color } as React.CSSProperties}>{tierName(bestTier, lang)} · +{answers[best].points}</span>
+              </span>
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="fr-tally" aria-label={t("Rareza de tus respuestas", "Rarity of your answers")}>
+        <div className="fr-tally-row">
+          {answers.map((a, i) => (
+            <span key={i} style={{ background: tierFor(a.points)?.color ?? "#222" }} title={names[i] || "—"} />
+          ))}
+        </div>
+        <p>
+          {tally.map(({ tier, n }) => (
+            <span key={tier.key} className="fr-tier" style={{ "--tier": tier.color } as React.CSSProperties}>{n} {tierName(tier, lang)}</span>
+          ))}
+        </p>
+      </div>
+
+      <figure className="fr-dist">
+        <svg viewBox={`0 0 ${buckets.length * 20} 64`} preserveAspectRatio="none" role="img" aria-label={t("Dónde terminó cada jugador", "Where every player finished")}>
+          {buckets.map((n, i) => {
+            const h = n ? Math.max(3, (n / tallest) * 56) : 0;
+            return <rect key={i} x={i * 20 + 2} y={60 - h} width={16} height={h} className={i === mine ? "is-mine" : undefined} />;
+          })}
+          <line x1="0" x2={buckets.length * 20} y1="61" y2="61" />
+        </svg>
+        <figcaption><span>0</span><span>{t("Dónde terminó cada jugador", "Where every player finished")}</span><span>{LAP}</span></figcaption>
+      </figure>
+
+      <ShareResult code={shareCode(day, points, position, players)} day={day} points={points} total={total} position={position} players={players} lang={lang} />
+      <div className="fr-end-foot">
+        <Countdown lang={lang} />
+        <Link href="/juegos">{t("← Más quizzes", "← More quizzes")}</Link>
+      </div>
+    </section>
   );
 }
 
