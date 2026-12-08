@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  dailyPrompts, dayNumber, fieldFor, hash, LAP, matchAnswer, MAX_POINTS, msToNext, pointsFor, ROUNDS, shareCode,
+  dailyPrompts, randomPrompts, dayNumber, fieldFor, hash, LAP, matchAnswer, MAX_POINTS, msToNext, pointsFor, ROUNDS, shareCode,
   shares, tierFor, tierName, TIERS, todayKey, type Counts, type Lang, type Prompt, type RareData, type RareDriver
 } from "@/lib/formularare/game";
 import { ShareResult } from "./ShareResult";
@@ -58,6 +58,9 @@ export function FormulaRare({ lang }: { lang: Lang }) {
   const [note, setNote] = useState<string | null>(null);
   const [reveal, setReveal] = useState<{ driver: RareDriver | null; points: number; top: string[] } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // After the daily game: random prompts, scored on rarity alone, never saved or sent.
+  const [practice, setPractice] = useState<number | null>(null);
+  const dailyAnswers = useRef<Answer[]>([]);
 
   useEffect(() => {
     fetch("/formularare/drivers.json").then((r) => r.json()).then(setData).catch(() => setNote(t("No se pudo cargar el juego. Recargá la página.", "Couldn't load the game. Reload the page.")));
@@ -69,7 +72,7 @@ export function FormulaRare({ lang }: { lang: Lang }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day]);
 
-  const prompts = useMemo(() => (data ? dailyPrompts(data, day) : []), [data, day]);
+  const prompts = useMemo(() => (data ? (practice === null ? dailyPrompts(data, day) : randomPrompts(data, practice)) : []), [data, day, practice]);
   const keys = prompts.map((p) => p.key).join("|");
 
   // Restore a game in progress once the prompts are known, unless they changed since it was saved.
@@ -80,14 +83,14 @@ export function FormulaRare({ lang }: { lang: Lang }) {
   }, [prompts, keys, saved, loaded]);
 
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || practice !== null) return;
     try { localStorage.setItem(`${STORE}:${day}`, JSON.stringify({ answers, prompts: keys.split("|") })); } catch { /* private mode */ }
-  }, [answers, day, loaded, keys]);
+  }, [answers, day, loaded, keys, practice]);
 
   const valid = useMemo(() => (data ? prompts.map((p) => data.drivers.filter((d) => p.test(d, data))) : []), [data, prompts]);
-  const counts = useMemo(() => prompts.map((_, i) => stats?.counts[i] ?? {}), [prompts, stats]);
-  const field = useMemo(() => (data && stats ? fieldFor(day, data, prompts, counts, stats.totals) : []), [data, stats, day, prompts, counts]);
-  const circuit = useMemo(() => hash(`circuito:${day}`), [day]);
+  const counts = useMemo(() => prompts.map((_, i) => (practice === null ? stats?.counts[i] ?? {} : {})), [prompts, stats, practice]);
+  const field = useMemo(() => (data && stats && practice === null ? fieldFor(day, data, prompts, counts, stats.totals) : []), [data, stats, day, prompts, counts, practice]);
+  const circuit = useMemo(() => hash(practice === null ? `circuito:${day}` : `circuito:aleatorio:${practice}`), [day, practice]);
 
   const round = answers.length;
   const done = round >= ROUNDS && !reveal;
@@ -97,14 +100,31 @@ export function FormulaRare({ lang }: { lang: Lang }) {
   const position = ahead + 1;
 
   useEffect(() => {
-    if (round >= ROUNDS) {
+    if (round >= ROUNDS && practice === null) {
       const player = playerId();
       if (player && !localStorage.getItem(`${STORE}:${day}:enviado`)) {
         localStorage.setItem(`${STORE}:${day}:enviado`, "1");
         void post({ dia: day, jugador: player, total });
       }
     }
-  }, [round, day, total]);
+  }, [round, day, total, practice]);
+
+  const playRandom = () => {
+    if (practice === null) dailyAnswers.current = answers;
+    setPractice(Math.floor(Math.random() * 2 ** 31));
+    setAnswers([]);
+    setReveal(null);
+    setText("");
+    setNote(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const backToDaily = () => {
+    setPractice(null);
+    setAnswers(dailyAnswers.current);
+    setReveal(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const commit = (driver: RareDriver | null) => {
     const i = answers.length;
@@ -116,7 +136,7 @@ export function FormulaRare({ lang }: { lang: Lang }) {
     setText("");
     setNote(null);
     const player = playerId();
-    if (driver && player) void post({ dia: day, jugador: player, consigna: i, piloto: driver.id });
+    if (driver && player && practice === null) void post({ dia: day, jugador: player, consigna: i, piloto: driver.id });
   };
 
   const submit = (event: React.FormEvent) => {
@@ -148,17 +168,31 @@ export function FormulaRare({ lang }: { lang: Lang }) {
     <div className="fr">
       <header className="fr-head">
         <div>
-          <h2>FormulaRare <span>Nº {dayNumber(day)}</span></h2>
-          <p className="fr-muted">{date}</p>
+          <h2>FormulaRare <span>{practice === null ? `Nº ${dayNumber(day)}` : t("Aleatorio", "Random")}</span></h2>
+          <p className="fr-muted">{practice === null ? date : t("Práctica: no cuenta para el día", "Practice: doesn't count for the day")}</p>
         </div>
         <div className="fr-score" aria-live="polite">
           <b>{total}</b><span>/ {LAP}</span>
-          {done ? <small>{t(`P${position} de ${field.length + 1}`, `P${position} of ${field.length + 1}`)}</small> : null}
+          {done && practice === null ? <small>{t(`P${position} de ${field.length + 1}`, `P${position} of ${field.length + 1}`)}</small> : null}
         </div>
       </header>
 
-      {done ? (
+      {done && practice !== null ? (
+        <section className="fr-end">
+          <p className="fr-practice-total">{t(`Hiciste ${total} de ${LAP}.`, `You made ${total} of ${LAP}.`)}</p>
+          <div className="fr-tally-row" aria-hidden="true">
+            {answers.map((a, i) => <span key={i} style={{ background: tierFor(a.points)?.color ?? "#222" }} />)}
+          </div>
+          <div className="fr-end-actions">
+            <button type="button" className="fr-primary" onClick={playRandom}>{t("Otra aleatoria", "Another random one")}</button>
+            <button type="button" className="fr-link" onClick={backToDaily}>{t("Volver al resultado de hoy", "Back to today's result")}</button>
+          </div>
+        </section>
+      ) : null}
+
+      {done && practice === null ? (
         <EndScreen
+          onRandom={playRandom}
           lang={lang}
           day={day}
           answers={answers}
@@ -171,7 +205,7 @@ export function FormulaRare({ lang }: { lang: Lang }) {
 
       <RareTrack seed={circuit} distance={total} others={field} lang={lang} />
 
-      {round === 0 && !reveal ? (
+      {round === 0 && !reveal && practice === null ? (
         <p className="fr-rules">
           {t(
             "Seis consignas. Para cada una, nombrá un piloto de Fórmula 1 que la cumpla. Cuanto menos lo nombre el resto, más avanzás en la vuelta: hasta 25 por respuesta. No se puede repetir piloto.",
@@ -244,7 +278,7 @@ export function FormulaRare({ lang }: { lang: Lang }) {
   );
 }
 
-function EndScreen({ lang, day, answers, names, total, position, field }: { lang: Lang; day: string; answers: Answer[]; names: string[]; total: number; position: number; field: number[] }) {
+function EndScreen({ lang, day, answers, names, total, position, field, onRandom }: { lang: Lang; day: string; answers: Answer[]; names: string[]; total: number; position: number; field: number[]; onRandom: () => void }) {
   const t = (es: string, en: string) => (lang === "en" ? en : es);
   const players = field.length + 1;
   const beaten = field.filter((x) => x < total).length;
@@ -252,6 +286,7 @@ function EndScreen({ lang, day, answers, names, total, position, field }: { lang
   const best = answers.reduce((b, a, i) => (a.points > answers[b].points ? i : b), 0);
   const bestTier = tierFor(answers[best].points);
   const points = answers.map((a) => a.points);
+  const record = Math.max(total, ...field);
 
   // Where everyone finished, in steps of 10, with the player's own step marked.
   const step = 10;
@@ -270,6 +305,7 @@ function EndScreen({ lang, day, answers, names, total, position, field }: { lang
         </div>
         <div className="fr-result-detail">
           <p>{t(`Hiciste ${total} de ${LAP} y le ganaste al ${percent}% de los jugadores de hoy.`, `You made ${total} of ${LAP} and beat ${percent}% of today's players.`)}</p>
+          <p className="fr-record">{t(`Récord del día: ${record} de ${LAP}`, `Today's record: ${record} of ${LAP}`)}</p>
           {bestTier ? (
             <p className="fr-best">
               <Face id={answers[best].id} size={44} />
@@ -308,6 +344,7 @@ function EndScreen({ lang, day, answers, names, total, position, field }: { lang
       </figure>
 
       <ShareResult code={shareCode(day, points, position, players)} day={day} points={points} total={total} position={position} players={players} lang={lang} />
+      <button type="button" className="fr-primary" onClick={onRandom}>{t("Seguir jugando en aleatorio", "Keep playing at random")}</button>
       <div className="fr-end-foot">
         <Countdown lang={lang} />
         <Link href="/juegos">{t("← Más quizzes", "← More quizzes")}</Link>
