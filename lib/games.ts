@@ -39,8 +39,20 @@ export const games: Game[] = [
     internal: true
   },
   {
-    slug: "piloto",
+    slug: "formularare",
     number: "02",
+    label: "DIARIO",
+    title: "FormulaRare",
+    copy: "Seis consignas por día. Nombrá al piloto que nadie más nombra y avanzá más en la vuelta.",
+    meta: "UNA VEZ POR DÍA · COMPARTIR",
+    accent: "yellow",
+    logo: "/games/logos/formularare.svg",
+    source: "",
+    internal: true
+  },
+  {
+    slug: "piloto",
+    number: "03",
     label: "IDENTIDAD",
     title: "¿Quién es el piloto?",
     copy: "Descubrí al piloto con pistas de su carrera y estadísticas.",
@@ -51,7 +63,7 @@ export const games: Game[] = [
   },
   {
     slug: "circuito",
-    number: "03",
+    number: "04",
     label: "GEOMETRÍA",
     title: "Adiviná el circuito",
     copy: "Reconocé trazados de todas las épocas por su silueta y sus curvas.",
@@ -62,7 +74,7 @@ export const games: Game[] = [
   },
   {
     slug: "higher-lower",
-    number: "04",
+    number: "05",
     label: "ESTADÍSTICAS",
     title: "Higher or Lower",
     copy: "Elegí qué piloto tiene más victorias. Una racha, cero margen de error.",
@@ -73,7 +85,7 @@ export const games: Game[] = [
   },
   {
     slug: "bingo",
-    number: "05",
+    number: "06",
     label: "DESAFÍO",
     title: "F1 Bingo",
     copy: "Completá la grilla con pilotos que cumplan cada condición histórica.",
@@ -86,6 +98,7 @@ export const games: Game[] = [
 
 export const pitwall = games.find((game) => game.slug === "pitwall")!;
 export const escuderia = games.find((game) => game.slug === "escuderia")!;
+export const formularare = games.find((game) => game.slug === "formularare")!;
 
 export const predestinato = {
   slug: "predestinato",
