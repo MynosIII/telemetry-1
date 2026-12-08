@@ -15,7 +15,9 @@ function condition(code: number | null | undefined) {
   if (code != null && code >= 95 && code <= 99) return ["ϟ", "Tormenta"];
   return ["—", "Sin registro"];
 }
-export async function CircuitWeather({ circuit, raceDate }: { circuit: CircuitProfile; raceDate?: string }) {
+/** `standalone`: the page is the weather itself (/en-vivo/clima), so the title is its h1 and it doesn't link to itself. */
+export async function CircuitWeather({ circuit, raceDate, standalone }: { circuit: CircuitProfile; raceDate?: string; standalone?: boolean }) {
+  const Title = standalone ? "h1" : "h2";
   const data = await getCircuitWeather(circuit.latitude, circuit.longitude);
   const time = (timestamp: number | null | undefined, options: Intl.DateTimeFormatOptions) => typeof timestamp === "number" ? new Intl.DateTimeFormat("es-AR", { ...options, timeZone: data?.timezone ?? "UTC" }).format(new Date(timestamp * 1000)) : "—";
   const current = data?.current;
@@ -30,7 +32,7 @@ export async function CircuitWeather({ circuit, raceDate }: { circuit: CircuitPr
     ["Índice UV", value(data?.hourly.uv_index[hourIndex]), "Estimación horaria"],
   ] : [];
   return <section id="clima" className="circuit-weather" aria-labelledby="weather-title">
-    <header className="weather-heading"><div><p className="eyebrow eyebrow-red">METEOROLOGÍA</p><h2 id="weather-title">CLIMA <em>EN PISTA</em></h2><p>{circuit.name} · {circuit.locality}, {circuit.country}</p></div><a href={`/en-vivo/clima?circuito=${encodeURIComponent(circuit.id)}`}>Elegir circuito ↗</a></header>
+    <header className="weather-heading"><div><p className="eyebrow eyebrow-red">METEOROLOGÍA</p><Title id="weather-title">CLIMA <em>EN PISTA</em></Title><p>{circuit.name} · {circuit.locality}, {circuit.country}</p></div>{!standalone && <a href={`/en-vivo/clima?circuito=${encodeURIComponent(circuit.id)}`}>Elegir circuito</a>}</header>
     {data ? <section className="weather-box"><h3>Condiciones actuales estimadas <span>{time(data.current.time, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · {data.timezone}</span></h3><dl className="weather-current">{stats.map(([label, v, note]) => <div key={label}><dt>{label}</dt><dd>{v}</dd><small>{note}</small></div>)}</dl></section> : <p className="weather-unavailable" role="status">El pronóstico no está disponible en este momento. Podés consultar el mapa o volver a cargar esta página.</p>}
     <WeatherMap latitude={circuit.latitude} longitude={circuit.longitude} name={circuit.name} />
     {data ? <div className="weather-forecasts">

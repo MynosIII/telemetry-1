@@ -51,7 +51,7 @@ export const getHistoryIndex = cache(async (): Promise<HistoryIndex> => {
 
 export const getHistoryEntity = cache(async (category: string, id: string): Promise<HistoryEntity | undefined> => {
   // Both segments come from routes; validate before accessing the filesystem.
-  if (!Object.hasOwn(historyCategories, category) || !/^[a-z0-9_-]+$/.test(id)) return undefined;
+  if (!Object.hasOwn(historyCategories, category) || !/^[A-Za-z0-9_-]+$/.test(id)) return undefined;
   const folders = {
     drivers: path.join(process.cwd(), "public/history/drivers"),
     constructors: path.join(process.cwd(), "public/history/constructors"),
