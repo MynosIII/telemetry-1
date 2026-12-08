@@ -4,6 +4,7 @@ import { ChampionshipForecast } from "@/components/ChampionshipForecast";
 import { NextRacePanel } from "@/components/NextRacePanel";
 import { RaceBoard } from "@/components/RaceBoard";
 import { SearchArchive } from "@/components/SearchArchive";
+import { EscuderiaFeature } from "@/components/EscuderiaFeature";
 import { GameGrid } from "@/components/GameGrid";
 import { PitWallFeature } from "@/components/PitWallFeature";
 import { PredestinatoFeature } from "@/components/PredestinatoFeature";
@@ -233,11 +234,11 @@ export default async function Home() {
 
       <PredestinatoFeature eyebrow={t("games.career")} />
       <PitWallFeature />
+      <EscuderiaFeature />
 
       <section className="section section-dark" id="juegos" aria-labelledby="games-title">
         <div className="section-heading heading-dark">
           <div>
-            <p className="eyebrow eyebrow-yellow">{t("games.eyebrow")}</p>
             <h2 id="games-title" dangerouslySetInnerHTML={{ __html: t("games.title") }} />
           </div>
         </div>

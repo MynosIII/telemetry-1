@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "Juegos",
-  description: "El Predestinado, PitWall, Escudería y los quizzes de Fórmula 1 de Telemetry One."
+  description: "El Predestinado, PitWall, Scuderia y los quizzes de Fórmula 1 de Telemetry One."
 };
 
 export default function GamesPage() {
@@ -25,7 +25,7 @@ export default function GamesPage() {
             <h2 id="games-title">QUIZZES</h2>
           </div>
         </div>
-        <GameGrid quizzes />
+        <GameGrid />
       </section>
       <SiteFooter />
     </main>

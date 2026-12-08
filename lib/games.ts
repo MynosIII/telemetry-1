@@ -12,7 +12,7 @@ export type Game = {
   internal?: boolean;
 };
 
-/** The games. El Predestinado, PitWall and Escudería have their own featured blocks; the grid lists the quizzes. */
+/** The games. El Predestinado, PitWall and Scuderia have their own featured blocks; the grid lists the quizzes. */
 export const games: Game[] = [
   {
     slug: "pitwall",
@@ -30,7 +30,7 @@ export const games: Game[] = [
     slug: "escuderia",
     number: "01",
     label: "GESTIÓN",
-    title: "Escudería",
+    title: "Scuderia",
     copy: "Del garage de karting a la Fórmula 1: taller, ingenieros, pilotos y sponsors, fecha por fecha.",
     meta: "POR TURNOS · TALLER · SPONSORS",
     accent: "green",

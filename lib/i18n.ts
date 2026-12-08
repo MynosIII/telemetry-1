@@ -45,7 +45,7 @@ export const uiDict = {
     "ranking.chart.archive": "ARCHIVO",
     
     "games.eyebrow": "PARTIDAS RÁPIDAS",
-    "games.title": "MÁS <em>JUEGOS</em>",
+    "games.title": "QUIZZES",
     "games.career": "JUEGOS — MODO CARRERA"
   },
   en: {
@@ -94,7 +94,7 @@ export const uiDict = {
     "ranking.chart.archive": "ARCHIVE",
     
     "games.eyebrow": "QUICK MATCHES",
-    "games.title": "MORE <em>GAMES</em>",
+    "games.title": "QUIZZES",
     "games.career": "GAMES — CAREER MODE"
   }
 };

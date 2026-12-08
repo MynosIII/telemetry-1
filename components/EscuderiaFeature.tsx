@@ -7,13 +7,13 @@ const LADDER: [string, number, number][] = [
   ["KART", 1, 4], ["KART", 1, 1], ["F4", 2, 6], ["F4", 2, 2], ["F3", 3, 5], ["F3", 3, 1], ["F2", 4, 3], ["F2", 4, 1], ["F1", 5, 8], ["F1", 5, 4]
 ];
 
-/** Featured block for Escudería on /juegos, under PitWall. */
+/** Featured block for Scuderia (the team game) on /juegos and the home, under PitWall. */
 export function EscuderiaFeature() {
   return (
     <section className="predestinato escuderia-feature" id="escuderia" aria-labelledby="escuderia-title">
       <div className="predestinato-copy">
         <GameLogo src={escuderia.logo} className="predestinato-logo" />
-        <h2 id="escuderia-title">ESCUDERÍA</h2>
+        <h2 id="escuderia-title">SCUDERIA</h2>
         <p className="predestinato-lede">
           Arrancás con un kart, un garage alquilado y poca plata. Contratás pilotos e ingenieros, negociás
           con sponsors, mejorás el taller y diseñás el motor, fecha por fecha, hasta llegar a la Fórmula 1.

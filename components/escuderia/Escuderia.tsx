@@ -55,7 +55,7 @@ export function Escuderia() {
     return next;
   });
 
-  const tutorial = <GameTutorial id="escuderia" name="Escudería" steps={ESCUDERIA_TUTORIAL} />;
+  const tutorial = <GameTutorial id="escuderia" name="Scuderia" steps={ESCUDERIA_TUTORIAL} />;
   if (!ready) return <div className="escuderia" />;
   if (!game) return <div className="escuderia">{tutorial}<NewTeam onStart={(g) => { setGame(g); setTab("equipo"); }} /></div>;
   if (game.phase === "over") return <div className="escuderia">{tutorial}<Bankrupt game={game} onReset={() => setGame(null)} /></div>;
