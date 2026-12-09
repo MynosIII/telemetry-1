@@ -154,7 +154,15 @@ function engineIds(data: RareData, ids: string[]) {
 type Family = { name: string; prompts: Prompt[] };
 
 /** Every prompt the game can ask, grouped so one day never asks two of the same kind. */
-export function promptFamilies(data: RareData): Family[] {
+/**
+ * From this game number on, prompts have one condition each and need at least BROAD_MIN valid drivers (user, Nº 2:
+ * "Un piloto suizo" or "Un piloto de Toro Rosso", never both). Earlier days keep their original prompts so saved
+ * answers, counts and share links still match.
+ */
+const BROAD_FROM = 3;
+const BROAD_MIN = 12;
+
+export function promptFamilies(data: RareData, legacy = false): Family[] {
   const country: Prompt[] = Object.entries(COUNTRIES).map(([c, [es, en]]) => ({
     key: `pais:${c}`, es: `Un piloto ${es}`, en: `A driver ${en}`, test: (d) => d.c === c
   }));
@@ -182,9 +190,9 @@ export function promptFamilies(data: RareData): Family[] {
     { key: "carrera:sin-puntos", es: "Un piloto que largó y nunca sumó un punto", en: "A driver who started races but never scored a point", test: (d) => d.s[0] > 0 && d.s[5] === 0 },
     { key: "carrera:ganador-sin-titulo", es: "Un ganador de Grandes Premios que nunca fue campeón", en: "A Grand Prix winner who was never champion", test: (d) => d.s[1] > 0 && d.s[4] === 0 }
   ];
-  // Country + team pairs with enough answers ("un piloto italiano de Ferrari").
+  // Country + team pairs with enough answers ("un piloto italiano de Ferrari"). Only on the first days.
   const combo: Prompt[] = [];
-  for (const [c, [es, en]] of Object.entries(COUNTRIES)) {
+  if (legacy) for (const [c, [es, en]] of Object.entries(COUNTRIES)) {
     for (const [name, ids] of TEAMS) {
       const set = teamIds(data, ids);
       const test = (d: RareDriver) => d.c === c && d.t.some((t) => set.has(t));
@@ -193,24 +201,27 @@ export function promptFamilies(data: RareData): Family[] {
   }
   const families: Family[] = [
     { name: "pais", prompts: country }, { name: "equipo", prompts: team }, { name: "motor", prompts: engine },
-    { name: "decada", prompts: decade }, { name: "letra", prompts: letter }, { name: "carrera", prompts: career }, { name: "combo", prompts: combo }
+    { name: "decada", prompts: decade }, { name: "letra", prompts: letter }, { name: "carrera", prompts: career },
+    ...(legacy ? [{ name: "combo", prompts: combo }] : [])
   ];
-  // A prompt needs room for rare answers: at least six drivers.
-  for (const family of families) family.prompts = family.prompts.filter((p) => data.drivers.filter((d) => p.test(d, data)).length >= 6);
+  // A prompt needs room for rare answers.
+  const min = legacy ? 6 : BROAD_MIN;
+  for (const family of families) family.prompts = family.prompts.filter((p) => data.drivers.filter((d) => p.test(d, data)).length >= min);
   return families;
 }
 
 /**
  * The day's six prompts, the same for everyone. Each family walks its own shuffled list, so a prompt only comes
- * back after the rest of its family has been asked; the seventh family sits out a different day each time.
+ * back after the rest of its family has been asked. (On the first days a seventh family sat out a different day each time.)
  */
 export function dailyPrompts(data: RareData, day: string): Prompt[] {
   const n = dayNumber(day);
-  const families = promptFamilies(data);
+  const families = promptFamilies(data, n < BROAD_FROM);
   const order = shuffled(families, rng(hash(`orden:${n}`)));
   return order.slice(0, ROUNDS).map((family) => {
     const list = shuffled(family.prompts, rng(hash(`familia:${family.name}`)));
-    return list[(n * 7 + hash(family.name)) % list.length];
+    // Step 1 walks the whole list before repeating; the first days used 7, which cycles early when the list length is a multiple of 7.
+    return list[((n < BROAD_FROM ? n * 7 : n) + hash(family.name)) % list.length];
   });
 }
 
