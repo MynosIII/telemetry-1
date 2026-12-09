@@ -22,5 +22,5 @@ for (const driver of drivers) {
 const bySource = source => data.drivers[drivers.find(d => d.sourceId === source).id];
 assert.equal(bySource('jim-clark').grandSlams.length, 8);
 assert.equal(bySource('lewis-hamilton').grandSlams.length, 6);
-assert.equal(bySource('kimi-antonelli').grandSlams.length, 0);
+assert.equal(bySource('kimi-antonelli').grandSlams.length, 1);
 console.log(`Verified achievements for ${drivers.length} drivers through ${data.meta.through}.`);

@@ -1044,5 +1044,28 @@
       }
     ],
     "related": []
+  },
+  "barcelona-catalunya": {
+    "chapters": [
+      {
+        "title": "Un segundo Gran Premio en España",
+        "text": "En 2026 el Gran Premio de España pasó a Madrid, al nuevo trazado del Madring. Montmeló, sede de la carrera española desde 1991, siguió en el calendario con una prueba propia: el Gran Premio de Barcelona-Catalunya."
+      },
+      {
+        "title": "La primera edición",
+        "text": "La edición inaugural se disputó el 14 de junio de 2026 sobre 66 vueltas. George Russell hizo la pole y Lewis Hamilton ganó con Ferrari, delante de Russell y Lando Norris. La historia anterior de Montmeló figura en el artículo del Gran Premio de España y en la ficha del circuito."
+      }
+    ],
+    "sources": [
+      {
+        "label": "Wikipedia: Barcelona-Catalunya Grand Prix",
+        "url": "https://en.wikipedia.org/wiki/Barcelona-Catalunya_Grand_Prix?oldid=1376065752"
+      },
+      {
+        "label": "F1DB",
+        "url": "https://github.com/f1db/f1db"
+      }
+    ],
+    "related": []
   }
 }

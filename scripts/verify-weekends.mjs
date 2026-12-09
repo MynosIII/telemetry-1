@@ -30,7 +30,7 @@ for (const entry of manifest.races) {
     });
   }
 }
-assert.equal(raceCount, 1149); assert.equal(modelObservations, 25317);
+assert.equal(raceCount, 1172); assert.equal(modelObservations, 25823);
 for (const info of manifest.seasons) {
   const season = await json(`championships/${info.year}.json`);
   references(season, info.year);
