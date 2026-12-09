@@ -1178,5 +1178,25 @@
         "url": "https://www.statsf1.com/fr/circuit-kyalami.aspx"
       }
     ]
+  },
+  "sirius": {
+    "character": "El circuito aprovechó el complejo construido para los Juegos Olímpicos de Invierno de 2014. Una parte importante de la vuelta rodeaba instalaciones deportivas y espacios abiertos, con la larga curva junto a la plaza olímpica como referencia. La pista del Mundial tenía una extensión distinta de las opciones cortas del recinto.",
+    "legacy": "El Gran Premio ruso se disputó entre 2014 y 2021. La invasión rusa de Ucrania llevó a la cancelación de la edición de 2022 y a la terminación del contrato de F1. Los usos y cambios de denominación posteriores del autódromo no se presentan como si hubieran formado parte de esa etapa del Mundial.",
+    "layouts": {
+      "sirius-1": {
+        "title": "La vuelta del parque olímpico",
+        "text": "El recorrido de F1 conectaba la zona de boxes con las calles que rodeaban las instalaciones olímpicas y la larga curva del primer sector. Es la configuración completa del Gran Premio, no las variantes reducidas utilizadas después en el recinto."
+      }
+    }
+  },
+  "madring": {
+    "character": "El Madring combina calles del entorno de IFEMA con tramos construidos para la carrera. Es un trazado largo para una pista urbana, con 22 curvas, y se usa también para la Fórmula 2 y la Fórmula 3.",
+    "legacy": "Su llegada en 2026 movió el Gran Premio de España a Madrid después de más de tres décadas en Montmeló, que siguió en el calendario con una prueba propia. La primera edición, el 13 de septiembre de 2026, la ganó Kimi Antonelli con Mercedes.",
+    "layouts": {
+      "madring-1": {
+        "title": "El trazado de 2026",
+        "text": "La vuelta inaugural rodea el recinto ferial de IFEMA sobre 5,414 km y 22 curvas. Es la única configuración usada hasta ahora en el Mundial."
+      }
+    }
   }
 }

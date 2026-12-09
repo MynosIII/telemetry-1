@@ -1348,5 +1348,25 @@
     "longitude": -122.44667,
     "coordinateScope": "locality",
     "source": "https://en.wikipedia.org/wiki/Panama%E2%80%93Pacific_International_Exposition?oldid=1377307739"
+  },
+  "sirius": {
+    "id": "sirius",
+    "name": "Sochi",
+    "circuitId": "sirius",
+    "href": "/historia/circuits/sirius",
+    "latitude": 43.410278,
+    "longitude": 39.968271,
+    "coordinateScope": "circuit",
+    "source": "https://github.com/f1db/f1db"
+  },
+  "madring": {
+    "id": "madring",
+    "name": "Madring",
+    "circuitId": "madring",
+    "href": "/historia/circuits/madring",
+    "latitude": 40.465278,
+    "longitude": -3.615278,
+    "coordinateScope": "circuit",
+    "source": "https://github.com/f1db/f1db"
   }
 }

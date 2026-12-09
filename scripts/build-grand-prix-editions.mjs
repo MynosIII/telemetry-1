@@ -5,13 +5,14 @@ import fs from 'node:fs';
 const file='public/history/grand-prix-editions.json';
 const data=JSON.parse(fs.readFileSync(file,'utf8'));
 const circuits=JSON.parse(fs.readFileSync('public/history/circuit-results.json','utf8'));
+data.meta.through=circuits.meta.through;
 const byRace=new Map(Object.values(circuits.circuits).flat().map(r=>[r.href,r]));
 for(const event of Object.values(data.grandsPrix))event.world=[];
 for(const fileName of fs.readdirSync('public/history/races').filter(f=>f.endsWith('.json'))){
   const race=JSON.parse(fs.readFileSync('public/history/races/'+fileName,'utf8'));
   if(race.year>data.meta.through)continue;
-  const event=data.grandsPrix[race.grandPrix.id];
-  if(!event)throw Error(`No Grand Prix article for ${race.grandPrix.id}`);
+  // A new event (Barcelona-Catalunya in 2026) has no curated pre-championship history.
+  const event=data.grandsPrix[race.grandPrix.id]??={world:[],historical:[],historicalSource:null};
   const circuit=byRace.get(race.href);
   const constructors=[...new Map(race.sessions.race.filter(r=>r.position===1).map(r=>[r.constructor.id,r.constructor])).values()];
   event.world.push({

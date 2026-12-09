@@ -405,7 +405,8 @@ export const buildSeasonRecap = cache(async (season: number = RECAP_SEASON): Pro
     records: records.sort((a, b) => a.rank - b.rank).map(({ es, en }) => ({ es, en })),
     model: {
       ready,
-      throughSeason: snapshot.historicalBase.throughSeason,
+      // The replay starts from the ratings before this season, even once the release contains it.
+      throughSeason: Math.min(snapshot.historicalBase.throughSeason, season - 1),
       ranking: updates.slice(0, 10),
       risers: byChange.slice(0, 3),
       fallers: byChange.slice(-3).reverse(),
