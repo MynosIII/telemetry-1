@@ -2415,7 +2415,9 @@
           snapshot.status !== "ready" ||
           payload.meta.datasetId !== "v7_6" ||
           payload.meta.liveOverlayApplied ||
-          !snapshot.coverage.latestRace
+          !snapshot.coverage.latestRace ||
+          // The overlay only adds a season the v7.6 release does not contain yet.
+          Number(snapshot.season) <= Number(payload.meta.lastSeason)
         ) return false;
 
         const latestRace = snapshot.coverage.latestRace;

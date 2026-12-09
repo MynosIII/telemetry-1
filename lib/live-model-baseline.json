@@ -3993,5 +3993,36 @@
         }
       }
     }
+  },
+  "seasonStart": {
+    "season": 2026,
+    "rookieAnchor": 1697.1,
+    "ratings": {
+      "max_verstappen": 1976.2,
+      "leclerc": 1868.1,
+      "norris": 1865.1,
+      "hamilton": 1820.8,
+      "russell": 1845.5,
+      "antonelli": 1740.4,
+      "piastri": 1797.4,
+      "sainz": 1776.3,
+      "hadjar": 1720.1,
+      "perez": 1761.7,
+      "alonso": 1721.5,
+      "bearman": 1697.1,
+      "lawson": 1670.6,
+      "ryo_hirakawa": 1697.1,
+      "arvid_lindblad": 1697.1,
+      "colapinto": 1680.9,
+      "gasly": 1636.4,
+      "albon": 1677.0,
+      "hulkenberg": 1626.2,
+      "rafael_camara": 1697.1,
+      "ocon": 1618.3,
+      "tsunoda": 1617.4,
+      "bottas": 1621.6,
+      "bortoleto": 1563.5,
+      "stroll": 1584.3
+    }
   }
 }

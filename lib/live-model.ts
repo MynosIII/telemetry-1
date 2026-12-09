@@ -29,6 +29,8 @@ const modelBaseline = baseline as {
     historicalObservations: number;
   };
   drivers: Record<string, BaselineDriver>;
+  /** Ratings before the last season in the baseline, so replaying that season does not count it twice. */
+  seasonStart?: { season: number; rookieAnchor: number; ratings: Record<string, number> };
 };
 
 export type LiveDriverUpdate = {
@@ -364,12 +366,17 @@ export async function getLiveModelSnapshot(season = "current"): Promise<LiveMode
     const recentDriverForm = new Map<string, number[]>();
     const recentTeamForm = new Map<string, number[]>();
     const missingBaseline = new Set<string>();
+    const seasonYear = Number(scheduleRaw?.MRData?.RaceTable?.season ?? (season === "current" ? 2026 : season));
+    // Once the v7.6 release already contains this season, start from where drivers stood before it.
+    const seasonStart = modelBaseline.seasonStart?.season === seasonYear ? modelBaseline.seasonStart : null;
 
     const ensureDriver = (driver: ActiveDriver | RaceEntry) => {
       names.set(driver.driverId, driver.name);
       teams.set(driver.driverId, driver.team);
       if (!ratings.has(driver.driverId)) {
-        const base = modelBaseline.drivers[driver.driverId]?.rating ?? ROOKIE_RATING;
+        const base = seasonStart
+          ? seasonStart.ratings[driver.driverId] ?? seasonStart.rookieAnchor
+          : modelBaseline.drivers[driver.driverId]?.rating ?? ROOKIE_RATING;
         ratings.set(driver.driverId, base);
         initialRatings.set(driver.driverId, base);
         if (!modelBaseline.drivers[driver.driverId]) missingBaseline.add(driver.name);

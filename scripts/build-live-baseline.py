@@ -27,8 +27,14 @@ def build(outputs, target, driver_ids=None):
             "name": last["driver"], "rating": round(float(last["retrospective_rating"]), 1), "lastSeason": int(last["season"]),
             "circuitEffects": {r.circuit_id: {"season": int(r.season), "effect": round(float(r.driver_geometry_effect), 6), "fitted": bool(r.driver_model_fitted)} for r in rows.itertuples()},
         }
+    # Where each driver stood before the last modelled season, so the live model can replay that season
+    # (season recap favourites) without counting its races twice. Rookies get the v7.5 annual anchor.
+    before = history[history["season"].lt(through)]
+    anchor = round(float(before[before["season"].eq(through - 1)].groupby("driver_id")["retrospective_rating"].last().median()), 1)
+    prior = before.groupby("driver_id")["retrospective_rating"].last()
+    season_start = {"season": through, "rookieAnchor": anchor, "ratings": {d: round(float(prior[d]), 1) if d in prior.index else anchor for d in drivers}}
     meta = {"model": "v7.6", "throughSeason": through, "historicalEvents": int(history.groupby(["season", "round"]).ngroups), "historicalObservations": len(history), "ratingSource": source.name, "circuitSource": circuits.name}
-    target.write_bytes((json.dumps({"meta": meta, "drivers": drivers}, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    target.write_bytes((json.dumps({"meta": meta, "drivers": drivers, "seasonStart": season_start}, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     print(json.dumps(meta), f"{len(drivers)} drivers")
 
 if __name__ == "__main__":
