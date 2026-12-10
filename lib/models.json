@@ -21,21 +21,21 @@
     },
     {
       "id": "position_only",
-      "short": "Posición",
-      "name": "Solo posición",
-      "nameEn": "Position only",
-      "description": "Clasificación basada solo en la posición final.",
-      "descriptionEn": "Ranking based only on the classified finishing position.",
-      "status": "planned"
+      "short": "Solo posición",
+      "name": "ELO por posición clasificada",
+      "nameEn": "Classified-position ELO",
+      "description": "ELO por pares usando solo el orden de llegada clasificado, 1950–2026. Sin ajuste por auto, circuito, grilla ni fiabilidad; los no clasificados no suman ni restan en esa carrera. Cada temporada mueve los ratings lo mismo en total.",
+      "descriptionEn": "Pairwise ELO on the classified finishing order only, 1950–2026. No car, circuit, grid or reliability adjustment; unclassified drivers are skipped for that race. Each season moves ratings by the same total amount.",
+      "status": "available"
     },
     {
       "id": "speed_only",
-      "short": "Ritmo",
-      "name": "Solo ritmo",
-      "nameEn": "Speed only",
-      "description": "Modelo de ritmo y velocidad.",
-      "descriptionEn": "Pace and speed model.",
-      "status": "planned"
+      "short": "Solo ritmo",
+      "name": "ELO por ritmo a una vuelta",
+      "nameEn": "One-lap speed ELO",
+      "description": "ELO por pares con la velocidad pura a una vuelta: mejor vuelta de clasificación y vuelta rápida en carrera, como % de diferencia con el más rápido y ponderada por el margen. Clasificación 1950–2026; vuelta rápida de cada piloto solo desde 1983. No separa auto de piloto.",
+      "descriptionEn": "Pairwise ELO on raw lap speed: best qualifying lap and fastest race lap as a % gap to the quickest, weighted by margin. Qualifying times cover 1950–2026; race fastest laps per driver only from 1983. Car and driver are not separated.",
+      "status": "available"
     }
   ]
 }
