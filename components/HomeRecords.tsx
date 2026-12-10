@@ -14,7 +14,7 @@ const PICKS: { id: string; en: string }[] = [
   { id: "victorias-temporada", en: "Wins in one season" },
   { id: "joven-victoria", en: "Youngest winner" },
   { id: "constructores-titulos", en: "Constructors' championships" },
-  { id: "modelo-pico", en: "Highest ELO (model v7.6)" }
+  { id: "modelo-pico", en: "Highest ELO (Telemetry One Model)" }
 ];
 
 /** Record values and details are written in Spanish; English keeps the numbers and drops the race names. */

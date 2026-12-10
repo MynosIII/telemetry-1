@@ -29,6 +29,7 @@ export function db() {
       user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       game text NOT NULL, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(),
       PRIMARY KEY (user_id, game))`;
+    await query`ALTER TABLE users ADD COLUMN IF NOT EXISTS favorite_model text`;
   })().catch((error) => { schema = undefined; throw error; });
   return schema.then(() => query);
 }
@@ -68,6 +69,17 @@ export async function saveProgress(userId: string, game: string, data: unknown) 
   const sql = await db();
   await sql`INSERT INTO game_progress (user_id, game, data) VALUES (${userId}, ${game}, ${JSON.stringify(data)}::jsonb)
     ON CONFLICT (user_id, game) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`;
+}
+
+export async function getFavoriteModel(userId: string): Promise<string | null> {
+  const sql = await db();
+  const rows = await sql`SELECT favorite_model FROM users WHERE id = ${userId}`;
+  return rows[0]?.favorite_model ?? null;
+}
+
+export async function saveFavoriteModel(userId: string, model: string) {
+  const sql = await db();
+  await sql`UPDATE users SET favorite_model = ${model} WHERE id = ${userId}`;
 }
 
 /** Deleting the user cascades to follows and progress. */

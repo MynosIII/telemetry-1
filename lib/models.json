@@ -1,0 +1,41 @@
+{
+  "defaultId": "v7_6",
+  "models": [
+    {
+      "id": "v7_6",
+      "short": "V7.6",
+      "name": "Modelo Telemetry One",
+      "nameEn": "Telemetry One Model",
+      "description": "ELO retrospectivo por pares, con el auto, el circuito y su forma separados del piloto.",
+      "descriptionEn": "Pairwise retrospective ELO that separates the driver from the car, the circuit and its shape.",
+      "status": "available"
+    },
+    {
+      "id": "era_balance_b8",
+      "short": "V8",
+      "name": "Modelo Histórico Telemetry One",
+      "nameEn": "Telemetry One Historical Model",
+      "description": "El mismo modelo con la mediana de cada Gran Premio fijada en 1500, para comparar épocas en la misma escala.",
+      "descriptionEn": "The same model with every Grand Prix field median locked to 1500, so eras share one scale.",
+      "status": "available"
+    },
+    {
+      "id": "position_only",
+      "short": "Posición",
+      "name": "Solo posición",
+      "nameEn": "Position only",
+      "description": "Clasificación basada solo en la posición final.",
+      "descriptionEn": "Ranking based only on the classified finishing position.",
+      "status": "planned"
+    },
+    {
+      "id": "speed_only",
+      "short": "Ritmo",
+      "name": "Solo ritmo",
+      "nameEn": "Speed only",
+      "description": "Modelo de ritmo y velocidad.",
+      "descriptionEn": "Pace and speed model.",
+      "status": "planned"
+    }
+  ]
+}

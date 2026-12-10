@@ -7,11 +7,15 @@ import { getCountryFlagUrl } from "@/lib/circuit-visuals";
 import { translate } from "@/lib/dictionary";
 import { findDriver, headToHead, ratingSeries, type DuelTotals, type RatingPoint } from "@/lib/compare";
 import { getHistoryEntity, getHistoryIndex, type HistoryEntity } from "@/lib/history";
+import { AVAILABLE_MODELS, DEFAULT_MODEL_ID, isAvailableModel, modelInfo } from "@/lib/models";
+import { getModelDriverCurve, getModelDrivers } from "@/lib/model-data";
+import { FavoriteModelRedirect } from "@/components/models/FavoriteModelRedirect";
+import { Suspense } from "react";
 import "./compare.css";
 
-export const metadata: Metadata = { title: "Comparar pilotos", description: "Dos pilotos de Fórmula 1 frente a frente: números de carrera, duelos en pista y la evolución de su ELO en el modelo v7.6." };
+export const metadata: Metadata = { title: "Comparar pilotos", description: "Dos pilotos de Fórmula 1 frente a frente: números de carrera, duelos en pista y la evolución de su ELO en los modelos Telemetry One." };
 
-type Query = { a?: string; b?: string; eje?: string };
+type Query = { a?: string; b?: string; eje?: string; modelo?: string };
 const COLORS = ["#e10600", "#5aa9ff"];
 const SUGGESTIONS: [string, string][] = [["senna", "prost"], ["hamilton", "max_verstappen"], ["michael_schumacher", "hakkinen"], ["fangio", "moss"], ["alonso", "vettel"], ["lauda", "hunt"]];
 
@@ -46,9 +50,9 @@ function Duels({ title, totals, a, b }: { title: string; totals: DuelTotals; a: 
   </section>;
 }
 
-function RatingChart({ series, axis, names }: { series: RatingPoint[][][]; axis: "fecha" | "edad"; names: string[] }) {
+function RatingChart({ series, axis, names, modelName }: { series: RatingPoint[][][]; axis: "fecha" | "edad"; names: string[]; modelName: string }) {
   const points = series.flat(2);
-  if (!points.length) return <p className="ency-note">El modelo v7.6 no tiene ratings para estos pilotos.</p>;
+  if (!points.length) return <p className="ency-note">El {modelName} no tiene ratings para estos pilotos.</p>;
   const minX = Math.floor(Math.min(...points.map(p => p.x))), maxX = Math.ceil(Math.max(...points.map(p => p.x)));
   const low = Math.floor(Math.min(...points.map(p => p.rating)) / 100) * 100, high = Math.ceil(Math.max(...points.map(p => p.rating)) / 100) * 100;
   const spanX = Math.max(1, maxX - minX), spanY = Math.max(100, high - low);
@@ -56,7 +60,7 @@ function RatingChart({ series, axis, names }: { series: RatingPoint[][][]; axis:
   const step = spanX > 30 ? 10 : spanX > 12 ? 5 : spanX > 6 ? 2 : 1;
   const ticks = Array.from({ length: spanX + 1 }, (_, i) => minX + i).filter(v => v % step === 0);
   return <figure className="compare-chart">
-    <svg viewBox="0 0 800 260" role="img" aria-label={`ELO v7.6 de ${names.join(" y ")} por ${axis === "edad" ? "edad" : "año"}, escala ${low} a ${high}.`}>
+    <svg viewBox="0 0 800 260" role="img" aria-label={`ELO del ${modelName} de ${names.join(" y ")} por ${axis === "edad" ? "edad" : "año"}, escala ${low} a ${high}.`}>
       {[0, .5, 1].map(f => <g key={f}><line x1="54" x2="768" y1={y(low + f * spanY)} y2={y(low + f * spanY)} stroke="#2a2a2a" /><text x="4" y={y(low + f * spanY) + 4}>{Math.round(low + f * spanY)}</text></g>)}
       {ticks.map(t => <text key={t} x={x(t)} y="250" textAnchor="middle">{axis === "edad" ? `${t} años` : t}</text>)}
       {series.map((segments, i) => segments.map((segment, j) => <polyline key={`${i}-${j}`} points={segment.map(p => `${x(p.x).toFixed(1)},${y(p.rating).toFixed(1)}`).join(" ")} fill="none" stroke={COLORS[i]} strokeWidth="2.5" strokeLinejoin="round" />))}
@@ -69,23 +73,42 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const drivers = index.entities.filter(e => e.category === "drivers").sort((x, y) => x.name.localeCompare(y.name, "es"));
   const foundA = findDriver(drivers, query.a), foundB = findDriver(drivers, query.b);
   const axis = query.eje === "edad" ? "edad" : "fecha";
+  const modelId = isAvailableModel(query.modelo) ? query.modelo : DEFAULT_MODEL_ID;
+  const modelName = modelInfo(modelId)?.name ?? "";
   // Names typed in the form resolve to archive ids so the address can be shared.
   if ((foundA && foundA.id !== query.a) || (foundB && foundB.id !== query.b)) {
     const params = new URLSearchParams();
     if (foundA) params.set("a", foundA.id);
     if (foundB) params.set("b", foundB.id);
     if (axis === "edad") params.set("eje", "edad");
+    if (modelId !== DEFAULT_MODEL_ID) params.set("modelo", modelId);
     redirect(`/historia/comparar?${params}`);
   }
-  const [a, b] = await Promise.all([foundA ? getHistoryEntity("drivers", foundA.id) : undefined, foundB ? getHistoryEntity("drivers", foundB.id) : undefined]);
+  const [baseA, baseB] = await Promise.all([foundA ? getHistoryEntity("drivers", foundA.id) : undefined, foundB ? getHistoryEntity("drivers", foundB.id) : undefined]);
+  // Another model swaps the ELO curve and the model numbers; career numbers and duels stay the archive's.
+  const withModel = async (entity: HistoryEntity | undefined) => {
+    if (!entity || modelId === DEFAULT_MODEL_ID) return entity;
+    const [summaries, curve] = await Promise.all([getModelDrivers(modelId), getModelDriverCurve(modelId, entity.id)]);
+    const summary = summaries?.[entity.id];
+    const events = new Map(entity.ratingHistory.map(r => [`${r.season}/${r.round}`, r.event]));
+    const ratingHistory = (curve?.points ?? []).map(([season, round, rating]) => ({ season, round, rating, expectedCarWin: null, event: events.get(`${season}/${round}`) ?? `R${round}` }));
+    const model = summary ? {
+      ...(entity.model ?? {}),
+      model: { ...(entity.model?.model ?? {}), rank: summary.rank ?? undefined, careerRating: summary.careerRating ?? undefined, sustainedPrime: summary.sustainedPrime ?? undefined, expectedWins: summary.expectedWins ?? undefined, winsAboveExpected: summary.winsAboveExpected ?? undefined },
+      peak: summary.peakRating !== null ? { rating: summary.peakRating, season: summary.peakSeason ?? undefined, event: summary.peakEvent ?? undefined } : undefined
+    } : null;
+    return { ...entity, ratingHistory, model } as HistoryEntity;
+  };
+  const [a, b] = await Promise.all([withModel(baseA), withModel(baseB)]);
   const missing = [query.a && !foundA ? query.a : null, query.b && !foundB ? query.b : null].filter(Boolean);
-  const link = (extra: Partial<Query>) => `/historia/comparar?${new URLSearchParams(Object.entries({ a: a?.id, b: b?.id, ...extra }).filter(([, v]) => v) as [string, string][])}`;
+  const link = (extra: Partial<Query>) => `/historia/comparar?${new URLSearchParams(Object.entries({ a: a?.id, b: b?.id, eje: axis === "edad" ? "edad" : undefined, modelo: modelId === DEFAULT_MODEL_ID ? undefined : modelId, ...extra }).filter(([, v]) => v) as [string, string][])}`;
 
   const form = <form className="compare-form" action="/historia/comparar">
     <label><span>Piloto 1</span><input name="a" list="compare-drivers" defaultValue={a?.name ?? ""} placeholder="Ej.: Ayrton Senna" required /></label>
     <span className="compare-vs" aria-hidden="true">vs</span>
     <label><span>Piloto 2</span><input name="b" list="compare-drivers" defaultValue={b?.name ?? ""} placeholder="Ej.: Alain Prost" required /></label>
     {axis === "edad" ? <input type="hidden" name="eje" value="edad" /> : null}
+    {modelId !== DEFAULT_MODEL_ID ? <input type="hidden" name="modelo" value={modelId} /> : null}
     <button type="submit">Comparar</button>
     <datalist id="compare-drivers">{drivers.map(d => <option key={d.id} value={d.name}>{`${d.firstSeason}–${d.lastSeason}`}</option>)}</datalist>
   </form>;
@@ -132,12 +155,15 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
         </section>
       </div>
       <section className="compare-model">
-        <h2>Según el modelo v7.6</h2>
+        <h2>Según el {modelName}</h2>
+        <nav className="ency-controls" aria-label="Modelo">
+          {AVAILABLE_MODELS.map(m => <Link key={m.id} href={link({ modelo: m.id === DEFAULT_MODEL_ID ? "" : m.id })} aria-current={m.id === modelId ? "page" : undefined}>{m.name}</Link>)}
+        </nav>
         <nav className="ency-controls" aria-label="Eje del gráfico">
-          <Link href={link({})} aria-current={axis === "fecha" ? "page" : undefined}>Por año</Link>
+          <Link href={link({ eje: "" })} aria-current={axis === "fecha" ? "page" : undefined}>Por año</Link>
           <Link href={link({ eje: "edad" })} aria-current={axis === "edad" ? "page" : undefined}>Por edad</Link>
         </nav>
-        <RatingChart series={[ratingSeries(a, axis), ratingSeries(b, axis)]} axis={axis} names={[a.name, b.name]} />
+        <RatingChart series={[ratingSeries(a, axis), ratingSeries(b, axis)]} axis={axis} names={[a.name, b.name]} modelName={modelName} />
         <div className="ency-table-scroll"><table className="compare-table"><tbody>{model.map(r => <StatRow key={r.label} row={r} />)}</tbody></table></div>
         <p className="ency-note">{[peak(a) ? `Pico de ${a.name}: ${peak(a)}.` : null, peak(b) ? `Pico de ${b.name}: ${peak(b)}.` : null].filter(Boolean).join(" ")} Por edad alinea a los dos pilotos el mismo día de su vida. El ELO es una estimación retrospectiva propia. <Link href="/ranking">Cómo funciona el modelo</Link>.</p>
       </section>
@@ -156,7 +182,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
     </>;
   }
 
-  return <main id="top" className="ency-page"><SiteHeader /><div className="ency-page-wrap compare-wrap">
+  return <main id="top" className="ency-page"><SiteHeader /><Suspense fallback={null}><FavoriteModelRedirect /></Suspense><div className="ency-page-wrap compare-wrap">
     <header className="ency-title">
       <nav className="ency-breadcrumb" aria-label="Ruta del artículo"><Link href="/historia">Estadísticas</Link><span>/</span><span>Comparar pilotos</span></nav>
       <h1>{a && b ? `${a.name} vs ${b.name}` : "Comparar pilotos"}</h1>

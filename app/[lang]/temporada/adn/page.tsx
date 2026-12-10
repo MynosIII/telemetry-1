@@ -8,7 +8,7 @@ import { trackDna, traits, type TrackDna } from "@/lib/track-dna";
 
 export const metadata: Metadata = {
   title: "ADN de los circuitos",
-  description: "El perfil de cada circuito del calendario medido sobre su trazado: rectas, curvas lentas y rápidas, cambios de dirección, y qué pilotos rinden más según el modelo v7.6."
+  description: "El perfil de cada circuito del calendario medido sobre su trazado: rectas, curvas lentas y rápidas, cambios de dirección, y qué pilotos rinden más según el Modelo Telemetry One."
 };
 export const revalidate = 1800;
 
@@ -38,7 +38,7 @@ export default async function TrackDnaPage({ searchParams }: { searchParams: Pro
       title="ADN de los circuitos"
       subtitle={`Los ${ids.length} trazados del calendario ${data.season}, comparados entre sí.`}
       method={<>
-        <p>Cada rasgo sale de nuestra medición del dibujo del trazado: largo de las rectas, cuánto gira la pista en curvas cerradas y en curvas amplias, cada cuánto cambia de dirección y cuántas chicanas, eses y curvas que se cierran tiene. Es la misma geometría que usa el <Link href="/ranking">modelo v7.6</Link> para estimar qué circuitos le sientan mejor a cada piloto.</p>
+        <p>Cada rasgo sale de nuestra medición del dibujo del trazado: largo de las rectas, cuánto gira la pista en curvas cerradas y en curvas amplias, cada cuánto cambia de dirección y cuántas chicanas, eses y curvas que se cierran tiene. Es la misma geometría que usa el <Link href="/ranking">Modelo Telemetry One</Link> para estimar qué circuitos le sientan mejor a cada piloto.</p>
         <p>Los números van de 0 a 100: la posición del circuito frente al resto del calendario en ese rasgo. Los circuitos parecidos son los más cercanos sumando todos los rasgos. «Rinden más» son los tres pilotos de la parrilla actual con el mayor efecto de circuito en el modelo.</p>
       </>}
     >

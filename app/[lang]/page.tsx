@@ -23,6 +23,7 @@ import { useTranslation } from "@/lib/i18n";
 import { getLang } from "@/lib/server-i18n";
 import { editorialArticles } from "@/lib/editorial-articles";
 import "./articles.css";
+import { HomeEloChart } from "@/components/models/HomeEloChart";
 import "./home-records.css";
 import { HomeRecords } from "@/components/HomeRecords";
 import { OnThisDay } from "@/components/OnThisDay";
@@ -55,13 +56,11 @@ export default async function Home() {
   const nextSeasonRaced = Boolean(raceReport && raceReport.season > RECAP_SEASON);
   const recap = nextSeasonClose || nextSeasonRaced ? null : await getSeasonRecap(RECAP_SEASON).catch(() => null);
   const recapMode = !recap?.live || !recap.complete || !recap.champion ? "none" : now < RECAP_TAKEOVER_AT ? "banner" : "block";
-  // The model's differentiator on the home page: the v7.6 career ELO of the highest-rated drivers.
+  // The model's differentiator on the home page: career ELO of the highest-rated drivers (the visitor's favorite model, Telemetry One by default).
   const eloLeaders = Object.entries(eloRatings as Record<string, { name: string; careerRating: number }>)
     .map(([id, rating]) => ({ id, ...rating }))
     .sort((a, b) => b.careerRating - a.careerRating)
     .slice(0, 8);
-  const eloHigh = Math.ceil((eloLeaders[0]?.careerRating ?? 2000) / 50) * 50;
-  const eloLow = Math.floor(((eloLeaders.at(-1)?.careerRating ?? 1500) - 100) / 100) * 100;
   const marketForecast = enrichMarketForecast(rawMarketForecast, data.standings);
   // The snapshot only knows one weekend, so a simulation on it would be meaningless.
   // Before the first race of a new season there are no standings to simulate from.
@@ -203,24 +202,7 @@ export default async function Home() {
             </div>
             <Link className="button button-dark" href="/ranking">{t("ranking.btn")} <span>→</span></Link>
           </div>
-          <figure className="telemetry-chart">
-            <figcaption className="chart-head"><span>{t("ranking.chart.head")}</span><b>{t("ranking.chart.sub")}</b></figcaption>
-            <div className="chart-area">
-              <div className="chart-y" aria-hidden="true">{[1, .75, .5, .25, 0].map((share) => <span key={share}>{Math.round(eloLow + (eloHigh - eloLow) * share)}</span>)}</div>
-              <ol className="chart-bars">
-                {eloLeaders.map((driver) => (
-                  <li key={driver.id}>
-                    <Link href={`/pilotos/${driver.id}`} aria-label={`${driver.name}: ELO ${Math.round(driver.careerRating)}`}>
-                      <b>{Math.round(driver.careerRating)}</b>
-                      <i style={{ height: `${(driver.careerRating - eloLow) / (eloHigh - eloLow) * 100}%` }} />
-                      <small>{driver.name.replace(/ Jr\.$/, "").split(" ").at(-1)}</small>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="chart-legend"><span><i /> {t("ranking.chart.retro")}</span><span>{t("ranking.chart.archive")} {historyIndex.meta.firstSeason} - {historyIndex.meta.lastSeason}</span></div>
-          </figure>
+          <HomeEloChart initial={eloLeaders} en={lang === "en"} head={t("ranking.chart.head")} sub={t("ranking.chart.sub")} retro={t("ranking.chart.retro")} archive={`${t("ranking.chart.archive")} ${historyIndex.meta.firstSeason} - ${historyIndex.meta.lastSeason}`} />
         </div>
       </section>
 

@@ -1,6 +1,6 @@
 /**
  * Data stories for the X threads: each one returns the article (lead, sections, sources, a chart)
- * and the tweets, written only from the archive and the v7.6 model. Nothing here is invented:
+ * and the tweets, written only from the archive and the Telemetry One Model. Nothing here is invented:
  * every sentence is filled from a number in public/history or lib/elo-ratings.json.
  */
 import fs from 'node:fs';
@@ -104,7 +104,7 @@ function line(title, subtitle, points, marks, source) {
   };
 }
 
-const MODEL_NOTE = 'El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto.';
+const MODEL_NOTE = 'El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto.';
 
 // ---------- race story ----------
 export function raceStory(id, { anniversary } = {}) {
@@ -177,7 +177,7 @@ export function raceStory(id, { anniversary } = {}) {
 
   const chartRows = [...new Map([...top, wm].map(m => [m.driver.id, m])).values()].sort((a, b) => b.xw - a.xw)
     .map(m => ({ label: `${m.driver.name}${m.driver.id === w.driver.id ? ' (ganó)' : ''}`, value: m.xw, text: pct(m.xw), highlight: m.driver.id === w.driver.id }));
-  const chart = bars(`${title}: chances de ganar`, 'Probabilidad de victoria según el modelo v7.6', chartRows, 'Fuente: modelo v7.6 y archivo de Telemetry One (F1DB).');
+  const chart = bars(`${title}: chances de ganar`, 'Probabilidad de victoria según el Modelo Telemetry One', chartRows, 'Fuente: Modelo Telemetry One y archivo de Telemetry One (F1DB).');
 
   const slug = slugify(`${anniversary ? `${anniversary}-anos` : 'victoria-improbable'}-${w.driver.name}-${gp.replace('Gran Premio de ', '').replace('Gran Premio ', '')}-${r.year}`);
   const headline = anniversary
@@ -199,23 +199,23 @@ export function raceStory(id, { anniversary } = {}) {
   return {
     slug,
     title: headline,
-    description: `${w.driver.name} ganó el ${title} cuando el modelo v7.6 le daba un ${pct(wm.xw)} de chances. El favorito era ${fav.driver.name}. La carrera, los números y cómo siguió el campeonato.`,
+    description: `${w.driver.name} ganó el ${title} cuando el Modelo Telemetry One le daba un ${pct(wm.xw)} de chances. El favorito era ${fav.driver.name}. La carrera, los números y cómo siguió el campeonato.`,
     period: String(r.year),
     year: r.year,
     anniversary,
-    tags: [w.driver.name, w.constructor.name, title, r.circuit.name, 'Modelo v7.6', 'Probabilidad de victoria'],
+    tags: [w.driver.name, w.constructor.name, title, r.circuit.name, 'Modelo Telemetry One', 'Probabilidad de victoria'],
     lead: anniversary
-      ? `Hace ${anniversary} años, ${w.driver.name} ganó el ${title}. Según el modelo v7.6 tenía un ${pct(wm.xw)} de chances: el favorito era ${fav.driver.name}, con ${pct(fav.xw)}. Qué pasó en la carrera y qué dicen los números.`
-      : `De las ${num(odds.length)} victorias que cubre el modelo v7.6 desde 1950, la de ${w.driver.name} en el ${title} es ${leastLikely(rank).replace('la victoria', 'la').replace(' victoria', '')}: le daba un ${pct(wm.xw)} de chances. Qué pasó en la carrera y qué dicen los números.`,
+      ? `Hace ${anniversary} años, ${w.driver.name} ganó el ${title}. Según el Modelo Telemetry One tenía un ${pct(wm.xw)} de chances: el favorito era ${fav.driver.name}, con ${pct(fav.xw)}. Qué pasó en la carrera y qué dicen los números.`
+      : `De las ${num(odds.length)} victorias que cubre el Modelo Telemetry One desde 1950, la de ${w.driver.name} en el ${title} es ${leastLikely(rank).replace('la victoria', 'la').replace(' victoria', '')}: le daba un ${pct(wm.xw)} de chances. Qué pasó en la carrera y qué dicen los números.`,
     sections: [
       { id: 'carrera', title: 'La carrera', sourceIds: ['archivo', 'wikipedia'], paragraphs: [p1.join(' ')] },
-      { id: 'modelo', title: 'Lo que esperaba el modelo', sourceIds: ['modelo', 'archivo'], paragraphs: [p2.join(' '), p2b], diagram: { ...chart, alt: `Barras con la probabilidad de victoria del modelo v7.6 en el ${title}: ${chartRows.map(c => `${c.label} ${c.text}`).join(', ')}.`, caption: `Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.` } },
+      { id: 'modelo', title: 'Lo que esperaba el modelo', sourceIds: ['modelo', 'archivo'], paragraphs: [p2.join(' '), p2b], diagram: { ...chart, alt: `Barras con la probabilidad de victoria del Modelo Telemetry One en el ${title}: ${chartRows.map(c => `${c.label} ${c.text}`).join(', ')}.`, caption: `Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.` } },
       { id: 'ganador', title: firstWin ? 'La primera de ' + surname(w.driver.name) : `${surname(w.driver.name)} en números`, sourceIds: ['archivo', 'modelo'], paragraphs: [p3.join(' ')] },
       { id: 'campeonato', title: 'Cómo siguió el campeonato', sourceIds: ['archivo', 'f1db'], paragraphs: [p4.join(' ')] }
     ],
     sources: [
       { id: 'archivo', title: `Telemetry One: ficha del ${title}`, url: `${SITE}${r.href}` },
-      { id: 'modelo', title: 'Telemetry One: ranking y modelo v7.6', url: `${SITE}/ranking` },
+      { id: 'modelo', title: 'Telemetry One: ranking y Modelo Telemetry One', url: `${SITE}/ranking` },
       { id: 'f1db', title: 'F1DB: base de datos de resultados de Fórmula 1', url: 'https://github.com/f1db/f1db' },
       ...(r.sources?.wikipedia ? [{ id: 'wikipedia', title: `Wikipedia: ${r.name}`, url: r.sources.wikipedia }] : [])
     ],
@@ -289,7 +289,7 @@ export function driverStory(id) {
 
   const history = d.ratingHistory ?? [];
   const peakPoint = history.reduce((a, b) => (b.rating > (a?.rating ?? -Infinity) ? b : a), null);
-  const chart = line(`${name}: rating del modelo`, `Rating v7.6 carrera por carrera, ${d.firstSeason}-${d.lastSeason}`, history, peakPoint ? [{ season: peakPoint.season, round: peakPoint.round, label: `Pico: ${num(peakPoint.rating)}` }] : [], 'Fuente: modelo v7.6 de Telemetry One.');
+  const chart = line(`${name}: rating del modelo`, `Rating del Modelo Telemetry One carrera por carrera, ${d.firstSeason}-${d.lastSeason}`, history, peakPoint ? [{ season: peakPoint.season, round: peakPoint.round, label: `Pico: ${num(peakPoint.rating)}` }] : [], 'Fuente: Modelo Telemetry One.');
 
   const slug = slugify(`${name}-victorias-${above ? 'por-encima' : 'por-debajo'}-de-lo-esperado`);
   const url = `${SITE}/articulos/${slug}`;
@@ -312,29 +312,29 @@ export function driverStory(id) {
     slug,
     title: above ? `${name}: ${e.observedWins} victorias donde sus autos daban para ${exp}` : `${name}: ${e.observedWins} victorias donde sus autos daban para ${exp}`,
     description: above
-      ? `Sumando las chances de cada carrera, el modelo v7.6 esperaba ${exp} victorias de ${name}. Ganó ${e.observedWins}. Dónde está la diferencia.`
-      : `Sumando las chances de cada carrera, el modelo v7.6 esperaba ${exp} victorias de ${name}. Ganó ${e.observedWins}. Dónde se le escaparon.`,
+      ? `Sumando las chances de cada carrera, el Modelo Telemetry One esperaba ${exp} victorias de ${name}. Ganó ${e.observedWins}. Dónde está la diferencia.`
+      : `Sumando las chances de cada carrera, el Modelo Telemetry One esperaba ${exp} victorias de ${name}. Ganó ${e.observedWins}. Dónde se le escaparon.`,
     period: `${d.firstSeason}-${d.lastSeason}`,
     year: d.firstSeason,
     above,
-    tags: [name, 'Modelo v7.6', 'Victorias esperadas', ...teams(d).slice(0, 3).map(c => c.name)],
-    lead: `${name} ganó ${e.observedWins} carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es ${exp}. La diferencia ${above ? 'a favor' : 'en contra'} es de ${num(Math.abs(e.winsAboveExpected), 1)} victorias.`,
+    tags: [name, 'Modelo Telemetry One', 'Victorias esperadas', ...teams(d).slice(0, 3).map(c => c.name)],
+    lead: `${name} ganó ${e.observedWins} carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es ${exp}. La diferencia ${above ? 'a favor' : 'en contra'} es de ${num(Math.abs(e.winsAboveExpected), 1)} victorias.`,
     sections: [
       { id: 'carrera', title: 'La carrera de ' + sur, sourceIds: ['archivo', 'f1db'], paragraphs: [p1.join(' ')] },
       { id: 'esperado', title: 'Lo que esperaba el modelo', sourceIds: ['modelo'], paragraphs: p2 },
       { id: 'carreras', title: above ? 'Las que no estaban en los papeles' : 'Las que se le escaparon', sourceIds: ['archivo', 'modelo'], paragraphs: [p3.filter(Boolean).join(' ')] },
-      { id: 'pico', title: 'El pico', sourceIds: ['modelo', 'wikipedia'], paragraphs: p4, diagram: { ...chart, alt: `Línea con el rating del modelo v7.6 de ${name} entre ${d.firstSeason} y ${d.lastSeason}, con el pico de ${num(e.peakRating)} puntos en ${e.peakSeason}.`, caption: `Rating de ${name} en el modelo v7.6, carrera por carrera.` } }
+      { id: 'pico', title: 'El pico', sourceIds: ['modelo', 'wikipedia'], paragraphs: p4, diagram: { ...chart, alt: `Línea con el rating del Modelo Telemetry One de ${name} entre ${d.firstSeason} y ${d.lastSeason}, con el pico de ${num(e.peakRating)} puntos en ${e.peakSeason}.`, caption: `Rating de ${name} en el Modelo Telemetry One, carrera por carrera.` } }
     ],
     sources: [
       { id: 'archivo', title: `Telemetry One: ficha de ${name}`, url: `${SITE}${d.href}` },
-      { id: 'modelo', title: 'Telemetry One: ranking y modelo v7.6', url: `${SITE}/ranking` },
+      { id: 'modelo', title: 'Telemetry One: ranking y Modelo Telemetry One', url: `${SITE}/ranking` },
       { id: 'f1db', title: 'F1DB: base de datos de resultados de Fórmula 1', url: 'https://github.com/f1db/f1db' },
       ...(d.sources?.wikipedia ? [{ id: 'wikipedia', title: `Wikipedia: ${name}`, url: d.sources.wikipedia }] : [])
     ].filter((src, i, all) => src.id !== 'wikipedia' || all.length),
     related: [
       { label: name, href: d.href },
       ...teams(d).slice(0, 2).map(c => ({ label: `${c.name} en el archivo`, href: c.href })),
-      { label: 'Ranking del modelo v7.6', href: '/ranking' }
+      { label: 'Ranking del Modelo Telemetry One', href: '/ranking' }
     ],
     homePhoto: photo(id, name),
     tweets

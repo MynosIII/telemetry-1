@@ -10,9 +10,11 @@ export type Account = {
   user: { name?: string | null; email?: string | null; image?: string | null } | null;
   follows: Follow[];
   progress: Record<string, { data: unknown; updatedAt: string }>;
+  /** Rating model starred in Ranking; null until the person picks one. */
+  favoriteModel: string | null;
 };
 
-const LOADING: Account = { enabled: false, user: null, follows: [], progress: {} };
+const LOADING: Account = { enabled: false, user: null, follows: [], progress: {}, favoriteModel: null };
 let state: Account | null = null;
 let request: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -25,7 +27,7 @@ function set(next: Account) {
 export function refreshAccount() {
   request = fetch("/api/me", { cache: "no-store", credentials: "same-origin" })
     .then((response) => response.ok ? response.json() : LOADING)
-    .then((data) => set({ ...LOADING, ...data, follows: data.follows ?? [], progress: data.progress ?? {} }))
+    .then((data) => set({ ...LOADING, ...data, follows: data.follows ?? [], progress: data.progress ?? {}, favoriteModel: data.favoriteModel ?? null }))
     .catch(() => set(LOADING));
   return request;
 }

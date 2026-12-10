@@ -13,8 +13,8 @@ export function HomeSeasonRecapBanner({ recap, lang }: { recap: SeasonRecap; lan
     <Link className="home-recap-banner" href={`/temporada/resumen/${recap.season}`}>
       <strong>{en ? `The ${recap.season} season, in review` : `La temporada ${recap.season}, en un resumen`}</strong>
       <span>{en
-        ? `${recap.champion?.name} champion. Every race, the numbers, the records and the v7.6 model.`
-        : `${recap.champion?.name} campeón. Carrera por carrera, los números, los récords y el modelo v7.6.`}</span>
+        ? `${recap.champion?.name} champion. Every race, the numbers, the records and the Telemetry One Model.`
+        : `${recap.champion?.name} campeón. Carrera por carrera, los números, los récords y el Modelo Telemetry One.`}</span>
       <b>{en ? "Read the review →" : "Ver el resumen →"}</b>
     </Link>
   );
@@ -50,7 +50,7 @@ export function HomeSeasonRecap({ recap, lang }: { recap: SeasonRecap; lang: Lan
         </div>
         {recap.model.ranking.length ? (
           <div>
-            <h3>{en ? "v7.6 model rating at the end of the year" : "ELO del modelo v7.6 al cierre del año"}</h3>
+            <h3>{en ? "Telemetry One Model rating at the end of the year" : "ELO del Modelo Telemetry One al cierre del año"}</h3>
             <ol>
               {recap.model.ranking.slice(0, 5).map((row) => (
                 <li key={row.driverId}>

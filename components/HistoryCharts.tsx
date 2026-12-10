@@ -3,11 +3,21 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import type { HistoryEntity } from "@/lib/history";
+import { DEFAULT_MODEL_ID, modelInfo, type ModelDriverCurve } from "@/lib/models";
+import { ModelPicker } from "./models/ModelPicker";
+import { useActiveModel, useModelFile } from "./models/model-store";
 
 const metricLabels = { wins: "Victorias", podiums: "Podios", poles: "Salidas P1", races: "Grandes Premios" };
 type Metric = keyof typeof metricLabels;
 
-export function HistoryCharts({ seasons, ratings }: { seasons: HistoryEntity["seasons"]; ratings: HistoryEntity["ratingHistory"] }) {
+export function HistoryCharts({ seasons, ratings: initialRatings, driverId }: { seasons: HistoryEntity["seasons"]; ratings: HistoryEntity["ratingHistory"]; driverId?: string }) {
+  const [model, pick] = useActiveModel();
+  const curve = useModelFile<ModelDriverCurve>(model, driverId ? `drivers/${driverId}.json` : null, DEFAULT_MODEL_ID, null);
+  const modelName = modelInfo(driverId ? model : DEFAULT_MODEL_ID)?.name ?? "";
+  const ratings: HistoryEntity["ratingHistory"] = !driverId || model === DEFAULT_MODEL_ID ? initialRatings : (curve.data?.points ?? []).map(([season, round, rating]) => ({
+    season, round, rating, expectedCarWin: null,
+    event: initialRatings.find(r => r.season === season && r.round === round)?.event ?? `${season} · R${round}`
+  }));
   const [metric, setMetric] = useState<Metric>("wins");
   const [selected, setSelected] = useState<number | null>(null);
   const chartId = useId();
@@ -52,8 +62,11 @@ export function HistoryCharts({ seasons, ratings }: { seasons: HistoryEntity["se
       <p className="history-chart-detail" role="status">{season ? `${season.season} · ${season.races} GP · ${season.wins} victorias · ${season.podiums} podios · ${season.poles} salidas P1${season.position ? ` · Campeonato: ${season.position}` : ""}` : `Máximo en una temporada: ${observedMax}.${seasons.some(s => s.champion) ? " En dorado, los años con título." : ""} Tocá una barra para ver la temporada.`}</p>
       <details><summary>Ver los datos del gráfico</summary><div className="history-table-scroll"><table><thead><tr><th>Temporada</th><th>GP</th><th>Victorias</th><th>Podios</th><th>Salidas P1</th><th>Campeonato</th><th>Puntos</th></tr></thead><tbody>{seasons.map(s => <tr key={s.season}><td>{s.season}{s.champion ? " ★" : ""}</td><td>{s.races}</td><td>{s.wins}</td><td>{s.podiums}</td><td>{s.poles}</td><td>{s.position ?? "—"}</td><td>{s.points ?? "—"}</td></tr>)}</tbody></table></div></details>
     </figure>
-    {ratings.length ? <figure className="history-chart">
-      <figcaption><h3>La carrera vista por el modelo</h3><p>ELO retrospectivo v7.6 por Gran Premio. Los períodos sin carreras quedan separados.</p></figcaption>
+    {ratings.length || (driverId && initialRatings.length) ? <figure className={`history-chart${curve.loading ? " model-picker-loading" : ""}`}>
+      <figcaption><h3>La carrera vista por el modelo</h3><p>ELO retrospectivo del {modelName} por Gran Premio. Los períodos sin carreras quedan separados.</p></figcaption>
+      {driverId ? <ModelPicker value={model} onChange={pick} /> : null}
+      {!ratings.length ? <p className="history-note">{curve.loading ? "Cargando…" : `${modelName} no tiene ratings para este piloto.`}</p> : null}
+      {ratings.length ? <>
       <svg viewBox="0 0 800 250" role="img" aria-labelledby={chartId} className="history-rating-chart">
         <title id={chartId}>{`Evolución del ELO entre ${firstYear} y ${finalYear}, en una escala de ${low} a ${high}.`}</title>
         {[0, 0.5, 1].map(frac => <g key={frac}><line x1="48" x2="768" y1={210 - frac * 180} y2={210 - frac * 180} stroke="#444" /><text x="4" y={214 - frac * 180}>{Math.round(low + frac * range)}</text></g>)}
@@ -62,6 +75,7 @@ export function HistoryCharts({ seasons, ratings }: { seasons: HistoryEntity["se
       </svg>
       
       <details><summary>Ver el historial del modelo ({ratings.length} carreras)</summary><p className="history-note">La expectativa del auto es su probabilidad modelada de victoria. No es la expectativa XW del piloto usada en el total de victorias esperadas.</p><div className="history-table-scroll history-rating-data"><table><thead><tr><th>Temporada</th><th>GP</th><th>ELO</th><th>Expectativa del auto</th></tr></thead><tbody>{ratings.map(r => <tr key={`${r.season}/${r.round}`}><td>{r.season}</td><td><Link prefetch={false} href={`/historia/carreras/${r.season}/${r.round}`}>{r.event}</Link></td><td>{r.rating.toFixed(1)}</td><td>{r.expectedCarWin === null ? "—" : `${(r.expectedCarWin * 100).toFixed(1)}%`}</td></tr>)}</tbody></table></div></details>
+      </> : null}
     </figure> : null}
   </div>;
 }

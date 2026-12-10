@@ -30,15 +30,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? {
       title: `${season} season review`,
       description: champion && recap.complete
-        ? `${champion} is the ${season} Formula 1 champion. Every race, the numbers of the year, the records and what the v7.6 model made of it.`
-        : `The ${season} Formula 1 season: champions, every race, records and the v7.6 model.`,
+        ? `${champion} is the ${season} Formula 1 champion. Every race, the numbers of the year, the records and what the Telemetry One Model made of it.`
+        : `The ${season} Formula 1 season: champions, every race, records and the Telemetry One Model.`,
       alternates: { canonical: `/temporada/resumen/${season}` }
     }
     : {
       title: `Resumen de la temporada ${season}`,
       description: champion && recap.complete
-        ? `${champion} es el campeón ${season} de Fórmula 1. Carrera por carrera, los números del año, los récords y lo que vio el modelo v7.6.`
-        : `La temporada ${season} de Fórmula 1: campeones, carrera por carrera, récords y el modelo v7.6.`,
+        ? `${champion} es el campeón ${season} de Fórmula 1. Carrera por carrera, los números del año, los récords y lo que vio el Modelo Telemetry One.`
+        : `La temporada ${season} de Fórmula 1: campeones, carrera por carrera, récords y el Modelo Telemetry One.`,
       alternates: { canonical: `/temporada/resumen/${season}` }
     };
 }
@@ -152,11 +152,11 @@ export default async function SeasonRecapPage({ params }: Props) {
       method={en ? <>
         <p>Results, qualifying, sprints and standings from <a href="https://jolpi.ca" target="_blank" rel="noreferrer">Jolpica</a>. Pole means fastest in qualifying. Places gained adds grid minus finish for every classified finish. The title is settled once the runner-up could no longer catch the champion even winning every remaining race and sprint.</p>
         <p>Records compare this season with the all-time tables in Estadísticas (1950–{recap.model.throughSeason}); a line only appears when the number would make one of those tables.</p>
-        <p>The v7.6 model starts every driver at their historical rating (closed in {recap.model.throughSeason}) and updates it race by race. The favourite for each race is the one the model would have shown before qualifying: rating, recent driver and team form and the driver&apos;s history at that kind of track. Rookies start at 1500.</p>
+        <p>The Telemetry One Model starts every driver at their historical rating (closed in {recap.model.throughSeason}) and updates it race by race. The favourite for each race is the one the model would have shown before qualifying: rating, recent driver and team form and the driver&apos;s history at that kind of track. Rookies start at 1500.</p>
       </> : <>
         <p>Resultados, clasificaciones, sprints y campeonatos de <a href="https://jolpi.ca" target="_blank" rel="noreferrer">Jolpica</a>. Pole es el más rápido de la clasificación. Posiciones ganadas suma largada menos llegada en cada carrera terminada. El título se da por definido cuando el segundo ya no podía alcanzar al campeón ni ganando todas las carreras y sprints que quedaban.</p>
         <p>Los récords comparan la temporada con las tablas históricas de Estadísticas (1950–{recap.model.throughSeason}); una línea aparece solo si el número entra en alguna de esas tablas.</p>
-        <p>El modelo v7.6 arranca a cada piloto con su ELO histórico (cerrado en {recap.model.throughSeason}) y lo actualiza carrera a carrera. El favorito de cada carrera es el que el modelo habría mostrado antes de la clasificación: ELO, forma reciente del piloto y del equipo y su historial en ese tipo de circuito. Los debutantes arrancan en 1500.</p>
+        <p>El Modelo Telemetry One arranca a cada piloto con su ELO histórico (cerrado en {recap.model.throughSeason}) y lo actualiza carrera a carrera. El favorito de cada carrera es el que el modelo habría mostrado antes de la clasificación: ELO, forma reciente del piloto y del equipo y su historial en ese tipo de circuito. Los debutantes arrancan en 1500.</p>
       </>}
     >
       {!recap.live ? <SeasonEmpty>{en ? "We could not read the season results. Try again in a few minutes." : "No pudimos leer los resultados de la temporada. Probá de nuevo en unos minutos."}</SeasonEmpty> : null}
@@ -262,7 +262,7 @@ export default async function SeasonRecapPage({ params }: Props) {
 
         {model.ready && model.ranking.length ? (
           <section className="season-section recap-model">
-            <h2>{en ? "The v7.6 model" : "El modelo v7.6"}</h2>
+            <h2>{en ? "The Telemetry One Model" : "El Modelo Telemetry One"}</h2>
             <p className="season-lead">
               {en
                 ? <>Who left the season with the highest rating, and who moved most from where {recap.model.throughSeason} left them. The race winner was among the model&apos;s top three in {model.winnerInTopThree} of {model.favorites.length} races.</>

@@ -14,6 +14,7 @@ import "./scale.css";
 import "./account.css";
 import "./follow-x.css";
 import "./brand.css";
+import "./models.css";
 import { FollowOnX } from "@/components/FollowOnX";
 
 export const metadata: Metadata = {
