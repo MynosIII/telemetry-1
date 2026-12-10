@@ -89,7 +89,7 @@ def build(source, output, through):
             winner_names = ", ".join(r["driver"]["name"] for r in podium if r["position"] == 1)
             paragraphs = [f"{name} fue la ronda {round_} del campeonato, disputada el {info['date']} en {ref('circuits', info['circuitId'])['name']}. La ficha reúne los registros del fin de semana y la clasificación oficial."]
             if winner_names: paragraphs.append(f"La victoria correspondió a {winner_names}. Se registraron {len(results)} inscripciones, de las cuales {sum(str(r.get('position')) not in NO_START for r in results)} comenzaron la carrera.")
-            if model_rows: paragraphs.append(f"TelemetryOne v7.6 aporta {len(model_rows)} observaciones de este Gran Premio. Sus expectativas de victoria y rendimiento se muestran junto a los cambios de ELO, con la identidad del auto y la calidad documentada por la investigación.")
+            if model_rows: paragraphs.append(f"El Modelo Telemetry One aporta {len(model_rows)} observaciones de este Gran Premio. Sus expectativas de victoria y rendimiento se muestran junto a los cambios de ELO, con la identidad del auto y la calidad documentada por la investigación.")
             editorial = None
             if identifier == "1975-11":
                 editorial = {"text": "Los problemas de neumáticos y las averías alteraron la carrera del Nürburgring. Reutemann terminó ganando desde la décima posición de salida. Laffite consiguió el segundo puesto para Frank Williams Racing Cars y Lauda, que había marcado la pole, completó el podio tras sufrir un pinchazo. El resultado permitió a Lauda ampliar su ventaja en el campeonato mientras Reutemann recuperaba el segundo lugar.", "url": "https://en.wikipedia.org/wiki/1975_German_Grand_Prix"}

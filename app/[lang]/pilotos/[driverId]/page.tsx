@@ -8,6 +8,7 @@ import { getDriverProfile } from "@/lib/f1-data";
 import { getHistoryEntity } from "@/lib/history";
 import { HistoryDossier } from "@/components/HistoryDossier";
 import { DriverOverview } from "@/components/DriverOverview";
+import { DriverModelStrip } from "@/components/models/DriverModelStrip";
 
 // Rendered on first visit, then cached like a static page (one copy per language).
 export function generateStaticParams() {
@@ -29,8 +30,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function value(value: string | number | undefined) {
-  return value ?? "—";
+function numberOrNull(value: string | number | null | undefined) {
+  const parsed = typeof value === "string" ? Number(value) : value;
+  return typeof parsed === "number" && Number.isFinite(parsed) ? parsed : null;
 }
 
 export default async function DriverPage({ params }: Props) {
@@ -46,12 +48,12 @@ export default async function DriverPage({ params }: Props) {
 
       <section className="driver-body">
         {telemetry?.model ? (
-          <div className="model-strip">
-            <div><span>RANKING HISTÓRICO</span><strong>{telemetry.model.rank ? `#${telemetry.model.rank}` : "—"}</strong></div>
-            <div><span>ELO DE CARRERA</span><strong>{value(telemetry.model.careerRating)}</strong></div>
-            <div><span>PICO ELO</span><strong>{value(telemetry.peak?.rating)}</strong></div>
-            <div><span>PRIME SOSTENIDO</span><strong>{value(telemetry.model.sustainedPrime)}</strong></div>
-          </div>
+          <DriverModelStrip driverId={driverId} initial={{
+            rank: telemetry.model.rank ?? null,
+            careerRating: numberOrNull(telemetry.model.careerRating),
+            peakRating: numberOrNull(telemetry.peak?.rating),
+            sustainedPrime: numberOrNull(telemetry.model.sustainedPrime)
+          }} />
         ) : null}
         {history ? <p className="driver-compare-link"><Link href={`/historia/comparar?a=${history.id}`} prefetch={false}>Comparar con otro piloto</Link></p> : null}
 

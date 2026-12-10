@@ -7,7 +7,7 @@ import recap2026 from "@/data/season-recap/2026.json";
 
 /**
  * Season recap: champions, the numbers of the year, where they sit in the all-time record book and
- * what the v7.6 model made of it. Everything is computed from Jolpica results, nothing hand-typed,
+ * what the Telemetry One Model made of it. Everything is computed from Jolpica results, nothing hand-typed,
  * so the same code closes every season.
  */
 

@@ -1,7 +1,7 @@
 {
   "slug": "victoria-improbable-fernando-alonso-singapur-2008",
   "title": "Alonso en el Gran Premio de Singapur 2008: ganó con un 1,3% de chances",
-  "description": "Fernando Alonso ganó el Gran Premio de Singapur 2008 cuando el modelo v7.6 le daba un 1,3% de chances. El favorito era Lewis Hamilton. La carrera, los números y cómo siguió el campeonato.",
+  "description": "Fernando Alonso ganó el Gran Premio de Singapur 2008 cuando el Modelo Telemetry One le daba un 1,3% de chances. El favorito era Lewis Hamilton. La carrera, los números y cómo siguió el campeonato.",
   "category": "Los números",
   "period": "2008",
   "year": 2008,
@@ -14,10 +14,10 @@
     "Renault",
     "Gran Premio de Singapur 2008",
     "Marina Bay",
-    "Modelo v7.6",
+    "Modelo Telemetry One",
     "Probabilidad de victoria"
   ],
-  "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Fernando Alonso en el Gran Premio de Singapur 2008 es la 2.ª menos probable: le daba un 1,3% de chances. Qué pasó en la carrera y qué dicen los números.",
+  "lead": "De las 1.138 victorias que cubre el Modelo Telemetry One desde 1950, la de Fernando Alonso en el Gran Premio de Singapur 2008 es la 2.ª menos probable: le daba un 1,3% de chances. Qué pasó en la carrera y qué dicen los números.",
   "sections": [
     {
       "id": "carrera",
@@ -38,13 +38,13 @@
         "archivo"
       ],
       "paragraphs": [
-        "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Fernando Alonso le daba un 1,3%. El favorito era Lewis Hamilton (McLaren), con 21%, y terminó 3.º. Los tres con más chances eran Lewis Hamilton (21%), Robert Kubica (14%) y Heikki Kovalainen (11%).",
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Fernando Alonso le daba un 1,3%. El favorito era Lewis Hamilton (McLaren), con 21%, y terminó 3.º. Los tres con más chances eran Lewis Hamilton (21%), Robert Kubica (14%) y Heikki Kovalainen (11%).",
         "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la 2.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 1."
       ],
       "diagram": {
         "url": "/articles/diagrams/victoria-improbable-fernando-alonso-singapur-2008.svg",
-        "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Singapur 2008: Lewis Hamilton 21%, Robert Kubica 14%, Heikki Kovalainen 11%, Fernando Alonso (ganó) 1,3%.",
-        "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+        "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Singapur 2008: Lewis Hamilton 21%, Robert Kubica 14%, Heikki Kovalainen 11%, Fernando Alonso (ganó) 1,3%.",
+        "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
         "height": 300
       }
     },
@@ -79,7 +79,7 @@
     },
     {
       "id": "modelo",
-      "title": "Telemetry One: ranking y modelo v7.6",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
       "url": "https://telemetry-one.com/ranking"
     },
     {

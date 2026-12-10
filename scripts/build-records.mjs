@@ -1,5 +1,5 @@
 // Builds public/history/records.json: all-time and per-decade records computed from the archive
-// (driver results, race files, championship standings) and the v7.6 model. Nothing is typed by hand.
+// (driver results, race files, championship standings) and the Telemetry One Model. Nothing is typed by hand.
 // Run after the archive changes: npm run build:records
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -332,7 +332,7 @@ function buildScope(from, to) {
     { id: "motores", title: "Motores", records: t.engineRecords },
     { id: "naciones", title: "Naciones", records: d.nationRecords },
     { id: "temporadas", title: "Temporadas", records: seasonSections(scopeSeasons, scopeEntries) },
-    { id: "modelo", title: "Modelo v7.6", records: modelSection(scopeSeasons, scopeRaces, allTime) }
+    { id: "modelo", title: "Modelo Telemetry One", records: modelSection(scopeSeasons, scopeRaces, allTime) }
   ].filter(s => s.records.length);
 }
 

@@ -15,7 +15,7 @@ type Props = { params: Promise<{ year: string; round: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { year, round } = await params;
   const race = await getHistoricRace(year, round);
-  return { title: race ? `${race.eventName} ${year} · Historia` : "Gran Premio histórico", description: race ? `${race.name}: resultados, clasificación, parrilla, campeonato y análisis de Telemetry One v7.6.` : undefined };
+  return { title: race ? `${race.eventName} ${year} · Historia` : "Gran Premio histórico", description: race ? `${race.name}: resultados, clasificación, parrilla, campeonato y análisis del Modelo Telemetry One.` : undefined };
 }
 export default async function RacePage({ params }: Props) {
   const { year, round } = await params;

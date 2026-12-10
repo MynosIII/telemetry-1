@@ -2,7 +2,7 @@
   {
     "slug": "10-anos-lewis-hamilton-abu-dabi-2016",
     "title": "Gran Premio de Abu Dabi 2016: Hamilton ganó hace 10 años con un 14% de chances",
-    "description": "Lewis Hamilton ganó el Gran Premio de Abu Dabi 2016 cuando el modelo v7.6 le daba un 14% de chances. El favorito era Daniel Ricciardo. La carrera, los números y cómo siguió el campeonato.",
+    "description": "Lewis Hamilton ganó el Gran Premio de Abu Dabi 2016 cuando el Modelo Telemetry One le daba un 14% de chances. El favorito era Daniel Ricciardo. La carrera, los números y cómo siguió el campeonato.",
     "category": "Los números",
     "period": "2016",
     "year": 2016,
@@ -15,10 +15,10 @@
       "Mercedes",
       "Gran Premio de Abu Dabi 2016",
       "Yas Marina",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Probabilidad de victoria"
     ],
-    "lead": "Hace 10 años, Lewis Hamilton ganó el Gran Premio de Abu Dabi 2016. Según el modelo v7.6 tenía un 14% de chances: el favorito era Daniel Ricciardo, con 22%. Qué pasó en la carrera y qué dicen los números.",
+    "lead": "Hace 10 años, Lewis Hamilton ganó el Gran Premio de Abu Dabi 2016. Según el Modelo Telemetry One tenía un 14% de chances: el favorito era Daniel Ricciardo, con 22%. Qué pasó en la carrera y qué dicen los números.",
     "sections": [
       {
         "id": "carrera",
@@ -39,13 +39,13 @@
           "archivo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Lewis Hamilton le daba un 14%. El favorito era Daniel Ricciardo (Red Bull), con 22%, y terminó 5.º. Los tres con más chances eran Daniel Ricciardo (22%), Max Verstappen (17%) y Lewis Hamilton (14%).",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Lewis Hamilton le daba un 14%. El favorito era Daniel Ricciardo (Red Bull), con 22%, y terminó 5.º. Los tres con más chances eran Daniel Ricciardo (22%), Max Verstappen (17%) y Lewis Hamilton (14%).",
           "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la 678.ª victoria menos probable. Que el ganador tuviera menos de 20% de chances no es raro en la F1, pero tampoco es la norma."
         ],
         "diagram": {
           "url": "/articles/diagrams/10-anos-lewis-hamilton-abu-dabi-2016.svg",
-          "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Abu Dabi 2016: Daniel Ricciardo 22%, Max Verstappen 17%, Lewis Hamilton (ganó) 14%.",
-          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+          "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Abu Dabi 2016: Daniel Ricciardo 22%, Max Verstappen 17%, Lewis Hamilton (ganó) 14%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
           "height": 260
         }
       },
@@ -80,7 +80,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -5906,7 +5906,7 @@
   {
     "slug": "gerhard-berger-victorias-por-debajo-de-lo-esperado",
     "title": "Gerhard Berger: 10 victorias donde sus autos daban para 18,0",
-    "description": "Sumando las chances de cada carrera, el modelo v7.6 esperaba 18,0 victorias de Gerhard Berger. Ganó 10. Dónde se le escaparon.",
+    "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 18,0 victorias de Gerhard Berger. Ganó 10. Dónde se le escaparon.",
     "category": "Los números",
     "period": "1984-1997",
     "year": 1984,
@@ -5916,13 +5916,13 @@
     "generatedBy": "x-thread",
     "tags": [
       "Gerhard Berger",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Victorias esperadas",
       "Ferrari",
       "McLaren",
       "Benetton"
     ],
-    "lead": "Gerhard Berger ganó 10 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es 18,0. La diferencia en contra es de 8,0 victorias.",
+    "lead": "Gerhard Berger ganó 10 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 18,0. La diferencia en contra es de 8,0 victorias.",
     "sections": [
       {
         "id": "carrera",
@@ -5942,7 +5942,7 @@
           "modelo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 18,0.",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 18,0.",
           "Ganó 10: 8,0 menos de lo esperado. Entre los 58 pilotos con al menos cinco victorias, es el 2.º que más quedó por debajo de lo que daban sus autos."
         ]
       },
@@ -5970,8 +5970,8 @@
         ],
         "diagram": {
           "url": "/articles/diagrams/gerhard-berger-victorias-por-debajo-de-lo-esperado.svg",
-          "alt": "Línea con el rating del modelo v7.6 de Gerhard Berger entre 1984 y 1997, con el pico de 1.689 puntos en 1995.",
-          "caption": "Rating de Gerhard Berger en el modelo v7.6, carrera por carrera.",
+          "alt": "Línea con el rating del Modelo Telemetry One de Gerhard Berger entre 1984 y 1997, con el pico de 1.689 puntos en 1995.",
+          "caption": "Rating de Gerhard Berger en el Modelo Telemetry One, carrera por carrera.",
           "height": 380
         }
       }
@@ -5984,7 +5984,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -6012,7 +6012,7 @@
         "href": "/historia/constructors/mclaren"
       },
       {
-        "label": "Ranking del modelo v7.6",
+        "label": "Ranking del Modelo Telemetry One",
         "href": "/ranking"
       }
     ],
@@ -6462,7 +6462,7 @@
   {
     "slug": "lewis-hamilton-victorias-por-encima-de-lo-esperado",
     "title": "Lewis Hamilton: 105 victorias donde sus autos daban para 53,8",
-    "description": "Sumando las chances de cada carrera, el modelo v7.6 esperaba 53,8 victorias de Lewis Hamilton. Ganó 105. Dónde está la diferencia.",
+    "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 53,8 victorias de Lewis Hamilton. Ganó 105. Dónde está la diferencia.",
     "category": "Los números",
     "period": "2007-2025",
     "year": 2007,
@@ -6472,13 +6472,13 @@
     "generatedBy": "x-thread",
     "tags": [
       "Lewis Hamilton",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Victorias esperadas",
       "Mercedes",
       "McLaren",
       "Ferrari"
     ],
-    "lead": "Lewis Hamilton ganó 105 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es 53,8. La diferencia a favor es de 51,2 victorias.",
+    "lead": "Lewis Hamilton ganó 105 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 53,8. La diferencia a favor es de 51,2 victorias.",
     "sections": [
       {
         "id": "carrera",
@@ -6498,7 +6498,7 @@
           "modelo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 53,8.",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 53,8.",
           "Ganó 105: 51,2 más de lo esperado. Entre los 58 pilotos con al menos cinco victorias, es el que más ganó por encima de lo que daban sus autos."
         ]
       },
@@ -6526,8 +6526,8 @@
         ],
         "diagram": {
           "url": "/articles/diagrams/lewis-hamilton-victorias-por-encima-de-lo-esperado.svg",
-          "alt": "Línea con el rating del modelo v7.6 de Lewis Hamilton entre 2007 y 2025, con el pico de 2.002 puntos en 2021.",
-          "caption": "Rating de Lewis Hamilton en el modelo v7.6, carrera por carrera.",
+          "alt": "Línea con el rating del Modelo Telemetry One de Lewis Hamilton entre 2007 y 2025, con el pico de 2.002 puntos en 2021.",
+          "caption": "Rating de Lewis Hamilton en el Modelo Telemetry One, carrera por carrera.",
           "height": 380
         }
       }
@@ -6540,7 +6540,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -6568,7 +6568,7 @@
         "href": "/historia/constructors/mclaren"
       },
       {
-        "label": "Ranking del modelo v7.6",
+        "label": "Ranking del Modelo Telemetry One",
         "href": "/ranking"
       }
     ],
@@ -9752,7 +9752,7 @@
   {
     "slug": "michael-schumacher-victorias-por-encima-de-lo-esperado",
     "title": "Michael Schumacher: 91 victorias donde sus autos daban para 43,5",
-    "description": "Sumando las chances de cada carrera, el modelo v7.6 esperaba 43,5 victorias de Michael Schumacher. Ganó 91. Dónde está la diferencia.",
+    "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 43,5 victorias de Michael Schumacher. Ganó 91. Dónde está la diferencia.",
     "category": "Los números",
     "period": "1991-2012",
     "year": 1991,
@@ -9762,13 +9762,13 @@
     "generatedBy": "x-thread",
     "tags": [
       "Michael Schumacher",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Victorias esperadas",
       "Ferrari",
       "Benetton",
       "Mercedes"
     ],
-    "lead": "Michael Schumacher ganó 91 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es 43,5. La diferencia a favor es de 47,6 victorias.",
+    "lead": "Michael Schumacher ganó 91 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 43,5. La diferencia a favor es de 47,6 victorias.",
     "sections": [
       {
         "id": "carrera",
@@ -9788,7 +9788,7 @@
           "modelo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 43,5.",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 43,5.",
           "Ganó 91: 47,6 más de lo esperado. Entre los 58 pilotos con al menos cinco victorias, es el 2.º que más ganó por encima de lo que daban sus autos."
         ]
       },
@@ -9816,8 +9816,8 @@
         ],
         "diagram": {
           "url": "/articles/diagrams/michael-schumacher-victorias-por-encima-de-lo-esperado.svg",
-          "alt": "Línea con el rating del modelo v7.6 de Michael Schumacher entre 1991 y 2012, con el pico de 1.825 puntos en 2002.",
-          "caption": "Rating de Michael Schumacher en el modelo v7.6, carrera por carrera.",
+          "alt": "Línea con el rating del Modelo Telemetry One de Michael Schumacher entre 1991 y 2012, con el pico de 1.825 puntos en 2002.",
+          "caption": "Rating de Michael Schumacher en el Modelo Telemetry One, carrera por carrera.",
           "height": 380
         }
       }
@@ -9830,7 +9830,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -9858,7 +9858,7 @@
         "href": "/historia/constructors/benetton"
       },
       {
-        "label": "Ranking del modelo v7.6",
+        "label": "Ranking del Modelo Telemetry One",
         "href": "/ranking"
       }
     ],
@@ -12494,7 +12494,7 @@
   {
     "slug": "sergio-perez-victorias-por-debajo-de-lo-esperado",
     "title": "Sergio Pérez: 6 victorias donde sus autos daban para 14,8",
-    "description": "Sumando las chances de cada carrera, el modelo v7.6 esperaba 14,8 victorias de Sergio Pérez. Ganó 6. Dónde se le escaparon.",
+    "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 14,8 victorias de Sergio Pérez. Ganó 6. Dónde se le escaparon.",
     "category": "Los números",
     "period": "2011-2024",
     "year": 2011,
@@ -12504,13 +12504,13 @@
     "generatedBy": "x-thread",
     "tags": [
       "Sergio Pérez",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Victorias esperadas",
       "Force India",
       "Red Bull",
       "Sauber"
     ],
-    "lead": "Sergio Pérez ganó 6 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es 14,8. La diferencia en contra es de 8,8 victorias.",
+    "lead": "Sergio Pérez ganó 6 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 14,8. La diferencia en contra es de 8,8 victorias.",
     "sections": [
       {
         "id": "carrera",
@@ -12530,7 +12530,7 @@
           "modelo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 14,8.",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 14,8.",
           "Ganó 6: 8,8 menos de lo esperado. Entre los 58 pilotos con al menos cinco victorias, es el que más quedó por debajo de lo que daban sus autos."
         ]
       },
@@ -12558,8 +12558,8 @@
         ],
         "diagram": {
           "url": "/articles/diagrams/sergio-perez-victorias-por-debajo-de-lo-esperado.svg",
-          "alt": "Línea con el rating del modelo v7.6 de Sergio Pérez entre 2011 y 2024, con el pico de 1.809 puntos en 2023.",
-          "caption": "Rating de Sergio Pérez en el modelo v7.6, carrera por carrera.",
+          "alt": "Línea con el rating del Modelo Telemetry One de Sergio Pérez entre 2011 y 2024, con el pico de 1.809 puntos en 2023.",
+          "caption": "Rating de Sergio Pérez en el Modelo Telemetry One, carrera por carrera.",
           "height": 380
         }
       }
@@ -12572,7 +12572,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -12600,7 +12600,7 @@
         "href": "/historia/constructors/red-bull"
       },
       {
-        "label": "Ranking del modelo v7.6",
+        "label": "Ranking del Modelo Telemetry One",
         "href": "/ranking"
       }
     ],
@@ -13232,7 +13232,7 @@
   {
     "slug": "victoria-improbable-damon-hill-espana-1994",
     "title": "Hill en el Gran Premio de España 1994: ganó con un 1,7% de chances",
-    "description": "Damon Hill ganó el Gran Premio de España 1994 cuando el modelo v7.6 le daba un 1,7% de chances. El favorito era Michael Schumacher. La carrera, los números y cómo siguió el campeonato.",
+    "description": "Damon Hill ganó el Gran Premio de España 1994 cuando el Modelo Telemetry One le daba un 1,7% de chances. El favorito era Michael Schumacher. La carrera, los números y cómo siguió el campeonato.",
     "category": "Los números",
     "period": "1994",
     "year": 1994,
@@ -13245,10 +13245,10 @@
       "Williams",
       "Gran Premio de España 1994",
       "Catalunya",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Probabilidad de victoria"
     ],
-    "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Damon Hill en el Gran Premio de España 1994 es la 5.ª menos probable: le daba un 1,7% de chances. Qué pasó en la carrera y qué dicen los números.",
+    "lead": "De las 1.138 victorias que cubre el Modelo Telemetry One desde 1950, la de Damon Hill en el Gran Premio de España 1994 es la 5.ª menos probable: le daba un 1,7% de chances. Qué pasó en la carrera y qué dicen los números.",
     "sections": [
       {
         "id": "carrera",
@@ -13269,13 +13269,13 @@
           "archivo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Damon Hill le daba un 1,7%. El favorito era Michael Schumacher (Benetton), con 17%, y terminó 2.º. Los tres con más chances eran Michael Schumacher (17%), Jean Alesi (15%) y Gerhard Berger (14%).",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Damon Hill le daba un 1,7%. El favorito era Michael Schumacher (Benetton), con 17%, y terminó 2.º. Los tres con más chances eran Michael Schumacher (17%), Jean Alesi (15%) y Gerhard Berger (14%).",
           "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la 5.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 2."
         ],
         "diagram": {
           "url": "/articles/diagrams/victoria-improbable-damon-hill-espana-1994.svg",
-          "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de España 1994: Michael Schumacher 17%, Jean Alesi 15%, Gerhard Berger 14%, Damon Hill (ganó) 1,7%.",
-          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+          "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de España 1994: Michael Schumacher 17%, Jean Alesi 15%, Gerhard Berger 14%, Damon Hill (ganó) 1,7%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
           "height": 300
         }
       },
@@ -13310,7 +13310,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -13350,7 +13350,7 @@
   {
     "slug": "victoria-improbable-fernando-alonso-malasia-2012",
     "title": "Alonso en el Gran Premio de Malasia 2012: ganó con un 1,6% de chances",
-    "description": "Fernando Alonso ganó el Gran Premio de Malasia 2012 cuando el modelo v7.6 le daba un 1,6% de chances. El favorito era Lewis Hamilton. La carrera, los números y cómo siguió el campeonato.",
+    "description": "Fernando Alonso ganó el Gran Premio de Malasia 2012 cuando el Modelo Telemetry One le daba un 1,6% de chances. El favorito era Lewis Hamilton. La carrera, los números y cómo siguió el campeonato.",
     "category": "Los números",
     "period": "2012",
     "year": 2012,
@@ -13363,10 +13363,10 @@
       "Ferrari",
       "Gran Premio de Malasia 2012",
       "Sepang",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Probabilidad de victoria"
     ],
-    "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Fernando Alonso en el Gran Premio de Malasia 2012 es la 4.ª menos probable: le daba un 1,6% de chances. Qué pasó en la carrera y qué dicen los números.",
+    "lead": "De las 1.138 victorias que cubre el Modelo Telemetry One desde 1950, la de Fernando Alonso en el Gran Premio de Malasia 2012 es la 4.ª menos probable: le daba un 1,6% de chances. Qué pasó en la carrera y qué dicen los números.",
     "sections": [
       {
         "id": "carrera",
@@ -13387,13 +13387,13 @@
           "archivo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Fernando Alonso le daba un 1,6%. El favorito era Lewis Hamilton (McLaren), con 19%, y terminó 3.º. Los tres con más chances eran Lewis Hamilton (19%), Jenson Button (17%) y Sebastian Vettel (17%).",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Fernando Alonso le daba un 1,6%. El favorito era Lewis Hamilton (McLaren), con 19%, y terminó 3.º. Los tres con más chances eran Lewis Hamilton (19%), Jenson Button (17%) y Sebastian Vettel (17%).",
           "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la 4.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 2."
         ],
         "diagram": {
           "url": "/articles/diagrams/victoria-improbable-fernando-alonso-malasia-2012.svg",
-          "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Malasia 2012: Lewis Hamilton 19%, Jenson Button 17%, Sebastian Vettel 17%, Fernando Alonso (ganó) 1,6%.",
-          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+          "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Malasia 2012: Lewis Hamilton 19%, Jenson Button 17%, Sebastian Vettel 17%, Fernando Alonso (ganó) 1,6%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
           "height": 300
         }
       },
@@ -13428,7 +13428,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -13468,7 +13468,7 @@
   {
     "slug": "victoria-improbable-fernando-alonso-singapur-2008",
     "title": "Alonso en el Gran Premio de Singapur 2008: ganó con un 1,3% de chances",
-    "description": "Fernando Alonso ganó el Gran Premio de Singapur 2008 cuando el modelo v7.6 le daba un 1,3% de chances. El favorito era Lewis Hamilton. La carrera, los números y cómo siguió el campeonato.",
+    "description": "Fernando Alonso ganó el Gran Premio de Singapur 2008 cuando el Modelo Telemetry One le daba un 1,3% de chances. El favorito era Lewis Hamilton. La carrera, los números y cómo siguió el campeonato.",
     "category": "Los números",
     "period": "2008",
     "year": 2008,
@@ -13481,10 +13481,10 @@
       "Renault",
       "Gran Premio de Singapur 2008",
       "Marina Bay",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Probabilidad de victoria"
     ],
-    "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Fernando Alonso en el Gran Premio de Singapur 2008 es la 2.ª menos probable: le daba un 1,3% de chances. Qué pasó en la carrera y qué dicen los números.",
+    "lead": "De las 1.138 victorias que cubre el Modelo Telemetry One desde 1950, la de Fernando Alonso en el Gran Premio de Singapur 2008 es la 2.ª menos probable: le daba un 1,3% de chances. Qué pasó en la carrera y qué dicen los números.",
     "sections": [
       {
         "id": "carrera",
@@ -13505,13 +13505,13 @@
           "archivo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Fernando Alonso le daba un 1,3%. El favorito era Lewis Hamilton (McLaren), con 21%, y terminó 3.º. Los tres con más chances eran Lewis Hamilton (21%), Robert Kubica (14%) y Heikki Kovalainen (11%).",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Fernando Alonso le daba un 1,3%. El favorito era Lewis Hamilton (McLaren), con 21%, y terminó 3.º. Los tres con más chances eran Lewis Hamilton (21%), Robert Kubica (14%) y Heikki Kovalainen (11%).",
           "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la 2.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 1."
         ],
         "diagram": {
           "url": "/articles/diagrams/victoria-improbable-fernando-alonso-singapur-2008.svg",
-          "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Singapur 2008: Lewis Hamilton 21%, Robert Kubica 14%, Heikki Kovalainen 11%, Fernando Alonso (ganó) 1,3%.",
-          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+          "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Singapur 2008: Lewis Hamilton 21%, Robert Kubica 14%, Heikki Kovalainen 11%, Fernando Alonso (ganó) 1,3%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
           "height": 300
         }
       },
@@ -13546,7 +13546,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -13586,7 +13586,7 @@
   {
     "slug": "victoria-improbable-giancarlo-fisichella-brasil-2003",
     "title": "Fisichella en el Gran Premio de Brasil 2003: ganó con un 1,5% de chances",
-    "description": "Giancarlo Fisichella ganó el Gran Premio de Brasil 2003 cuando el modelo v7.6 le daba un 1,5% de chances. El favorito era David Coulthard. La carrera, los números y cómo siguió el campeonato.",
+    "description": "Giancarlo Fisichella ganó el Gran Premio de Brasil 2003 cuando el Modelo Telemetry One le daba un 1,5% de chances. El favorito era David Coulthard. La carrera, los números y cómo siguió el campeonato.",
     "category": "Los números",
     "period": "2003",
     "year": 2003,
@@ -13599,10 +13599,10 @@
       "Jordan",
       "Gran Premio de Brasil 2003",
       "José Carlos Pace",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Probabilidad de victoria"
     ],
-    "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Giancarlo Fisichella en el Gran Premio de Brasil 2003 es la 3.ª menos probable: le daba un 1,5% de chances. Qué pasó en la carrera y qué dicen los números.",
+    "lead": "De las 1.138 victorias que cubre el Modelo Telemetry One desde 1950, la de Giancarlo Fisichella en el Gran Premio de Brasil 2003 es la 3.ª menos probable: le daba un 1,5% de chances. Qué pasó en la carrera y qué dicen los números.",
     "sections": [
       {
         "id": "carrera",
@@ -13623,13 +13623,13 @@
           "archivo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Giancarlo Fisichella le daba un 1,5%. El favorito era David Coulthard (McLaren), con 25%, y terminó 4.º. Los tres con más chances eran David Coulthard (25%), Kimi Räikkönen (16%) y Jarno Trulli (8,1%).",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Giancarlo Fisichella le daba un 1,5%. El favorito era David Coulthard (McLaren), con 25%, y terminó 4.º. Los tres con más chances eran David Coulthard (25%), Kimi Räikkönen (16%) y Jarno Trulli (8,1%).",
           "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la 3.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 1."
         ],
         "diagram": {
           "url": "/articles/diagrams/victoria-improbable-giancarlo-fisichella-brasil-2003.svg",
-          "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Brasil 2003: David Coulthard 25%, Kimi Räikkönen 16%, Jarno Trulli 8,1%, Giancarlo Fisichella (ganó) 1,5%.",
-          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+          "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Brasil 2003: David Coulthard 25%, Kimi Räikkönen 16%, Jarno Trulli 8,1%, Giancarlo Fisichella (ganó) 1,5%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
           "height": 300
         }
       },
@@ -13664,7 +13664,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {
@@ -13704,7 +13704,7 @@
   {
     "slug": "victoria-improbable-jim-clark-belgica-1962",
     "title": "Clark en el Gran Premio de Bélgica 1962: ganó con un 0,8% de chances",
-    "description": "Jim Clark ganó el Gran Premio de Bélgica 1962 cuando el modelo v7.6 le daba un 0,8% de chances. El favorito era Bruce McLaren. La carrera, los números y cómo siguió el campeonato.",
+    "description": "Jim Clark ganó el Gran Premio de Bélgica 1962 cuando el Modelo Telemetry One le daba un 0,8% de chances. El favorito era Bruce McLaren. La carrera, los números y cómo siguió el campeonato.",
     "category": "Los números",
     "period": "1962",
     "year": 1962,
@@ -13717,10 +13717,10 @@
       "Lotus",
       "Gran Premio de Bélgica 1962",
       "Spa-Francorchamps",
-      "Modelo v7.6",
+      "Modelo Telemetry One",
       "Probabilidad de victoria"
     ],
-    "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Jim Clark en el Gran Premio de Bélgica 1962 es la menos probable: le daba un 0,8% de chances. Qué pasó en la carrera y qué dicen los números.",
+    "lead": "De las 1.138 victorias que cubre el Modelo Telemetry One desde 1950, la de Jim Clark en el Gran Premio de Bélgica 1962 es la menos probable: le daba un 0,8% de chances. Qué pasó en la carrera y qué dicen los números.",
     "sections": [
       {
         "id": "carrera",
@@ -13741,13 +13741,13 @@
           "archivo"
         ],
         "paragraphs": [
-          "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Jim Clark le daba un 0,8%. El favorito era Bruce McLaren (Cooper), con 39%, y no terminó la carrera. Los tres con más chances eran Bruce McLaren (39%), Phil Hill (15%) y Tony Maggs (8,4%).",
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Jim Clark le daba un 0,8%. El favorito era Bruce McLaren (Cooper), con 39%, y no terminó la carrera. Los tres con más chances eran Bruce McLaren (39%), Phil Hill (15%) y Tony Maggs (8,4%).",
           "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar menos de una."
         ],
         "diagram": {
           "url": "/articles/diagrams/victoria-improbable-jim-clark-belgica-1962.svg",
-          "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Bélgica 1962: Bruce McLaren 39%, Phil Hill 15%, Tony Maggs 8,4%, Jim Clark (ganó) 0,8%.",
-          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+          "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Bélgica 1962: Bruce McLaren 39%, Phil Hill 15%, Tony Maggs 8,4%, Jim Clark (ganó) 0,8%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
           "height": 300
         }
       },
@@ -13782,7 +13782,7 @@
       },
       {
         "id": "modelo",
-        "title": "Telemetry One: ranking y modelo v7.6",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
         "url": "https://telemetry-one.com/ranking"
       },
       {

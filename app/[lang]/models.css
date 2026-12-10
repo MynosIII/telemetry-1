@@ -1,0 +1,21 @@
+/* Model switch on fichas: one button per rating model, plus a star for the person's default. */
+.model-picker { margin: 0 0 20px; }
+.model-picker-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.model-picker-option { display: inline-flex; }
+.model-picker-option button { color: #ddd; background: #181818; border: 1px solid #3c3c3c; padding: 10px 13px; font: 700 13px/1.2 inherit; font-family: inherit; cursor: pointer; }
+.model-picker-option button + button { border-left: 0; }
+.model-picker-option button small { display: inline; margin-left: 6px; color: #8d8d8d; font-weight: 600; }
+.model-picker-option button[aria-pressed=true]:not(.model-picker-star) { background: var(--red); border-color: var(--red); color: #fff; }
+.model-picker-option button[aria-pressed=true]:not(.model-picker-star) small { color: rgba(255, 255, 255, .8); }
+.model-picker-star { min-width: 38px; padding: 10px 11px !important; color: #8d8d8d !important; font-size: 15px !important; }
+.model-picker-star[aria-pressed=true] { color: #f2c94c !important; }
+.model-picker-star:hover { color: #f2c94c !important; }
+.model-picker-note { margin: 10px 0 0; color: #a9a9a9; font-size: 13px; line-height: 1.5; max-width: 72ch; }
+.model-picker-loading { opacity: .55; transition: opacity .15s; }
+.model-car { margin-top: 8px; }
+.model-car dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: #2c2c2c; border: 1px solid #2c2c2c; margin: 0 0 16px; }
+.model-car dl > div { background: #121212; padding: 14px 16px; }
+.model-car dt { color: #9a9a9a; font-size: 12px; }
+.model-car dd { margin: 6px 0 0; color: #fff; font-size: 22px; font-weight: 800; }
+.model-car svg { width: 100%; height: auto; display: block; }
+.model-car svg text { fill: #aaa; font-size: 11px; }

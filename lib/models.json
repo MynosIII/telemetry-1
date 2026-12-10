@@ -1,0 +1,41 @@
+{
+  "defaultId": "v7_6",
+  "models": [
+    {
+      "id": "v7_6",
+      "short": "V7.6",
+      "name": "Modelo Telemetry One",
+      "nameEn": "Telemetry One Model",
+      "description": "ELO retrospectivo por pares, con el auto, el circuito y su forma separados del piloto.",
+      "descriptionEn": "Pairwise retrospective ELO that separates the driver from the car, the circuit and its shape.",
+      "status": "available"
+    },
+    {
+      "id": "era_balance_b8",
+      "short": "V8",
+      "name": "Modelo Histórico Telemetry One",
+      "nameEn": "Telemetry One Historical Model",
+      "description": "El mismo modelo con la mediana de cada Gran Premio fijada en 1500, para comparar épocas en la misma escala.",
+      "descriptionEn": "The same model with every Grand Prix field median locked to 1500, so eras share one scale.",
+      "status": "available"
+    },
+    {
+      "id": "position_only",
+      "short": "Solo posición",
+      "name": "ELO por posición clasificada",
+      "nameEn": "Classified-position ELO",
+      "description": "ELO por pares usando solo el orden de llegada clasificado, 1950–2026. Sin ajuste por auto, circuito, grilla ni fiabilidad; los no clasificados no suman ni restan en esa carrera. Cada temporada mueve los ratings lo mismo en total.",
+      "descriptionEn": "Pairwise ELO on the classified finishing order only, 1950–2026. No car, circuit, grid or reliability adjustment; unclassified drivers are skipped for that race. Each season moves ratings by the same total amount.",
+      "status": "available"
+    },
+    {
+      "id": "speed_only",
+      "short": "Solo ritmo",
+      "name": "ELO por ritmo a una vuelta",
+      "nameEn": "One-lap speed ELO",
+      "description": "ELO por pares con la velocidad pura a una vuelta: mejor vuelta de clasificación y vuelta rápida en carrera, como % de diferencia con el más rápido y ponderada por el margen. Clasificación 1950–2026; vuelta rápida de cada piloto solo desde 1983. No separa auto de piloto.",
+      "descriptionEn": "Pairwise ELO on raw lap speed: best qualifying lap and fastest race lap as a % gap to the quickest, weighted by margin. Qualifying times cover 1950–2026; race fastest laps per driver only from 1983. Car and driver are not separated.",
+      "status": "available"
+    }
+  ]
+}

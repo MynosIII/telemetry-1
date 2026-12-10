@@ -2,6 +2,7 @@
 
 The payloads come from the TelemetryOne generator (F1/TelemetryOne); only the v7.6 dataset is rebuilt.
 Run from F1, before build-history.py: .venv/Scripts/python.exe telemetry-1/scripts/build-lab.py
+Then run node scripts/build-model-summaries.mjs (also part of npm run build) so the fichas pick up the new data.
 """
 import argparse
 import html

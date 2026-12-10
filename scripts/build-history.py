@@ -172,7 +172,7 @@ def build(source, output, cutoff):
             # The legacy profile's win count counts shared victories in full;
             # the ranking credits fractional wins. Preserve the latter for xW.
             m["observedWins"] = ranking_wins.get(p["id"])
-            paragraphs.append(f"La investigación de TelemetryOne v7.6 sitúa su pico ELO en {p['peak']['rating']}, durante {p['peak']['season']} en {p['peak']['event']}. El modelo estima {m.get('expectedWins', '—')} victorias esperadas dentro de su propia cobertura.")
+            paragraphs.append(f"La investigación del Modelo Telemetry One sitúa su pico ELO en {p['peak']['rating']}, durante {p['peak']['season']} en {p['peak']['event']}. El modelo estima {m.get('expectedWins', '—')} victorias esperadas dentro de su propia cobertura.")
         # Add a genuinely researched account where it has been written and reviewed.
         if key in editorial:
             paragraphs[1:1] = editorial[key]["paragraphs"]

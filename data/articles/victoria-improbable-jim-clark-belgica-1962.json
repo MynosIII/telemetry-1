@@ -1,7 +1,7 @@
 {
   "slug": "victoria-improbable-jim-clark-belgica-1962",
   "title": "Clark en el Gran Premio de Bélgica 1962: ganó con un 0,8% de chances",
-  "description": "Jim Clark ganó el Gran Premio de Bélgica 1962 cuando el modelo v7.6 le daba un 0,8% de chances. El favorito era Bruce McLaren. La carrera, los números y cómo siguió el campeonato.",
+  "description": "Jim Clark ganó el Gran Premio de Bélgica 1962 cuando el Modelo Telemetry One le daba un 0,8% de chances. El favorito era Bruce McLaren. La carrera, los números y cómo siguió el campeonato.",
   "category": "Los números",
   "period": "1962",
   "year": 1962,
@@ -14,10 +14,10 @@
     "Lotus",
     "Gran Premio de Bélgica 1962",
     "Spa-Francorchamps",
-    "Modelo v7.6",
+    "Modelo Telemetry One",
     "Probabilidad de victoria"
   ],
-  "lead": "De las 1.138 victorias que cubre el modelo v7.6 desde 1950, la de Jim Clark en el Gran Premio de Bélgica 1962 es la menos probable: le daba un 0,8% de chances. Qué pasó en la carrera y qué dicen los números.",
+  "lead": "De las 1.138 victorias que cubre el Modelo Telemetry One desde 1950, la de Jim Clark en el Gran Premio de Bélgica 1962 es la menos probable: le daba un 0,8% de chances. Qué pasó en la carrera y qué dicen los números.",
   "sections": [
     {
       "id": "carrera",
@@ -38,13 +38,13 @@
         "archivo"
       ],
       "paragraphs": [
-        "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Jim Clark le daba un 0,8%. El favorito era Bruce McLaren (Cooper), con 39%, y no terminó la carrera. Los tres con más chances eran Bruce McLaren (39%), Phil Hill (15%) y Tony Maggs (8,4%).",
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Jim Clark le daba un 0,8%. El favorito era Bruce McLaren (Cooper), con 39%, y no terminó la carrera. Los tres con más chances eran Bruce McLaren (39%), Phil Hill (15%) y Tony Maggs (8,4%).",
         "Entre las 1.138 victorias que cubre el modelo desde 1950, esta es la victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar menos de una."
       ],
       "diagram": {
         "url": "/articles/diagrams/victoria-improbable-jim-clark-belgica-1962.svg",
-        "alt": "Barras con la probabilidad de victoria del modelo v7.6 en el Gran Premio de Bélgica 1962: Bruce McLaren 39%, Phil Hill 15%, Tony Maggs 8,4%, Jim Clark (ganó) 0,8%.",
-        "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el modelo v7.6.",
+        "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Bélgica 1962: Bruce McLaren 39%, Phil Hill 15%, Tony Maggs 8,4%, Jim Clark (ganó) 0,8%.",
+        "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
         "height": 300
       }
     },
@@ -79,7 +79,7 @@
     },
     {
       "id": "modelo",
-      "title": "Telemetry One: ranking y modelo v7.6",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
       "url": "https://telemetry-one.com/ranking"
     },
     {

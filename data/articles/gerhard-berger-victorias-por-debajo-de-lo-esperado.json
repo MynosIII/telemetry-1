@@ -1,7 +1,7 @@
 {
   "slug": "gerhard-berger-victorias-por-debajo-de-lo-esperado",
   "title": "Gerhard Berger: 10 victorias donde sus autos daban para 18,0",
-  "description": "Sumando las chances de cada carrera, el modelo v7.6 esperaba 18,0 victorias de Gerhard Berger. Ganó 10. Dónde se le escaparon.",
+  "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 18,0 victorias de Gerhard Berger. Ganó 10. Dónde se le escaparon.",
   "category": "Los números",
   "period": "1984-1997",
   "year": 1984,
@@ -11,13 +11,13 @@
   "generatedBy": "x-thread",
   "tags": [
     "Gerhard Berger",
-    "Modelo v7.6",
+    "Modelo Telemetry One",
     "Victorias esperadas",
     "Ferrari",
     "McLaren",
     "Benetton"
   ],
-  "lead": "Gerhard Berger ganó 10 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es 18,0. La diferencia en contra es de 8,0 victorias.",
+  "lead": "Gerhard Berger ganó 10 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 18,0. La diferencia en contra es de 8,0 victorias.",
   "sections": [
     {
       "id": "carrera",
@@ -37,7 +37,7 @@
         "modelo"
       ],
       "paragraphs": [
-        "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 18,0.",
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 18,0.",
         "Ganó 10: 8,0 menos de lo esperado. Entre los 58 pilotos con al menos cinco victorias, es el 2.º que más quedó por debajo de lo que daban sus autos."
       ]
     },
@@ -65,8 +65,8 @@
       ],
       "diagram": {
         "url": "/articles/diagrams/gerhard-berger-victorias-por-debajo-de-lo-esperado.svg",
-        "alt": "Línea con el rating del modelo v7.6 de Gerhard Berger entre 1984 y 1997, con el pico de 1.689 puntos en 1995.",
-        "caption": "Rating de Gerhard Berger en el modelo v7.6, carrera por carrera.",
+        "alt": "Línea con el rating del Modelo Telemetry One de Gerhard Berger entre 1984 y 1997, con el pico de 1.689 puntos en 1995.",
+        "caption": "Rating de Gerhard Berger en el Modelo Telemetry One, carrera por carrera.",
         "height": 380
       }
     }
@@ -79,7 +79,7 @@
     },
     {
       "id": "modelo",
-      "title": "Telemetry One: ranking y modelo v7.6",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
       "url": "https://telemetry-one.com/ranking"
     },
     {
@@ -107,7 +107,7 @@
       "href": "/historia/constructors/mclaren"
     },
     {
-      "label": "Ranking del modelo v7.6",
+      "label": "Ranking del Modelo Telemetry One",
       "href": "/ranking"
     }
   ],

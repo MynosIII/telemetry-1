@@ -43,7 +43,7 @@ export const siteSections: SiteSection[] = [
     label: "Ranking",
     match: ["/ranking"],
     links: [
-      { href: "/ranking", label: "Modelo v7.6", en: "Model v7.6" },
+      { href: "/ranking", label: "Modelos", en: "Models" },
       { href: "/ranking/fan-index", label: "Fan Index" },
       { href: "/ranking/encuesta", label: "Encuesta", en: "Poll" }
     ]

@@ -542,7 +542,7 @@ export async function getLiveModelSnapshot(season = "current"): Promise<LiveMode
           ? "Integra la clasificación publicada; no incluye clima, sanciones posteriores ni ritmo de carrera en vivo."
           : "Todavía no incluye clasificación, parrilla, clima, sanciones ni ritmo de prácticas del próximo fin de semana.",
         inputs: [
-          "ELO histórico v7.6 cerrado en 2025",
+          "ELO del Modelo Telemetry One cerrado en 2025",
           "Resultados 2026 completos y validados de Jolpica",
           "Forma reciente del piloto y del constructor",
           "Afinidad histórica con la topología del próximo circuito",

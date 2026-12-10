@@ -13,7 +13,7 @@ export default function PrivacyPage() {
         <h1>Privacidad</h1>
         <p>Podés usar todo Telemetry One sin cuenta. La cuenta es opcional y sirve para seguir pilotos y escuderías y guardar tu progreso en los juegos.</p>
         <h2>Qué guardamos</h2>
-        <p>Cuando ingresás con Google recibimos tu nombre, tu email y tu foto de perfil. Guardamos eso, los pilotos y escuderías que seguís y el progreso de los juegos. No recibimos tu contraseña ni accedemos a nada más de tu cuenta de Google.</p>
+        <p>Cuando ingresás con Google recibimos tu nombre, tu email y tu foto de perfil. Guardamos eso, los pilotos y escuderías que seguís, tu modelo de ranking favorito y el progreso de los juegos. No recibimos tu contraseña ni accedemos a nada más de tu cuenta de Google.</p>
         <h2>Para qué</h2>
         <p>Solo para mostrarte tu cuenta en este sitio. No vendemos ni compartimos tus datos, y no te mandamos emails.</p>
         <h2>Dónde</h2>

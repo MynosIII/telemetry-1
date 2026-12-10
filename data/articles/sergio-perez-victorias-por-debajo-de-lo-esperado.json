@@ -1,7 +1,7 @@
 {
   "slug": "sergio-perez-victorias-por-debajo-de-lo-esperado",
   "title": "Sergio Pérez: 6 victorias donde sus autos daban para 14,8",
-  "description": "Sumando las chances de cada carrera, el modelo v7.6 esperaba 14,8 victorias de Sergio Pérez. Ganó 6. Dónde se le escaparon.",
+  "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 14,8 victorias de Sergio Pérez. Ganó 6. Dónde se le escaparon.",
   "category": "Los números",
   "period": "2011-2024",
   "year": 2011,
@@ -11,13 +11,13 @@
   "generatedBy": "x-thread",
   "tags": [
     "Sergio Pérez",
-    "Modelo v7.6",
+    "Modelo Telemetry One",
     "Victorias esperadas",
     "Force India",
     "Red Bull",
     "Sauber"
   ],
-  "lead": "Sergio Pérez ganó 6 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el modelo v7.6 le daba en cada una, con los autos que tuvo, el resultado es 14,8. La diferencia en contra es de 8,8 victorias.",
+  "lead": "Sergio Pérez ganó 6 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 14,8. La diferencia en contra es de 8,8 victorias.",
   "sections": [
     {
       "id": "carrera",
@@ -37,7 +37,7 @@
         "modelo"
       ],
       "paragraphs": [
-        "El modelo v7.6 de Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 14,8.",
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 14,8.",
         "Ganó 6: 8,8 menos de lo esperado. Entre los 58 pilotos con al menos cinco victorias, es el que más quedó por debajo de lo que daban sus autos."
       ]
     },
@@ -65,8 +65,8 @@
       ],
       "diagram": {
         "url": "/articles/diagrams/sergio-perez-victorias-por-debajo-de-lo-esperado.svg",
-        "alt": "Línea con el rating del modelo v7.6 de Sergio Pérez entre 2011 y 2024, con el pico de 1.809 puntos en 2023.",
-        "caption": "Rating de Sergio Pérez en el modelo v7.6, carrera por carrera.",
+        "alt": "Línea con el rating del Modelo Telemetry One de Sergio Pérez entre 2011 y 2024, con el pico de 1.809 puntos en 2023.",
+        "caption": "Rating de Sergio Pérez en el Modelo Telemetry One, carrera por carrera.",
         "height": 380
       }
     }
@@ -79,7 +79,7 @@
     },
     {
       "id": "modelo",
-      "title": "Telemetry One: ranking y modelo v7.6",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
       "url": "https://telemetry-one.com/ranking"
     },
     {
@@ -107,7 +107,7 @@
       "href": "/historia/constructors/red-bull"
     },
     {
-      "label": "Ranking del modelo v7.6",
+      "label": "Ranking del Modelo Telemetry One",
       "href": "/ranking"
     }
   ],
