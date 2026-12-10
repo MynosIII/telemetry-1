@@ -30,6 +30,15 @@ def swap(page, identity, payload):
     assert count == 1, f"{identity}: {count} data blocks"
     return result
 
+def build_b8(model, lab, output):
+    history = pd.read_parquet(model / "driver_rating_history_retrospective_b8.parquet")
+    ranking = pd.read_parquet(model / "driver_ranking_retrospective_b8.parquet")
+    previous = json.loads(read(lab / "data/datasets/era_balance_b8.json"))["meta"]
+    payload = build_visualizer_payload_v8(history, ranking, source_label=previous["model"])
+    payload["meta"].update(datasetId="era_balance_b8", sourceFiles=previous["sourceFiles"])
+    write(output / "data/datasets/era_balance_b8.json", dump(payload))
+    print(dump(payload["meta"]))
+
 def build(model, lab, output, f1db):
     history = pd.read_parquet(model / "driver_rating_history_retrospective_v7_6.parquet")
     ranking = pd.read_parquet(model / "driver_ranking_retrospective_v7_6.parquet")
@@ -56,9 +65,13 @@ def build(model, lab, output, f1db):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     lab = ROOT / "telemetry-1/public/laboratorio-historico"
-    parser.add_argument("--model", type=Path, default=ROOT / "data/outputs/rookie_backcast_v7_6")
+    parser.add_argument("--dataset", choices=["v7_6", "era_balance_b8"], default="v7_6")
+    parser.add_argument("--model", type=Path)
     parser.add_argument("--lab", type=Path, default=lab)
     parser.add_argument("--output", type=Path, default=lab)
     parser.add_argument("--f1db", type=Path, default=ROOT / "data/cache/f1db/src/data")
     args = parser.parse_args()
-    build(args.model, args.lab, args.output, args.f1db)
+    if args.dataset == "era_balance_b8":
+        build_b8(args.model or ROOT / "data/outputs/era_balance_b8", args.lab, args.output)
+    else:
+        build(args.model or ROOT / "data/outputs/rookie_backcast_v7_6", args.lab, args.output, args.f1db)

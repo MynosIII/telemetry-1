@@ -116,6 +116,6 @@ export async function DriverOverview({ profile, history }: { profile: DriverProf
         { label: "Compañeros del modelo", value: history?.model?.teammates?.length, href: "#conexiones" },
       ]} />
     </div>
-    <p className="driver-overview-note">{history ? "Archivo 1950–2025 · Porcentajes sobre carreras iniciadas. P1 describe la grilla, no necesariamente la pole oficial. Puntos según el reglamento de cada año; inscripciones sin registro de clasificación pueden faltar." : "Los datos históricos sin cobertura se muestran como —."} <a href="#fuentes">Fuentes y criterios ↗</a></p>
+    <p className="driver-overview-note">{history ? "Archivo 1950–2026 · Porcentajes sobre carreras iniciadas. P1 describe la grilla, no necesariamente la pole oficial. Puntos según el reglamento de cada año; inscripciones sin registro de clasificación pueden faltar." : "Los datos históricos sin cobertura se muestran como —."} <a href="#fuentes">Fuentes y criterios ↗</a></p>
   </section>;
 }
