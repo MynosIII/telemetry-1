@@ -446,6 +446,9 @@
     .comparison-control { grid-column: 1 / 2; }
 
     .axis-control { grid-column: 3; }
+    .scope-control { grid-column: 2; }
+    .segmented.segmented-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .segmented-3 .segment { padding: 0 6px; white-space: nowrap; }
 
     .view-picker {
       display: grid;
@@ -1248,6 +1251,7 @@
       .plot-control { grid-column: 2; grid-row: 2; }
       .comparison-control { grid-column: 1; grid-row: 2; }
       .axis-control { grid-column: 1 / -1; grid-row: 3; }
+      .scope-control { grid-column: 1 / -1; grid-row: 4; }
       .records-grid { grid-template-columns: 1fr 1fr; }
       .ranking-grid { grid-template-columns: 1fr; }
       .record-card.hero { grid-column: 1 / -1; grid-row: auto; min-height: 480px; }
@@ -1270,6 +1274,7 @@
       .view-control,
       .plot-control,
       .comparison-control,
+      .scope-control,
       .axis-control { grid-column: auto; grid-row: auto; }
       .view-picker { grid-template-columns: 1fr; }
       .view-option { min-height: 54px; }
@@ -1567,6 +1572,15 @@
             </div>
           </div>
 
+          <div class="scope-control">
+            <span class="control-label" data-i18n="scopeLabel">Period</span>
+            <div class="segmented segmented-3" role="group" aria-label="Period" data-i18n-aria="scopeLabel">
+              <button class="segment" id="scope-all" type="button" aria-pressed="true" data-i18n="scopeAll">All history</button>
+              <button class="segment" id="scope-active" type="button" aria-pressed="false" data-i18n="scopeActive">Active only</button>
+              <button class="segment" id="scope-season" type="button" aria-pressed="false">This season</button>
+            </div>
+          </div>
+
           <div class="axis-control">
             <span class="control-label" data-i18n="horizontalAxis">Horizontal axis</span>
             <div class="segmented" role="group" aria-label="Horizontal axis display" data-i18n-aria="horizontalAxisDisplay">
@@ -1769,6 +1783,18 @@
       let appliedMode = draftMode;
       let appliedComparison = [];
       let axisMode = "number";
+      // "all", "active" (raced in the dataset's last season) or "season" (only that season's races).
+      let scope = "all";
+      const lastSeason = () => Number(payload.meta.lastSeason);
+      const inScope = entity => scope === "all" || Number(entity.lastSeason) === lastSeason();
+      const scopedPoints = entity => scope === "season" ? entity.points.filter(point => Number(point[2]) === lastSeason()) : entity.points;
+      const seasonStart = () => {
+        const indexes = [];
+        for (const entity of [...Object.values(drivers), ...Object.values(cars)]) {
+          for (const point of entity.points) if (Number(point[2]) === lastSeason()) indexes.push(point[0]);
+        }
+        return indexes.length ? Math.min(...indexes) : 1;
+      };
       const language = /(?:^|; )NEXT_LOCALE=en(?:;|$)/.test(document.cookie) ? "en" : "es";
 
       const translations = {
@@ -1823,6 +1849,12 @@
           comparisonList: "Comparison list",
           deselectAll: "Deselect all",
           horizontalAxis: "Horizontal axis",
+          scopeLabel: "Period",
+          scopeAll: "All history",
+          scopeActive: "Active only",
+          scopeSeason: "Only {season}",
+          scopeActiveCount: "{count} active in {season}",
+          scopeSeasonCount: "{count} in the {season} season",
           horizontalAxisDisplay: "Horizontal axis display",
           raceNumber: "Race no.",
           raceNames: "Race names",
@@ -2037,6 +2069,12 @@
           comparisonList: "Lista de comparación",
           deselectAll: "Deseleccionar todos",
           horizontalAxis: "Eje horizontal",
+          scopeLabel: "Período",
+          scopeAll: "Todo el historial",
+          scopeActive: "Solo activos",
+          scopeSeason: "Solo {season}",
+          scopeActiveCount: "{count} activos en {season}",
+          scopeSeasonCount: "{count} en la temporada {season}",
           horizontalAxisDisplay: "Visualización del eje horizontal",
           raceNumber: "N.º de carrera",
           raceNames: "Nombres de carreras",
@@ -2331,6 +2369,7 @@
         renderRankings();
         renderNumberOneReigns();
         renderModelNotes();
+        if (typeof renderScopeButtons === "function") renderScopeButtons();
       }
 
       function renderEntityLabels() {
@@ -2612,7 +2651,7 @@
         const customdata = [];
         let previousSeason = null;
         let previousRace = null;
-        for (const point of driver.points) {
+        for (const point of scopedPoints(driver)) {
           if (previousSeason !== null && point[2] - previousSeason > 1) {
             x.push((previousRace + point[0]) / 2);
             y.push(null);
@@ -2646,7 +2685,7 @@
         const y = [];
         const customdata = [];
         let previousRace = null;
-        for (const point of car.points) {
+        for (const point of scopedPoints(car)) {
           if (previousRace !== null && point[0] - previousRace > 1) {
             x.push((previousRace + point[0]) / 2);
             y.push(null);
@@ -2674,13 +2713,16 @@
         };
       }
 
+      let visibleRange = null;
       function axisSettings() {
         if (narrowQuery.matches) {
           return { title: { text: t("raceAxisTitle"), standoff: 6, font: { size: 11 } }, tickmode: "auto", nticks: 5, tickangle: 0, automargin: true };
         }
         if (axisMode === "name") {
-          const step = Math.max(1, Math.ceil(payload.events.length / 24));
-          const ticks = payload.events.filter((_, index) => index % step === 0);
+          const [from, to] = visibleRange || [1, payload.meta.events];
+          const events = payload.events.filter(event => event.index >= from && event.index <= to);
+          const step = Math.max(1, Math.ceil(events.length / 24));
+          const ticks = events.filter((_, index) => index % step === 0);
           return {
             title: { text: t("eventAxisTitle"), standoff: 18 },
             tickmode: "array",
@@ -2702,21 +2744,27 @@
       function renderChart() {
         const entities = activeEntities();
         const entityList = activeEntityList();
-        const chosen = appliedMode === "all"
+        const strength = entity => Math.max(...scopedPoints(entity).map(point => point[1]));
+        const chosen = (appliedMode === "all"
           ? entityList
           : appliedMode === "top"
-            ? activeLeaders().map(id => entities[id]).filter(Boolean)
-            : appliedComparison.map(id => entities[id]).filter(Boolean);
+            ? scope === "all"
+              ? activeLeaders().map(id => entities[id]).filter(Boolean)
+              : entityList.filter(inScope).filter(entity => scopedPoints(entity).length).sort((a, b) => strength(b) - strength(a)).slice(0, 8)
+            : appliedComparison.map(id => entities[id]).filter(Boolean)
+        ).filter(inScope).filter(entity => scopedPoints(entity).length);
         empty.classList.toggle("visible", chosen.length === 0);
         if (chosen.length === 0) {
           Plotly.purge(chart);
           count.textContent = t(entityType === "cars" ? "noCarsPlotted" : "noDriversPlotted");
           return;
         }
+        // The faint overview lines are for the whole field; a period leaves few enough to draw them full.
+        const overview = appliedMode === "all" && scope === "all";
         const traces = chosen.map(entity => entityType === "cars"
-          ? carTraceFor(entity, appliedMode === "all")
-          : traceFor(entity, appliedMode === "all"));
-        const selectedRaceIndexes = chosen.flatMap(entity => entity.points.map(point => point[0]));
+          ? carTraceFor(entity, overview)
+          : traceFor(entity, overview));
+        const selectedRaceIndexes = chosen.flatMap(entity => scopedPoints(entity).map(point => point[0]));
         const selectedStart = Math.min(...selectedRaceIndexes);
         const selectedEnd = Math.max(...selectedRaceIndexes);
         const selectedPadding = Math.max(8, Math.round((selectedEnd - selectedStart) * .035));
@@ -2728,6 +2776,8 @@
               : chosen.length === 1
                 ? t("comparingOneCar")
                 : tr("comparingManyCars", { count: numberFormat.format(chosen.length) })
+          : appliedMode === "all" && scope !== "all"
+            ? tr(scope === "season" ? "scopeSeasonCount" : "scopeActiveCount", { count: numberFormat.format(chosen.length), season: lastSeason() })
           : appliedMode === "all"
             ? tr("showingAll", { count: numberFormat.format(chosen.length) })
             : appliedMode === "top"
@@ -2736,6 +2786,15 @@
                 ? t("comparingOne")
                 : tr("comparingMany", { count: numberFormat.format(chosen.length) });
         const narrow = narrowQuery.matches;
+        // Active drivers start where the earliest of them debuted; one season starts at its first race.
+        visibleRange = scope === "season"
+          ? [Math.max(1, seasonStart() - .5), payload.meta.events + .5]
+          : appliedMode === "all" && scope === "all"
+            ? [1, payload.meta.events]
+            : [
+                Math.max(1, selectedStart - (scope === "all" ? selectedPadding : 2)),
+                Math.min(payload.meta.events, selectedEnd + selectedPadding)
+              ];
         const layout = {
           paper_bgcolor: "#131412",
           plot_bgcolor: "#131412",
@@ -2751,12 +2810,7 @@
             gridcolor: "#292a26",
             zeroline: false,
             fixedrange: narrow,
-            range: appliedMode === "all"
-              ? [1, payload.meta.events]
-              : [
-                  Math.max(1, selectedStart - selectedPadding),
-                  Math.min(payload.meta.events, selectedEnd + selectedPadding)
-                ]
+            range: visibleRange
           },
           yaxis: {
             title: { text: narrow ? "" : entityType === "cars" ? t("carYAxisTitle") : metricLabel(), standoff: 12 },
@@ -2866,7 +2920,7 @@
 
       function renderDriverIndex(query = "") {
         const normalized = searchKey(query.trim());
-        const entityList = activeEntityList();
+        const entityList = activeEntityList().filter(inScope);
         const matches = normalized
           ? entityList.filter(entity => searchKey(`${entity.name} ${entity.constructor || ""} ${entity.model || ""}`).includes(normalized))
           : entityList;
@@ -3390,6 +3444,20 @@
         appliedComparison = [...comparison];
         renderChart();
       });
+      function renderScopeButtons() {
+        for (const name of ["all", "active", "season"]) {
+          document.getElementById(`scope-${name}`).setAttribute("aria-pressed", String(scope === name));
+        }
+        document.getElementById("scope-season").textContent = tr("scopeSeason", { season: lastSeason() });
+      }
+      for (const name of ["all", "active", "season"]) {
+        document.getElementById(`scope-${name}`).addEventListener("click", () => {
+          scope = name;
+          renderScopeButtons();
+          renderDriverIndex(search.value);
+          renderChart();
+        });
+      }
       document.getElementById("axis-number").addEventListener("click", () => {
         axisMode = "number";
         document.getElementById("axis-number").setAttribute("aria-pressed", "true");
