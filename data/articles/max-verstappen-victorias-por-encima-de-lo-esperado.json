@@ -1,0 +1,117 @@
+{
+  "slug": "max-verstappen-victorias-por-encima-de-lo-esperado",
+  "title": "Max Verstappen: 76 victorias donde sus autos daban para 34,3",
+  "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 34,3 victorias de Max Verstappen. Ganó 76. Dónde está la diferencia.",
+  "category": "Los números",
+  "period": "2015-2026",
+  "year": 2015,
+  "kind": "history",
+  "reviewedOn": "2026-12-10",
+  "publishedOn": "2026-12-10",
+  "generatedBy": "x-thread",
+  "tags": [
+    "Max Verstappen",
+    "Modelo Telemetry One",
+    "Victorias esperadas",
+    "Red Bull",
+    "Toro Rosso"
+  ],
+  "lead": "Max Verstappen ganó 76 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 34,3. La diferencia a favor es de 41,7 victorias.",
+  "sections": [
+    {
+      "id": "carrera",
+      "title": "La carrera de Verstappen",
+      "sourceIds": [
+        "archivo",
+        "f1db"
+      ],
+      "paragraphs": [
+        "Max Verstappen corrió en la Fórmula 1 entre 2015 y 2026: 256 carreras, 76 victorias, 141 podios y 51 poles. Fue campeón 4 veces: 2021, 2022, 2023 y 2024. Los equipos con los que más corrió fueron Red Bull (233 carreras) y Toro Rosso (23 carreras)."
+      ]
+    },
+    {
+      "id": "esperado",
+      "title": "Lo que esperaba el modelo",
+      "sourceIds": [
+        "modelo"
+      ],
+      "paragraphs": [
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 34,3.",
+        "Ganó 76: 41,7 más de lo esperado. Entre los 59 pilotos con al menos cinco victorias, es el 3.º que más ganó por encima de lo que daban sus autos."
+      ]
+    },
+    {
+      "id": "carreras",
+      "title": "Las que no estaban en los papeles",
+      "sourceIds": [
+        "archivo",
+        "modelo"
+      ],
+      "paragraphs": [
+        "Las victorias que el modelo menos esperaba: Gran Premio de Arabia Saudita 2022 (2,6%), Gran Premio de Italia 2025 (4,4%) y Gran Premio de Catar 2025 (4,7%). Del otro lado, las carreras en las que más chances tenía y no ganó: Gran Premio de Azerbaiyán 2023 (30%, ganó Sergio Pérez), Gran Premio de São Paulo 2022 (28%, ganó George Russell) y Gran Premio de Gran Bretaña 2021 (28%, ganó Lewis Hamilton)."
+      ]
+    },
+    {
+      "id": "pico",
+      "title": "El pico",
+      "sourceIds": [
+        "modelo",
+        "wikipedia"
+      ],
+      "paragraphs": [
+        "Su rating llegó a un pico de 1.980 puntos en 2026. En el ranking histórico del modelo, que pondera el nivel sostenido a lo largo de la carrera, aparece 2.º.",
+        "Ganar más de lo esperado no siempre es solo talento: también cuentan los compañeros, la confiabilidad y la suerte de los rivales. Pero una diferencia así, sostenida durante años, es difícil de explicar sin el piloto."
+      ],
+      "diagram": {
+        "url": "/articles/diagrams/max-verstappen-victorias-por-encima-de-lo-esperado.svg",
+        "alt": "Línea con el rating del Modelo Telemetry One de Max Verstappen entre 2015 y 2026, con el pico de 1.980 puntos en 2026.",
+        "caption": "Rating de Max Verstappen en el Modelo Telemetry One, carrera por carrera.",
+        "height": 380
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "archivo",
+      "title": "Telemetry One: ficha de Max Verstappen",
+      "url": "https://telemetry-one.com/pilotos/max_verstappen"
+    },
+    {
+      "id": "modelo",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
+      "url": "https://telemetry-one.com/ranking"
+    },
+    {
+      "id": "f1db",
+      "title": "F1DB: base de datos de resultados de Fórmula 1",
+      "url": "https://github.com/f1db/f1db"
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia: Max Verstappen",
+      "url": "https://en.wikipedia.org/wiki/Max_Verstappen"
+    }
+  ],
+  "related": [
+    {
+      "label": "Max Verstappen",
+      "href": "/pilotos/max_verstappen"
+    },
+    {
+      "label": "Red Bull en el archivo",
+      "href": "/historia/constructors/red-bull"
+    },
+    {
+      "label": "Toro Rosso en el archivo",
+      "href": "/historia/constructors/toro-rosso"
+    },
+    {
+      "label": "Ranking del Modelo Telemetry One",
+      "href": "/ranking"
+    }
+  ],
+  "homePhoto": {
+    "url": "/drivers/photos/max_verstappen.png",
+    "alt": "Max Verstappen"
+  }
+}

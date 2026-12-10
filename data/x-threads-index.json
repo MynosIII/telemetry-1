@@ -42,6 +42,20 @@
     ]
   },
   {
+    "slug": "max-verstappen-victorias-por-encima-de-lo-esperado",
+    "topic": "driver:max_verstappen",
+    "createdOn": "2026-12-10",
+    "above": true,
+    "tweets": [
+      "Max Verstappen ganó 76 carreras en la F1. Con los autos que tuvo, nuestro modelo esperaba 34,3. Son 41,7 victorias más de las que daban sus autos.\n\nHilo.",
+      "Cómo se calcula: antes de cada carrera, el modelo le da a cada piloto una probabilidad de ganar según su rating y su auto. Sumando las de Verstappen en sus 256 carreras sale 34,3.",
+      "Entre los 59 pilotos con al menos cinco victorias, Verstappen es el 3.º que más ganó por encima de lo esperado.",
+      "Sus victorias más improbables según el modelo: Gran Premio de Arabia Saudita 2022 (2,6%), Gran Premio de Italia 2025 (4,4%) y Gran Premio de Catar 2025 (4,7%).",
+      "Su rating tocó el pico en 2026, con 1.980 puntos. En el ranking histórico del modelo está 2.º.",
+      "El artículo, con la curva de su rating carrera por carrera:\nhttps://telemetry-one.com/articulos/max-verstappen-victorias-por-encima-de-lo-esperado"
+    ]
+  },
+  {
     "slug": "michael-schumacher-victorias-por-encima-de-lo-esperado",
     "topic": "driver:michael_schumacher",
     "createdOn": "2026-12-02",
