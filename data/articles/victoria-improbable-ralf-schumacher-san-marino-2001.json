@@ -1,0 +1,118 @@
+{
+  "slug": "victoria-improbable-ralf-schumacher-san-marino-2001",
+  "title": "Schumacher en el Gran Premio de San Marino 2001: ganó con un 1,7% de chances",
+  "description": "Ralf Schumacher ganó el Gran Premio de San Marino 2001 cuando el Modelo Telemetry One le daba un 1,7% de chances. El favorito era Mika Häkkinen. La carrera, los números y cómo siguió el campeonato.",
+  "category": "Los números",
+  "period": "2001",
+  "year": 2001,
+  "kind": "history",
+  "reviewedOn": "2026-12-12",
+  "publishedOn": "2026-12-12",
+  "generatedBy": "x-thread",
+  "tags": [
+    "Ralf Schumacher",
+    "Williams",
+    "Gran Premio de San Marino 2001",
+    "Enzo e Dino Ferrari",
+    "Modelo Telemetry One",
+    "Probabilidad de victoria"
+  ],
+  "lead": "De las 1.161 victorias que cubre el Modelo Telemetry One desde 1950, la de Ralf Schumacher en el Gran Premio de San Marino 2001 es la 6.ª menos probable: le daba un 1,7% de chances. Qué pasó en la carrera y qué dicen los números.",
+  "sections": [
+    {
+      "id": "carrera",
+      "title": "La carrera",
+      "sourceIds": [
+        "archivo",
+        "wikipedia"
+      ],
+      "paragraphs": [
+        "El 15 de abril de 2001, Ralf Schumacher ganó el Gran Premio de San Marino en Enzo e Dino Ferrari con Williams, largando 3.º. David Coulthard, a 4,352 s, y Rubens Barrichello completaron el podio. David Coulthard había largado primero y terminó 2.º. De los 22 que largaron, 12 llegaron clasificados."
+      ]
+    },
+    {
+      "id": "modelo",
+      "title": "Lo que esperaba el modelo",
+      "sourceIds": [
+        "modelo",
+        "archivo"
+      ],
+      "paragraphs": [
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Ralf Schumacher le daba un 1,7%. El favorito era Mika Häkkinen (McLaren), con 29%, y terminó 4.º. Los tres con más chances eran Mika Häkkinen (29%), David Coulthard (19%) y Michael Schumacher (11%).",
+        "Entre las 1.161 victorias que cubre el modelo desde 1950, esta es la 6.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 2."
+      ],
+      "diagram": {
+        "url": "/articles/diagrams/victoria-improbable-ralf-schumacher-san-marino-2001.svg",
+        "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de San Marino 2001: Mika Häkkinen 29%, David Coulthard 19%, Michael Schumacher 11%, Ralf Schumacher (ganó) 1,7%.",
+        "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
+        "height": 300
+      }
+    },
+    {
+      "id": "ganador",
+      "title": "La primera de Schumacher",
+      "sourceIds": [
+        "archivo",
+        "modelo"
+      ],
+      "paragraphs": [
+        "Fue la primera victoria de Ralf Schumacher en la Fórmula 1; terminó su carrera con 6 victorias. Corrió entre 1997 y 2007. Esa tarde su rating en el modelo pasó de 1.546 a 1.554 puntos (+7,6). Su pico fue de 1.665 puntos en 2003, y en el ranking histórico del modelo aparece 61.º. Ninguna de sus otras 5 victorias fue tan improbable para el modelo."
+      ]
+    },
+    {
+      "id": "campeonato",
+      "title": "Cómo siguió el campeonato",
+      "sourceIds": [
+        "archivo",
+        "f1db"
+      ],
+      "paragraphs": [
+        "Con esa victoria, Ralf Schumacher quedó 4.º en el campeonato con 12 puntos; Michael Schumacher lideraba con 26. Al final de 2001, el título fue para Michael Schumacher. La ficha de la carrera en el archivo tiene la clasificación completa, la grilla y las probabilidades del modelo para cada piloto."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "archivo",
+      "title": "Telemetry One: ficha del Gran Premio de San Marino 2001",
+      "url": "https://telemetry-one.com/historia/carreras/2001/4"
+    },
+    {
+      "id": "modelo",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
+      "url": "https://telemetry-one.com/ranking"
+    },
+    {
+      "id": "f1db",
+      "title": "F1DB: base de datos de resultados de Fórmula 1",
+      "url": "https://github.com/f1db/f1db"
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia: 2001 San Marino Grand Prix",
+      "url": "https://en.wikipedia.org/wiki/2001_San_Marino_Grand_Prix"
+    }
+  ],
+  "related": [
+    {
+      "label": "Gran Premio de San Marino 2001 en el archivo",
+      "href": "/historia/carreras/2001/4"
+    },
+    {
+      "label": "Ralf Schumacher",
+      "href": "/pilotos/ralf_schumacher"
+    },
+    {
+      "label": "Williams en el archivo",
+      "href": "/historia/constructors/williams"
+    },
+    {
+      "label": "Temporada 2001",
+      "href": "/historia/seasons/2001"
+    }
+  ],
+  "homePhoto": {
+    "url": "/drivers/photos/ralf_schumacher.png",
+    "alt": "Ralf Schumacher"
+  }
+}
