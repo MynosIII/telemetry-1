@@ -1,0 +1,117 @@
+{
+  "slug": "charles-leclerc-victorias-por-debajo-de-lo-esperado",
+  "title": "Charles Leclerc: 9 victorias donde sus autos daban para 16,7",
+  "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 16,7 victorias de Charles Leclerc. Ganó 9. Dónde se le escaparon.",
+  "category": "Los números",
+  "period": "2018-2026",
+  "year": 2018,
+  "kind": "history",
+  "reviewedOn": "2026-12-14",
+  "publishedOn": "2026-12-14",
+  "generatedBy": "x-thread",
+  "tags": [
+    "Charles Leclerc",
+    "Modelo Telemetry One",
+    "Victorias esperadas",
+    "Ferrari",
+    "Sauber"
+  ],
+  "lead": "Charles Leclerc ganó 9 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 16,7. La diferencia en contra es de 7,7 victorias.",
+  "sections": [
+    {
+      "id": "carrera",
+      "title": "La carrera de Leclerc",
+      "sourceIds": [
+        "archivo",
+        "f1db"
+      ],
+      "paragraphs": [
+        "Charles Leclerc corrió en la Fórmula 1 entre 2018 y 2026: 194 carreras, 9 victorias, 56 podios y 26 poles. Los equipos con los que más corrió fueron Ferrari (175 carreras) y Sauber (21 carreras)."
+      ]
+    },
+    {
+      "id": "esperado",
+      "title": "Lo que esperaba el modelo",
+      "sourceIds": [
+        "modelo"
+      ],
+      "paragraphs": [
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 16,7.",
+        "Ganó 9: 7,7 menos de lo esperado. Entre los 59 pilotos con al menos cinco victorias, es el 3.º que más quedó por debajo de lo que daban sus autos."
+      ]
+    },
+    {
+      "id": "carreras",
+      "title": "Las que se le escaparon",
+      "sourceIds": [
+        "archivo",
+        "modelo"
+      ],
+      "paragraphs": [
+        "Las carreras en las que más chances tenía y no ganó: Gran Premio de Arabia Saudita 2022 (35%, ganó Max Verstappen), Gran Premio de Las Vegas 2023 (28%, ganó Max Verstappen) y Gran Premio de Abu Dabi 2023 (25%, ganó Max Verstappen). Sus victorias más improbables para el modelo fueron Gran Premio de Gran Bretaña 2026 (4,3%), Gran Premio de Bélgica 2019 (6,6%) y Gran Premio de Italia 2019 (8%)."
+      ]
+    },
+    {
+      "id": "pico",
+      "title": "El pico",
+      "sourceIds": [
+        "modelo",
+        "wikipedia"
+      ],
+      "paragraphs": [
+        "Su rating llegó a un pico de 1.892 puntos en 2026. En el ranking histórico del modelo, que pondera el nivel sostenido a lo largo de la carrera, aparece 3.º.",
+        "Quedar por debajo de lo esperado tampoco es solo una cuestión del piloto: un compañero muy fuerte en el mismo auto se lleva parte de esas chances, y la confiabilidad pesa. El número dice dónde mirar, no por qué."
+      ],
+      "diagram": {
+        "url": "/articles/diagrams/charles-leclerc-victorias-por-debajo-de-lo-esperado.svg",
+        "alt": "Línea con el rating del Modelo Telemetry One de Charles Leclerc entre 2018 y 2026, con el pico de 1.892 puntos en 2026.",
+        "caption": "Rating de Charles Leclerc en el Modelo Telemetry One, carrera por carrera.",
+        "height": 380
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "archivo",
+      "title": "Telemetry One: ficha de Charles Leclerc",
+      "url": "https://telemetry-one.com/pilotos/leclerc"
+    },
+    {
+      "id": "modelo",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
+      "url": "https://telemetry-one.com/ranking"
+    },
+    {
+      "id": "f1db",
+      "title": "F1DB: base de datos de resultados de Fórmula 1",
+      "url": "https://github.com/f1db/f1db"
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia: Charles Leclerc",
+      "url": "https://en.wikipedia.org/wiki/Charles_Leclerc"
+    }
+  ],
+  "related": [
+    {
+      "label": "Charles Leclerc",
+      "href": "/pilotos/leclerc"
+    },
+    {
+      "label": "Ferrari en el archivo",
+      "href": "/historia/constructors/ferrari"
+    },
+    {
+      "label": "Sauber en el archivo",
+      "href": "/historia/constructors/sauber"
+    },
+    {
+      "label": "Ranking del Modelo Telemetry One",
+      "href": "/ranking"
+    }
+  ],
+  "homePhoto": {
+    "url": "/drivers/photos/leclerc.jpg",
+    "alt": "Charles Leclerc"
+  }
+}
