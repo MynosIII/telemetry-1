@@ -261,6 +261,7 @@ export const buildSeasonRecap = cache(async (season: number = RECAP_SEASON): Pro
 
   // When the title was settled: after each round, could the runner-up still reach the leader?
   let decidedAt: NonNullable<SeasonRecap["champion"]>["decidedAt"] = null;
+  let clinchingDate: string | undefined;
   const championId = drivers[0]?.driverId;
   if (championId && complete && schedule.length) {
     const totals = new Map<string, number>();
@@ -272,6 +273,7 @@ export const buildSeasonRecap = cache(async (season: number = RECAP_SEASON): Pro
       const chaser = Math.max(0, ...[...totals.entries()].filter(([id]) => id !== championId).map(([, points]) => points));
       if (leader > chaser + available) {
         decidedAt = { round: race.round, name: race.name, englishName: race.englishName, racesLeft: remaining.length };
+        clinchingDate = race.date;
         break;
       }
     }
@@ -298,7 +300,7 @@ export const buildSeasonRecap = cache(async (season: number = RECAP_SEASON): Pro
     runnerUp: drivers[1].name,
     runnerUpId: drivers[1].driverId,
     titles: driverTitles,
-    age: ageAt(champStanding.Driver?.dateOfBirth, lastRace?.date),
+    age: ageAt(champStanding.Driver?.dateOfBirth, clinchingDate),
     decidedAt
   } : null;
   const constructorChampion: SeasonRecap["constructorChampion"] = constructors[0] && constructors[1] ? {
