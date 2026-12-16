@@ -14054,6 +14054,124 @@
     }
   },
   {
+    "slug": "victoria-improbable-olivier-panis-monaco-1996",
+    "title": "Panis en el Gran Premio de Mónaco 1996: ganó con un 1,7% de chances",
+    "description": "Olivier Panis ganó el Gran Premio de Mónaco 1996 cuando el Modelo Telemetry One le daba un 1,7% de chances. El favorito era Michael Schumacher. La carrera, los números y cómo siguió el campeonato.",
+    "category": "Los números",
+    "period": "1996",
+    "year": 1996,
+    "kind": "history",
+    "reviewedOn": "2026-12-16",
+    "publishedOn": "2026-12-16",
+    "generatedBy": "x-thread",
+    "tags": [
+      "Olivier Panis",
+      "Ligier",
+      "Gran Premio de Mónaco 1996",
+      "Monaco",
+      "Modelo Telemetry One",
+      "Probabilidad de victoria"
+    ],
+    "lead": "De las 1.161 victorias que cubre el Modelo Telemetry One desde 1950, la de Olivier Panis en el Gran Premio de Mónaco 1996 es la 7.ª menos probable: le daba un 1,7% de chances. Qué pasó en la carrera y qué dicen los números.",
+    "sections": [
+      {
+        "id": "carrera",
+        "title": "La carrera",
+        "sourceIds": [
+          "archivo",
+          "wikipedia"
+        ],
+        "paragraphs": [
+          "El 19 de mayo de 1996, Olivier Panis ganó el Gran Premio de Mónaco con Ligier, largando 14.º. David Coulthard, a 4,828 s, y Johnny Herbert completaron el podio. Michael Schumacher había largado primero y no terminó (accidente). De los 22 que largaron, 7 llegaron clasificados."
+        ]
+      },
+      {
+        "id": "modelo",
+        "title": "Lo que esperaba el modelo",
+        "sourceIds": [
+          "modelo",
+          "archivo"
+        ],
+        "paragraphs": [
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Olivier Panis le daba un 1,7%. El favorito era Michael Schumacher (Ferrari), con 32%, y no terminó la carrera. Los tres con más chances eran Michael Schumacher (32%), Damon Hill (23%) y Eddie Irvine (6,2%).",
+          "Entre las 1.161 victorias que cubre el modelo desde 1950, esta es la 7.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 2."
+        ],
+        "diagram": {
+          "url": "/articles/diagrams/victoria-improbable-olivier-panis-monaco-1996.svg",
+          "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Mónaco 1996: Michael Schumacher 32%, Damon Hill 23%, Eddie Irvine 6,2%, Olivier Panis (ganó) 1,7%.",
+          "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
+          "height": 300
+        }
+      },
+      {
+        "id": "ganador",
+        "title": "La primera de Panis",
+        "sourceIds": [
+          "archivo",
+          "modelo"
+        ],
+        "paragraphs": [
+          "Fue la primera victoria de Olivier Panis en la Fórmula 1 y la única de su carrera. Corrió entre 1994 y 2004. Esa tarde su rating en el modelo pasó de 1.527 a 1.546 puntos (+19,3). Su pico fue de 1.567 puntos en 1997, y en el ranking histórico del modelo aparece 146.º."
+        ]
+      },
+      {
+        "id": "campeonato",
+        "title": "Cómo siguió el campeonato",
+        "sourceIds": [
+          "archivo",
+          "f1db"
+        ],
+        "paragraphs": [
+          "Con esa victoria, Olivier Panis quedó 4.º en el campeonato con 11 puntos; Damon Hill lideraba con 43. Al final de 1996, el título fue para Damon Hill. La ficha de la carrera en el archivo tiene la clasificación completa, la grilla y las probabilidades del modelo para cada piloto."
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "archivo",
+        "title": "Telemetry One: ficha del Gran Premio de Mónaco 1996",
+        "url": "https://telemetry-one.com/historia/carreras/1996/6"
+      },
+      {
+        "id": "modelo",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
+        "url": "https://telemetry-one.com/ranking"
+      },
+      {
+        "id": "f1db",
+        "title": "F1DB: base de datos de resultados de Fórmula 1",
+        "url": "https://github.com/f1db/f1db"
+      },
+      {
+        "id": "wikipedia",
+        "title": "Wikipedia: 1996 Monaco Grand Prix",
+        "url": "https://en.wikipedia.org/wiki/1996_Monaco_Grand_Prix"
+      }
+    ],
+    "related": [
+      {
+        "label": "Gran Premio de Mónaco 1996 en el archivo",
+        "href": "/historia/carreras/1996/6"
+      },
+      {
+        "label": "Olivier Panis",
+        "href": "/pilotos/panis"
+      },
+      {
+        "label": "Ligier en el archivo",
+        "href": "/historia/constructors/ligier"
+      },
+      {
+        "label": "Temporada 1996",
+        "href": "/historia/seasons/1996"
+      }
+    ],
+    "homePhoto": {
+      "url": "/drivers/photos/panis.jpg",
+      "alt": "Olivier Panis"
+    }
+  },
+  {
     "slug": "victoria-improbable-ralf-schumacher-san-marino-2001",
     "title": "Schumacher en el Gran Premio de San Marino 2001: ganó con un 1,7% de chances",
     "description": "Ralf Schumacher ganó el Gran Premio de San Marino 2001 cuando el Modelo Telemetry One le daba un 1,7% de chances. El favorito era Mika Häkkinen. La carrera, los números y cómo siguió el campeonato.",
