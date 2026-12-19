@@ -5,8 +5,14 @@ import { ALL_COMPOUNDS, MODE_FUEL, MODE_PACE, MODE_WEAR, TYRES, fuelPerLap, form
 import { DRIVER_QUESTIONS, STRATEGY_QUESTIONS, compoundName, disqualified, type Car, type Question, type Race, type RadioMessage } from "@/lib/pitwall/race";
 import { gearFor, indexAtFraction } from "@/lib/pitwall/track";
 import { pointWet, radarCells, radarView, rainArrivals } from "@/lib/pitwall/weather";
+import { KeyboardIcon, Maximize2Icon, Minimize2Icon, Volume2Icon, VolumeXIcon } from "./icons";
+import { RaceAudio, useSoundSettings, type SoundSettings } from "./sound";
 import { Track3D } from "./Track3D";
 import { SpeedControl, Tyre, compoundLabel, useLang } from "./ui";
+
+/** Race-control boards that bring a sped-up race back to real time, so the call can be made. */
+const SLOW_FOR = new Set(["sc", "vsc", "rain", "wet"]);
+const RADIO_BIG = "telemetry-one:pitwall:radio-big";
 
 export function RaceView({ race, title, onFinish, onRestart }: { race: Race; title: string; onFinish: () => void; onRestart?: () => void }) {
   const { t } = useLang();
@@ -18,6 +24,37 @@ export function RaceView({ race, title, onFinish, onRestart }: { race: Race; tit
   const speedRef = useRef(speed);
   speedRef.current = speed;
   const root = useRef<HTMLDivElement>(null);
+  const [sound, setSound] = useSoundSettings();
+  const audio = useRef<RaceAudio | null>(null);
+  const [panel, setPanel] = useState<"keys" | "sound" | null>(null);
+  const [radioBig, setRadioBigState] = useState(false);
+  const [slowNote, setSlowNote] = useState<string | null>(null);
+  const resumeSpeed = useRef(1);
+  const speedOptions = race.cfg.track.laps > 30 ? [1, 2, 4, 8] : [1, 2, 4];
+  const setRadioBig = (value: boolean) => {
+    setRadioBigState(value);
+    try { window.localStorage.setItem(RADIO_BIG, value ? "1" : "0"); } catch { /* private mode */ }
+  };
+  useEffect(() => { setRadioBigState(window.localStorage.getItem(RADIO_BIG) === "1"); }, []);
+
+  // Sound: one audio graph per race, started on the first click or key press the browser allows.
+  useEffect(() => {
+    if (typeof window === "undefined" || !(window.AudioContext ?? (window as unknown as { webkitAudioContext?: unknown }).webkitAudioContext)) return;
+    const player = new RaceAudio(race);
+    audio.current = player;
+    player.configure(sound);
+    player.resume();
+    const wake = () => player.resume();
+    window.addEventListener("pointerdown", wake);
+    window.addEventListener("keydown", wake);
+    return () => {
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+      player.close();
+      audio.current = null;
+    };
+  }, [race]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { audio.current?.configure(sound); }, [sound]);
 
   // On a phone the race screen fills the viewport, so bring it to the top when it opens.
   useEffect(() => {
@@ -28,10 +65,29 @@ export function RaceView({ race, title, onFinish, onRestart }: { race: Race; tit
     let raf = 0;
     let last = performance.now();
     let lastPaint = 0;
+    let lastBanner = race.banner?.id ?? 0;
+    let punctured = race.player.punctured;
+    const slowDown = (why: string) => {
+      if (speedRef.current <= 1) return;
+      speedRef.current = 1;
+      setSpeed(1);
+      setSlowNote(why);
+    };
     const loop = (now: number) => {
       const dt = (now - last) / 1000;
       last = now;
       if (speedRef.current > 0) race.step(dt, speedRef.current);
+      // Key moments drop a sped-up race to ×1 so the call can be made in time.
+      const banner = race.banner;
+      if (banner && banner.id !== lastBanner) {
+        lastBanner = banner.id;
+        if (SLOW_FOR.has(banner.kind)) slowDown(banner.text);
+      }
+      if (race.player.punctured !== punctured) {
+        punctured = race.player.punctured;
+        if (punctured) slowDown(race.lang === "en" ? "PUNCTURE" : "PINCHAZO");
+      }
+      audio.current?.update(race.done ? 0 : speedRef.current);
       if (now - lastPaint > 120) {
         lastPaint = now;
         setFrame((n) => n + 1);
@@ -49,6 +105,87 @@ export function RaceView({ race, title, onFinish, onRestart }: { race: Race; tit
     const next = player.plan[stops + 1]?.compound;
     if (next) setBoxCompound(next);
   }, [stops, player.plan]);
+
+  useEffect(() => {
+    if (!slowNote) return;
+    const timer = window.setTimeout(() => setSlowNote(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [slowNote]);
+
+  // Keyboard: space pauses, arrows change speed and pace, letters give the main orders.
+  const keyState = useRef({ speed, boxCompound, view3d, radioBig, sound });
+  keyState.current = { speed, boxCompound, view3d, radioBig, sound };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (target && (target.isContentEditable || /^(TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (target?.tagName === "INPUT") {
+        const type = (target as HTMLInputElement).type;
+        // Sliders keep their arrows; checkboxes and sliders still take the letter shortcuts.
+        if (type !== "range" && type !== "checkbox") return;
+        if (type === "range" && key.startsWith("Arrow")) return;
+      }
+      // A focused button would also be pressed by the space bar.
+      if (key === " " && target && target !== document.body) target.blur();
+      const state = keyState.current;
+      const car = race.player;
+      const handled = () => event.preventDefault();
+      if (key === " " || key === "Spacebar") {
+        handled();
+        if (race.done) return;
+        if (state.speed > 0) { resumeSpeed.current = state.speed; setSpeed(0); }
+        else setSpeed(resumeSpeed.current || 1);
+        return;
+      }
+      if (key === "ArrowRight" || key === "+" || key === "=") {
+        handled();
+        const next = speedOptions.find((option) => option > state.speed);
+        setSpeed(next ?? speedOptions[speedOptions.length - 1]);
+        return;
+      }
+      if (key === "ArrowLeft" || key === "-") {
+        handled();
+        const lower = [...speedOptions].reverse().find((option) => option < state.speed);
+        setSpeed(lower ?? speedOptions[0]);
+        return;
+      }
+      if (key === "ArrowUp" || key === "ArrowDown") {
+        handled();
+        const index = PACE_ORDER.indexOf(car.mode) + (key === "ArrowUp" ? 1 : -1);
+        if (index >= 0 && index < PACE_ORDER.length) race.command(PACE_ORDER[index]);
+        return;
+      }
+      if (key === "b" && !race.cfg.noPits) {
+        handled();
+        if (car.box) race.command("cancel");
+        else if (!car.inPit) race.command("box", state.boxCompound);
+        return;
+      }
+      if (/^[1-5]$/.test(key) && !race.cfg.noPits) {
+        handled();
+        const compound = ALL_COMPOUNDS[Number(key) - 1];
+        setBoxCompound(compound);
+        if (car.box) race.command("box", compound);
+        return;
+      }
+      if (key === "a") { handled(); race.command("attack"); return; }
+      if (key === "c") {
+        const warned = [...car.flags].filter((flag) => flag.startsWith("corner-")).map((flag) => Number(flag.slice(7)));
+        const corner = warned[warned.length - 1];
+        if (corner) { handled(); race.command("careful", corner); }
+        return;
+      }
+      if (key === "r") { handled(); setRadioBig(!state.radioBig); return; }
+      if (key === "v") { handled(); setView3d(!state.view3d); return; }
+      if (key === "m") { handled(); setSound({ on: !state.sound.on }); return; }
+      if (key === "?" || key === "h") { handled(); setPanel((open) => (open === "keys" ? null : "keys")); return; }
+      if (key === "Escape") setPanel(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [race]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lap = Math.min(race.cfg.track.laps, race.leaderLap + 1);
   const flagLabel: Record<string, string> = {
@@ -76,17 +213,27 @@ export function RaceView({ race, title, onFinish, onRestart }: { race: Race; tit
           {race.done ? (
             <button type="button" className="pw-primary" onClick={onFinish}>{t("Ver resultado", "See result")}</button>
           ) : (
-            <SpeedControl speed={speed} setSpeed={setSpeed} options={race.cfg.track.laps > 30 ? [1, 2, 4, 8] : [1, 2, 4]} />
+            <SpeedControl speed={speed} setSpeed={setSpeed} options={speedOptions} />
           )}
+          <div className="pw-tools">
+            <button type="button" className="pw-tool" aria-pressed={panel === "sound"} aria-label={t("Sonido", "Sound")} title={t("Sonido (M)", "Sound (M)")} onClick={() => setPanel(panel === "sound" ? null : "sound")}>
+              {sound.on ? <Volume2Icon size={18} /> : <VolumeXIcon size={18} />}
+            </button>
+            <button type="button" className="pw-tool pw-tool-keys" aria-pressed={panel === "keys"} aria-label={t("Atajos de teclado", "Keyboard shortcuts")} title={t("Atajos de teclado (?)", "Keyboard shortcuts (?)")} onClick={() => setPanel(panel === "keys" ? null : "keys")}>
+              <KeyboardIcon size={18} />
+            </button>
+            {panel === "sound" ? <SoundPanel sound={sound} setSound={setSound} /> : null}
+            {panel === "keys" ? <KeysPanel noPits={!!race.cfg.noPits} onClose={() => setPanel(null)} /> : null}
+          </div>
         </div>
       </div>
 
-      <div className="pw-wall">
+      <div className={`pw-wall${radioBig ? " is-radio-big" : ""}`}>
         <div className="pw-col-orders">
           <Orders race={race} boxCompound={boxCompound} setBoxCompound={setBoxCompound} />
           <div className={`pw-m-pane${tab === "radio" ? " is-active" : ""}`}>
             <Questions race={race} />
-            <RadioFeed messages={race.radio} />
+            <RadioFeed messages={race.radio} big={radioBig} onToggle={() => setRadioBig(!radioBig)} />
           </div>
         </div>
         <div className="pw-col-car">
@@ -98,6 +245,7 @@ export function RaceView({ race, title, onFinish, onRestart }: { race: Race; tit
             {view3d ? <Track3D race={race} /> : <TrackMap race={race} />}
             {!race.lightsOut ? <StartLights race={race} /> : null}
             <RaceBanner race={race} />
+            {slowNote ? <p className="pw-slow-note" role="status">{t("Velocidad ×1", "Speed ×1")} · {slowNote}</p> : null}
             <RaceEnd race={race} onFinish={onFinish} onRestart={onRestart} />
           </section>
           <div className={`pw-m-pane${tab === "car" ? " is-active" : ""}`}>
@@ -131,6 +279,7 @@ function Orders({ race, boxCompound, setBoxCompound }: { race: Race; boxCompound
   return (
     <section className="replay-panel pw-orders" aria-label={t("Órdenes", "Orders")}>
       <PaceSlider race={race} disabled={out} />
+      <AttackButton race={race} disabled={out} />
       {corner ? (
         <button type="button" className="pw-careful" disabled={out || car.careful === corner} onClick={() => race.command("careful", corner)}>
           {car.careful === corner ? t(`Cuidando la curva ${corner}`, `Careful at turn ${corner}`) : t(`No cortes la curva ${corner}`, `Don't cut turn ${corner}`)}
@@ -233,6 +382,79 @@ function PaceSlider({ race, disabled }: { race: Race; disabled: boolean }) {
   );
 }
 
+/**
+ * "Intentá pasarlo": everything the car has until the move is done, only within a second of the car ahead.
+ * Further back the driver answers that he is too far.
+ */
+function AttackButton({ race, disabled }: { race: Race; disabled: boolean }) {
+  const { t } = useLang();
+  const car = race.player;
+  const index = race.order.indexOf(car);
+  const ahead = race.order[index - 1];
+  const target = car.attack ? race.cars.find((other) => other.driver.id === car.attack!.target) : null;
+  const gap = car.gapAhead;
+  const close = race.flag === "green" && gap !== null && gap < 1 && !!ahead && !ahead.retired;
+  return (
+    <button
+      type="button"
+      className={`pw-attack${car.attack ? " is-armed" : close ? " is-ready" : ""}`}
+      disabled={disabled || car.inPit || !race.lightsOut}
+      aria-pressed={!!car.attack}
+      onClick={() => race.command("attack")}
+      title={t("Atajo: A", "Shortcut: A")}
+    >
+      <b>{car.attack && target ? t(`Atacando a ${target.driver.code}`, `Attacking ${target.driver.code}`) : t("Intentá pasarlo", "Go for the pass")}</b>
+      <small>
+        {car.attack
+          ? t("Nafta ×1,55 · gomas ×1,35", "Fuel ×1.55 · tyres ×1.35")
+          : close && ahead
+            ? t(`${ahead.driver.code} a ${gap!.toFixed(1)} s · gasta mucha nafta`, `${ahead.driver.code} ${gap!.toFixed(1)} s ahead · burns a lot of fuel`)
+            : t("Solo a menos de 1 s del de adelante", "Only within 1 s of the car ahead")}
+      </small>
+    </button>
+  );
+}
+
+function SoundPanel({ sound, setSound }: { sound: SoundSettings; setSound: (patch: Partial<SoundSettings>) => void }) {
+  const { t } = useLang();
+  return (
+    <div className="pw-popover" role="dialog" aria-label={t("Sonido", "Sound")}>
+      <label className="pw-check"><input type="checkbox" checked={sound.on} onChange={(event) => setSound({ on: event.target.checked })} /> {t("Sonido", "Sound")}</label>
+      <label className="pw-volume">
+        <span>{t("Volumen", "Volume")}</span>
+        <input type="range" min={0} max={1} step={0.05} value={sound.volume} disabled={!sound.on} onChange={(event) => setSound({ volume: Number(event.target.value) })} />
+      </label>
+      <label className="pw-check"><input type="checkbox" checked={sound.voice} disabled={!sound.on} onChange={(event) => setSound({ voice: event.target.checked })} /> {t("Voz del piloto en la radio", "Driver's voice on the radio")}</label>
+    </div>
+  );
+}
+
+function KeysPanel({ noPits, onClose }: { noPits: boolean; onClose: () => void }) {
+  const { t } = useLang();
+  const rows: [string, string][] = [
+    [t("Espacio", "Space"), t("Pausa / seguir", "Pause / resume")],
+    ["← →", t("Velocidad de la carrera", "Race speed")],
+    ["↑ ↓", t("Ritmo: más push / más ahorro", "Pace: more push / more saving")],
+    ["A", t("Intentá pasarlo", "Go for the pass")],
+    ...(noPits ? [] : [["B", t("Box esta vuelta / cancelar", "Box this lap / cancel")], ["1–5", t("Goma para la parada (blando → lluvia)", "Tyre for the stop (soft → wet)")]] as [string, string][]),
+    ["C", t("No cortes la curva", "Don't cut the corner")],
+    ["R", t("Agrandar la radio", "Enlarge the radio")],
+    ["V", t("Mapa / 3D", "Map / 3D")],
+    ["M", t("Sonido sí / no", "Sound on / off")],
+    ["?", t("Esta lista", "This list")]
+  ];
+  return (
+    <div className="pw-popover pw-keys" role="dialog" aria-label={t("Atajos de teclado", "Keyboard shortcuts")}>
+      <dl>
+        {rows.map(([key, what]) => (
+          <div key={key}><dt><kbd>{key}</kbd></dt><dd>{what}</dd></div>
+        ))}
+      </dl>
+      <button type="button" className="pw-link" onClick={onClose}>{t("Cerrar", "Close")}</button>
+    </div>
+  );
+}
+
 const FROM: Record<RadioMessage["from"], [string, string]> = {
   driver: ["", ""], race: ["Dirección de carrera", "Race control"], strategy: ["Estrategia", "Strategy"], you: ["Vos", "You"], pit: ["Boxes", "Pit crew"]
 };
@@ -251,12 +473,17 @@ function RadioTicker({ messages, onOpen }: { messages: RadioMessage[]; onOpen: (
   );
 }
 
-function RadioFeed({ messages }: { messages: RadioMessage[] }) {
+function RadioFeed({ messages, big, onToggle }: { messages: RadioMessage[]; big: boolean; onToggle: () => void }) {
   const { lang, t } = useLang();
-  const recent = messages.slice(-30).reverse();
+  const recent = messages.slice(big ? -80 : -30).reverse();
   return (
-    <section className="replay-panel pw-radio" aria-label="Radio" aria-live="polite">
-      <h2>Radio</h2>
+    <section className={`replay-panel pw-radio${big ? " is-big" : ""}`} aria-label="Radio" aria-live="polite">
+      <div className="pw-radio-head">
+        <h2>Radio</h2>
+        <button type="button" className="pw-tool" aria-pressed={big} onClick={onToggle} title={big ? t("Achicar la radio (R)", "Shrink the radio (R)") : t("Agrandar la radio (R)", "Enlarge the radio (R)")} aria-label={big ? t("Achicar la radio", "Shrink the radio") : t("Agrandar la radio", "Enlarge the radio")}>
+          {big ? <Minimize2Icon size={16} /> : <Maximize2Icon size={16} />}
+        </button>
+      </div>
       <ol>
         {recent.map((message) => (
           <li key={message.id} className={`pw-msg pw-from-${message.from}${message.tone ? ` is-${message.tone}` : ""}`}>

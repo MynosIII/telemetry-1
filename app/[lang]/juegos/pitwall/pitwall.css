@@ -232,7 +232,36 @@
 @media (prefers-reduced-motion: reduce) { .pw-boxcall.is-armed { animation: none; } }
 .pw-plan { margin: 0; color: #a8a8a8; font-size: 13px; line-height: 1.45; }
 
-.pw-radio ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; max-height: 420px; overflow-y: auto; }
+.pw-radio ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; max-height: 420px; overflow-y: auto; resize: vertical; min-height: 120px; }
+/* The radio can be enlarged (button or R): wider column, taller list. The list can also be dragged taller. */
+.pw-radio-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pw-radio-head h2 { margin: 0; }
+.pw-radio.is-big ol { max-height: min(78vh, 980px); }
+.pw-wall.is-radio-big { grid-template-columns: minmax(360px, 520px) minmax(0, 1fr) minmax(340px, 420px); }
+.pw-tool { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; background: #0b0b0b; border: 1px solid #353535; border-radius: 4px; color: #d6d6d6; }
+.pw-tool[aria-pressed=true] { border-color: #fff; background: #222; }
+.pw-radio-head .pw-tool { width: 28px; height: 28px; }
+.pw-status-end { display: flex; align-items: center; gap: 8px; }
+.pw-tools { position: relative; display: flex; gap: 4px; }
+.pw-popover { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 10px; min-width: 250px; padding: 12px 14px; background: #0f0f0f; border: 1px solid #353535; border-radius: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .55); font-size: 13px; }
+.pw-check { display: flex; align-items: center; gap: 8px; }
+.pw-volume { display: grid; gap: 4px; }
+.pw-volume span { color: #9a9a9a; font-size: 12px; }
+.pw-keys { min-width: 300px; }
+.pw-keys dl { display: grid; gap: 6px; margin: 0; }
+.pw-keys dl div { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 10px; }
+.pw-keys dt { margin: 0; }
+.pw-keys dd { margin: 0; color: #d6d6d6; }
+.pw-keys kbd { display: inline-block; min-width: 26px; padding: 2px 6px; background: #1b1b1b; border: 1px solid #3a3a3a; border-bottom-width: 2px; border-radius: 4px; font: 600 12px/1.3 ui-monospace, "SFMono-Regular", Menlo, monospace; text-align: center; color: #fff; }
+.pw-link { justify-self: end; padding: 0; background: none; border: 0; color: #9a9a9a !important; font-size: 12px; text-decoration: underline; }
+.pw-attack { display: grid; gap: 2px; min-height: 46px; padding: 6px 10px; background: #0b0b0b; border: 1px solid #353535; border-radius: 4px; text-align: left; }
+.pw-attack b { font-size: 14px; letter-spacing: .01em; }
+.pw-attack small { color: #9a9a9a; font-size: 11.5px; }
+.pw-attack.is-ready { border-color: #ff8a00; }
+.pw-attack.is-ready b { color: #ffb24d; }
+.pw-attack.is-armed { background: #2a1200; border-color: #ff8a00; }
+.pw-attack.is-armed b { color: #ffb24d; }
+.pw-slow-note { position: absolute; right: 12px; bottom: 12px; z-index: 3; margin: 0; padding: 5px 10px; background: rgba(11, 11, 11, .9); border: 1px solid #333; border-radius: 4px; color: #d6d6d6; font-size: 12px; pointer-events: none; }
 .pw-msg { padding: 7px 0 7px 10px; border-left: 2px solid #2a2a2a; }
 .pw-msg small { color: #7f7f7f; font-size: 11px; }
 .pw-msg p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #e5e5e5; }
@@ -383,6 +412,7 @@
 @media (max-width: 1280px) {
   .pw-wall { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
   .pw-wall .pw-tower { grid-column: 1 / -1; }
+  .pw-wall.is-radio-big { grid-template-columns: minmax(320px, 460px) minmax(0, 1fr); }
   .pw-car-grid { grid-template-columns: auto minmax(0, 1fr); }
   .pw-laps { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
@@ -430,6 +460,13 @@
   .pw-box-tyres button { width: 30px; height: 34px; }
   .pw-plan { font-size: 12px; }
   .pw-radio ol { max-height: none; }
+  .pw-radio ol { resize: none; min-height: 0; }
+  .pw-radio-head .pw-tool, .pw-tool-keys { display: none; }
+  .pw-race .pw-tool { width: 30px; height: 30px; }
+  .pw-attack { min-height: 36px; padding: 4px 8px; }
+  .pw-attack small { display: none; }
+  .pw-popover { right: -4px; min-width: 220px; }
+  .pw-slow-note { display: none; }
   .pw-map { height: clamp(170px, 29dvh, 320px); }
   .pw-3d-canvas { height: clamp(170px, 29dvh, 320px); }
   .pw-3d-tools { top: auto; bottom: 4px; }
