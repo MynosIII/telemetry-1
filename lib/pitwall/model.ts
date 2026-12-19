@@ -36,6 +36,17 @@ export const OVERTAKE_PACE = 0.22;
 export const OVERTAKE_PASS = 0.35;
 /** Following through the corners: extra pace the attacker needs to make a move stick. */
 export const DIRTY_PASS = 0.25;
+/**
+ * "Intentá pasarlo": everything the car has, only from under a second behind, until the move is done.
+ * Faster than push and better on the brakes into the corner, at a big cost in fuel and tyres.
+ */
+export const ATTACK_PACE = 0.4;
+export const ATTACK_PASS = 0.6;
+export const ATTACK_FUEL = 1.55;
+export const ATTACK_WEAR = 1.35;
+/** The attack is called off when the gap opens past this, or after this many laps without the move. */
+export const ATTACK_DROP_GAP = 1.6;
+export const ATTACK_LAPS = 2;
 
 const PLAN_DIRTY = 0.3;
 
