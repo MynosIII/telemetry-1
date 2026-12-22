@@ -3687,6 +3687,124 @@
     }
   },
   {
+    "slug": "daniel-ricciardo-victorias-por-debajo-de-lo-esperado",
+    "title": "Daniel Ricciardo: 8 victorias donde sus autos daban para 15,2",
+    "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 15,2 victorias de Daniel Ricciardo. Ganó 8. Dónde se le escaparon.",
+    "category": "Los números",
+    "period": "2011-2024",
+    "year": 2011,
+    "kind": "history",
+    "reviewedOn": "2026-12-22",
+    "publishedOn": "2026-12-22",
+    "generatedBy": "x-thread",
+    "tags": [
+      "Daniel Ricciardo",
+      "Modelo Telemetry One",
+      "Victorias esperadas",
+      "Red Bull",
+      "McLaren",
+      "Toro Rosso"
+    ],
+    "lead": "Daniel Ricciardo ganó 8 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 15,2. La diferencia en contra es de 7,2 victorias.",
+    "sections": [
+      {
+        "id": "carrera",
+        "title": "La carrera de Ricciardo",
+        "sourceIds": [
+          "archivo",
+          "f1db"
+        ],
+        "paragraphs": [
+          "Daniel Ricciardo corrió en la Fórmula 1 entre 2011 y 2024: 257 carreras, 8 victorias, 32 podios y 3 poles. Los equipos con los que más corrió fueron Red Bull (100 carreras), McLaren (44 carreras) y Toro Rosso (39 carreras)."
+        ]
+      },
+      {
+        "id": "esperado",
+        "title": "Lo que esperaba el modelo",
+        "sourceIds": [
+          "modelo"
+        ],
+        "paragraphs": [
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 15,2.",
+          "Ganó 8: 7,2 menos de lo esperado. Entre los 59 pilotos con al menos cinco victorias, es el 4.º que más quedó por debajo de lo que daban sus autos."
+        ]
+      },
+      {
+        "id": "carreras",
+        "title": "Las que se le escaparon",
+        "sourceIds": [
+          "archivo",
+          "modelo"
+        ],
+        "paragraphs": [
+          "Las carreras en las que más chances tenía y no ganó: Gran Premio de Mónaco 2016 (26%, ganó Lewis Hamilton), Gran Premio de Abu Dabi 2016 (22%, ganó Lewis Hamilton) y Gran Premio de México 2018 (22%, ganó Max Verstappen). Sus victorias más improbables para el modelo fueron Gran Premio de Canadá 2014 (2,7%), Gran Premio de Bélgica 2014 (4,4%) y Gran Premio de China 2018 (5%)."
+        ]
+      },
+      {
+        "id": "pico",
+        "title": "El pico",
+        "sourceIds": [
+          "modelo",
+          "wikipedia"
+        ],
+        "paragraphs": [
+          "Su rating llegó a un pico de 1.768 puntos en 2018. En el ranking histórico del modelo, que pondera el nivel sostenido a lo largo de la carrera, aparece 19.º.",
+          "Quedar por debajo de lo esperado tampoco es solo una cuestión del piloto: un compañero muy fuerte en el mismo auto se lleva parte de esas chances, y la confiabilidad pesa. El número dice dónde mirar, no por qué."
+        ],
+        "diagram": {
+          "url": "/articles/diagrams/daniel-ricciardo-victorias-por-debajo-de-lo-esperado.svg",
+          "alt": "Línea con el rating del Modelo Telemetry One de Daniel Ricciardo entre 2011 y 2024, con el pico de 1.768 puntos en 2018.",
+          "caption": "Rating de Daniel Ricciardo en el Modelo Telemetry One, carrera por carrera.",
+          "height": 380
+        }
+      }
+    ],
+    "sources": [
+      {
+        "id": "archivo",
+        "title": "Telemetry One: ficha de Daniel Ricciardo",
+        "url": "https://telemetry-one.com/pilotos/ricciardo"
+      },
+      {
+        "id": "modelo",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
+        "url": "https://telemetry-one.com/ranking"
+      },
+      {
+        "id": "f1db",
+        "title": "F1DB: base de datos de resultados de Fórmula 1",
+        "url": "https://github.com/f1db/f1db"
+      },
+      {
+        "id": "wikipedia",
+        "title": "Wikipedia: Daniel Ricciardo",
+        "url": "https://en.wikipedia.org/wiki/Daniel_Ricciardo"
+      }
+    ],
+    "related": [
+      {
+        "label": "Daniel Ricciardo",
+        "href": "/pilotos/ricciardo"
+      },
+      {
+        "label": "Red Bull en el archivo",
+        "href": "/historia/constructors/red-bull"
+      },
+      {
+        "label": "McLaren en el archivo",
+        "href": "/historia/constructors/mclaren"
+      },
+      {
+        "label": "Ranking del Modelo Telemetry One",
+        "href": "/ranking"
+      }
+    ],
+    "homePhoto": {
+      "url": "/drivers/photos/ricciardo.jpg",
+      "alt": "Daniel Ricciardo"
+    }
+  },
+  {
     "slug": "de-dion-bouton-la-marquise",
     "title": "La Marquise: vapor, artesanos y una carrera sin rivales",
     "description": "Un aristócrata y dos artesanos construyeron una máquina de vapor. Su supervivencia conserva también las preguntas sobre una carrera en la que solo se presentó un vehículo.",
