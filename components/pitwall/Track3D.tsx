@@ -419,7 +419,7 @@ function mount(
   };
 }
 
-function centreOf(geo: TrackGeometry) {
+export function centreOf(geo: TrackGeometry) {
   const minX = Math.min(...geo.x);
   const maxX = Math.max(...geo.x);
   const minY = Math.min(...geo.y);
@@ -431,7 +431,7 @@ type World = (i: number) => { x: number; z: number };
 type Keep = <T extends { dispose: () => void }>(item: T) => T;
 
 /** Asphalt ribbon, kerbs on the corners, a low wall each side and the start line. */
-function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) {
+export function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) {
   const TRACK_WIDTH = CAR_PROFILE[geo.kind ?? "f1"].width;
   const group = new THREE.Group();
   const n = geo.x.length;
@@ -499,7 +499,7 @@ function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) 
  * endplates, halo, mirrors, suspension arms, wheels with rims and a soft shadow underneath. Nothing
  * overlaps the wheels, so they can turn freely.
  */
-function buildCar(THREE: Three, car: Car, keep: Keep, scale: number, shadowMap: THREE_NS.Texture) {
+export function buildCar(THREE: Three, car: { team: { color: string }; player?: boolean }, keep: Keep, scale: number, shadowMap: THREE_NS.Texture) {
   const group = new THREE.Group();
   const paint = keep(new THREE.MeshPhongMaterial({ color: car.team.color, shininess: 70, specular: "#666666" }));
   const carbon = keep(new THREE.MeshPhongMaterial({ color: "#18191c", shininess: 30, specular: "#2a2a2a" }));
@@ -628,7 +628,7 @@ function loft(THREE: Three, sections: [number, number, number, number][]) {
 }
 
 /** Soft oval shadow drawn once and shared by every car; the plane it sits on stretches it. */
-function shadowTexture(THREE: Three, keep: Keep) {
+export function shadowTexture(THREE: Three, keep: Keep) {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
   canvas.height = 64;

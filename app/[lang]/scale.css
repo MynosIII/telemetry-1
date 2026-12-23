@@ -137,3 +137,34 @@ html[data-header="hidden"] .site-header:not(:focus-within) { transform: translat
 .escuderia-cards > div { border-right-color: #16301f !important; }
 .escuderia-cards span { color: #5fd47a; }
 @media (max-width: 600px) { .escuderia-mini-ladder { gap: 4px; padding: 18px; height: 190px; } }
+
+/* Volante featured block: same layout, in black and red. */
+.volante-feature { background: #110807; border-top: 1px solid #3a1612; }
+.volante-feature::before { content: "V"; color: #e106000a; }
+.volante-feature h2 { color: #fff; }
+.volante-feature .predestinato-lede { color: #e6d2cf; }
+.volante-feature ul { border-top-color: #4a1c17; }
+.volante-feature li { border-bottom-color: #4a1c17; }
+.volante-feature li span { color: #ff5a4f; }
+.volante-button { background: var(--red); color: #fff; }
+.volante-button:hover { background: #c80500; }
+.volante-panel { background: #0a0606; border-color: #4a1c17 !important; box-shadow: 18px 18px 0 #4a0603 !important; }
+.volante-panel .career-header { border-bottom-color: #3a1612; }
+.volante-panel .career-header b { color: #fff; }
+.volante-panel-body { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 34px 32px; }
+.volante-mini-speed { display: grid; grid-template-columns: auto auto; align-items: end; column-gap: 12px; }
+.volante-mini-speed b { font: 800 72px/0.9 Impact, "Arial Narrow", sans-serif; font-style: italic; color: #fff; }
+.volante-mini-speed small { color: #a8908c; font-size: 12px; font-weight: 700; letter-spacing: 1px; grid-column: 1; }
+.volante-mini-speed i { grid-row: 1 / 3; grid-column: 2; align-self: center; display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid #ff5a4f; border-radius: 6px; font: 800 28px/1 ui-monospace, Menlo, monospace; font-style: normal; color: #fff; }
+.volante-mini-times { display: grid; gap: 6px; justify-items: end; }
+.volante-mini-times code { font: 600 26px/1 ui-monospace, Menlo, monospace; color: #fff; }
+.volante-mini-times code.is-good { font-size: 18px; color: #3ccf6a; }
+.volante-mini-times small { color: #a8908c; font-size: 12px; letter-spacing: 1px; }
+.volante-radio { border-top-color: #3a1612 !important; }
+.volante-radio > div { border-right-color: #3a1612 !important; }
+.volante-radio span { color: #ff5a4f; }
+@media (max-width: 600px) {
+  .volante-panel-body { padding: 22px 18px; }
+  .volante-mini-speed b { font-size: 54px; }
+  .volante-mini-times code { font-size: 20px; }
+}

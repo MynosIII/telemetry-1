@@ -12,7 +12,7 @@ export type Game = {
   internal?: boolean;
 };
 
-/** The games. El Predestinado, PitWall and Scuderia have their own featured blocks; the grid lists the quizzes. */
+/** The games. El Predestinado, PitWall, Volante and Scuderia have their own featured blocks; the grid lists the quizzes. */
 export const games: Game[] = [
   {
     slug: "pitwall",
@@ -23,6 +23,18 @@ export const games: Game[] = [
     meta: "CASUAL · PRO · CAMPEONATO",
     accent: "red",
     logo: "/games/logos/pitwall.svg",
+    source: "",
+    internal: true
+  },
+  {
+    slug: "volante",
+    number: "00",
+    label: "MANEJO",
+    title: "Volante",
+    copy: "Manejá vos: carreras cortas contra la parrilla o vueltas rápidas contra tu fantasma, con teclado o en el celular.",
+    meta: "CARRERA · VUELTA RÁPIDA · CELULAR",
+    accent: "red",
+    logo: "/games/logos/volante.svg",
     source: "",
     internal: true
   },
@@ -97,6 +109,7 @@ export const games: Game[] = [
 ];
 
 export const pitwall = games.find((game) => game.slug === "pitwall")!;
+export const volante = games.find((game) => game.slug === "volante")!;
 export const escuderia = games.find((game) => game.slug === "escuderia")!;
 export const formularare = games.find((game) => game.slug === "formularare")!;
 
