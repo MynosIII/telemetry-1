@@ -14,7 +14,10 @@ export type Input = { throttle: number; brake: number; steer: number };
 export type Assists = { throttle: boolean; brake: boolean };
 
 const P = CAR_PROFILE.f1;
-export const HALF = P.width / 2;
+/** Volante's circuits are wider than PitWall's drawing and its cars are true to size (1.9 m wide). */
+export const TRACK_WIDTH = 17;
+export const CAR_SCALE = 1;
+export const HALF = TRACK_WIDTH / 2;
 const KERB = 1.6;
 /** Barriers stand this far from the centre line (matches the 3D track). */
 export const WALL = HALF + 9 - 1.1;
@@ -241,6 +244,47 @@ export class Drive {
     tx /= len;
     tz /= len;
     return { x, z, tx, tz, index: lo + f };
+  }
+
+  /**
+   * Braking zones for the reference boards: where a car at full speed down the straight has to start
+   * braking (at the braking assist's rate) for each corner that costs a real drop in speed.
+   */
+  brakeZones(minDrop = 60 / 3.6) {
+    const n = this.n;
+    const decel = P.brake * 0.8;
+    const v = Float64Array.from(this.vmax);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let j = 1; j <= n; j++) {
+        const i = j % n;
+        const k = (i - 1 + n) % n;
+        const ds = this.arc[k + 1] - this.arc[k];
+        const accel = P.low + P.high * Math.max(0, 1 - v[k] / P.vmax);
+        v[i] = Math.min(v[i], Math.sqrt(v[k] * v[k] + 2 * accel * ds));
+      }
+    }
+    const fwd = v.slice();
+    for (let pass = 0; pass < 2; pass++) {
+      for (let j = n - 1; j >= -1; j--) {
+        const i = (j + n) % n;
+        const k = (i + 1) % n;
+        const ds = this.arc[i + 1] - this.arc[i];
+        v[i] = Math.min(v[i], Math.sqrt(v[k] * v[k] + 2 * decel * ds));
+      }
+    }
+    const braking = (i: number) => v[i] < fwd[i] - 0.5;
+    const zones: { at: number; entry: number; apex: number }[] = [];
+    for (let i = 0; i < n; i++) {
+      if (!braking(i) || braking((i - 1 + n) % n)) continue;
+      let j = i;
+      let steps = 0;
+      while (braking(j) && steps++ < n) j = (j + 1) % n;
+      let apex = j;
+      for (let a = 0; a < 10; a++) if (v[(j + a) % n] < v[apex]) apex = (j + a) % n;
+      if (v[i] - v[apex] < minDrop) continue;
+      zones.push({ at: this.arc[i], entry: v[i] * 3.6, apex: v[apex] * 3.6 });
+    }
+    return zones;
   }
 
   /** Speed limit at a distance along the lap, m/s. */
@@ -518,13 +562,13 @@ export class Drive {
       if (dx * dx + dz * dz > 49) continue;
       // Cars as two circles each, front and rear axle.
       let hit: { nx: number; nz: number; depth: number } | null = null;
-      for (const a of [1.5, -1.5]) for (const b of [1.5, -1.5]) {
+      for (const a of [1.6, -1.6]) for (const b of [1.6, -1.6]) {
         const ax = p.x + Math.cos(p.heading) * a;
         const az = p.z + Math.sin(p.heading) * a;
         const bx = other.x + Math.cos(other.heading) * b;
         const bz = other.z + Math.sin(other.heading) * b;
         const d = Math.hypot(bx - ax, bz - az);
-        const depth = 2.05 - d;
+        const depth = 1.75 - d;
         if (depth > 0 && (!hit || depth > hit.depth)) hit = { nx: (bx - ax) / (d || 1), nz: (bz - az) / (d || 1), depth };
       }
       if (!hit) continue;
