@@ -431,8 +431,8 @@ type World = (i: number) => { x: number; z: number };
 type Keep = <T extends { dispose: () => void }>(item: T) => T;
 
 /** Asphalt ribbon, kerbs on the corners, a low wall each side and the start line. */
-export function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep) {
-  const TRACK_WIDTH = CAR_PROFILE[geo.kind ?? "f1"].width;
+export function buildTrack(THREE: Three, geo: TrackGeometry, world: World, keep: Keep, width?: number) {
+  const TRACK_WIDTH = width ?? CAR_PROFILE[geo.kind ?? "f1"].width;
   const group = new THREE.Group();
   const n = geo.x.length;
   const normals = Array.from({ length: n }, (_, i) => {

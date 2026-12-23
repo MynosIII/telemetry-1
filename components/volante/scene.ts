@@ -3,8 +3,7 @@
  * behind (or on top of) the player's car. three.js is passed in so it can be loaded lazily.
  */
 import type * as THREE_NS from "three";
-import { CAR_PROFILE } from "@/lib/pitwall/track";
-import type { Car, Drive } from "@/lib/volante/sim";
+import { CAR_SCALE, HALF, TRACK_WIDTH, type Car, type Drive } from "@/lib/volante/sim";
 import { buildCar, buildTrack, shadowTexture } from "@/components/pitwall/Track3D";
 import { buildEnvironment, buildGround, buildSky, themeFor } from "@/components/pitwall/scene3d";
 
@@ -43,12 +42,13 @@ export function mountScene(THREE: Three, host: HTMLElement, drive: Drive, mobile
   scene.add(sky.group, sky.clouds);
   sky.update(0.15, 0);
   scene.fog.color.copy(sky.horizon);
-  scene.add(buildTrack(THREE, geo, world, keep).group);
-  scene.add(buildEnvironment(THREE, geo, world, drive.centre.span, keep, theme, CAR_PROFILE.f1.width));
+  scene.add(buildTrack(THREE, geo, world, keep, TRACK_WIDTH).group);
+  scene.add(buildEnvironment(THREE, geo, world, drive.centre.span, keep, theme, TRACK_WIDTH));
   scene.add(startGantry(THREE, keep, drive));
+  scene.add(brakeBoards(THREE, keep, drive));
 
   const shadow = shadowTexture(THREE, keep);
-  const scale = CAR_PROFILE.f1.car;
+  const scale = CAR_SCALE;
   const models = new Map<Car, THREE_NS.Object3D>();
   for (const car of drive.cars) {
     const model = buildCar(THREE, { team: { color: car.color }, player: car.player }, keep, scale, shadow);
@@ -205,15 +205,15 @@ export function mountScene(THREE: Three, host: HTMLElement, drive: Drive, mobile
       const sy = (Math.random() - 0.5) * shake * 0.6;
       const kerbBuzz = p.surface === "kerb" && p.speed > 15 ? (Math.random() - 0.5) * 0.05 : 0;
       if (mode === "tcam") {
-        pos.set(p.x + fx * 0.75, 1.62 + kerbBuzz, p.z + fz * 0.75);
-        look.set(p.x + fx * 30, 1.0, p.z + fz * 30);
+        pos.set(p.x + fx * 0.55, 1.22 + kerbBuzz, p.z + fz * 0.55);
+        look.set(p.x + fx * 30, 0.8, p.z + fz * 30);
       } else {
-        const back = mode === "far" ? 14 : 9.5;
-        const up = mode === "far" ? 5.2 : 3.3;
+        const back = mode === "far" ? 11 : 7.2;
+        const up = mode === "far" ? 4.2 : 2.5;
         // Pull back slightly with speed for a sense of pace.
-        const pull = back + p.speed * 0.02;
+        const pull = back + p.speed * 0.015;
         pos.set(p.x - fx * pull + sx, up + sy + kerbBuzz, p.z - fz * pull + sx);
-        look.set(p.x + fx * 14, 1.3, p.z + fz * 14);
+        look.set(p.x + fx * 14, 1.0, p.z + fz * 14);
       }
       cam.position.copy(pos);
       cam.lookAt(look);
@@ -233,7 +233,7 @@ export function mountScene(THREE: Three, host: HTMLElement, drive: Drive, mobile
 function startGantry(THREE: Three, keep: <T extends { dispose: () => void }>(item: T) => T, drive: Drive) {
   const group = new THREE.Group();
   const p = drive.at(0);
-  const width = CAR_PROFILE.f1.width + 6;
+  const width = TRACK_WIDTH + 6;
   const steel = keep(new THREE.MeshLambertMaterial({ color: "#2a2c30" }));
   const beam = new THREE.Mesh(keep(new THREE.BoxGeometry(0.6, 0.9, width)), steel);
   beam.position.y = 6.2;
@@ -245,5 +245,64 @@ function startGantry(THREE: Three, keep: <T extends { dispose: () => void }>(ite
   }
   group.position.set(p.x, 0, p.z);
   group.rotation.y = -Math.atan2(p.tz, p.tx);
+  return group;
+}
+
+/**
+ * Braking reference boards on both sides before every big stop: 150, 100 and 50 metres to the braking
+ * point, then a red board where a car at full speed has to brake.
+ */
+function brakeBoards(THREE: Three, keep: <T extends { dispose: () => void }>(item: T) => T, drive: Drive) {
+  const group = new THREE.Group();
+  const texture = (label: string, red: boolean) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 160;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = red ? "#d40a00" : "#f4f4f4";
+    ctx.fillRect(0, 0, 256, 160);
+    ctx.strokeStyle = red ? "#ffffff" : "#111111";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 246, 150);
+    ctx.fillStyle = red ? "#ffffff" : "#111111";
+    ctx.font = `800 ${red ? 70 : 104}px Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 128, 86);
+    const map = keep(new THREE.CanvasTexture(canvas));
+    map.colorSpace = THREE.SRGBColorSpace;
+    return keep(new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+  };
+  const lang = typeof document !== "undefined" && document.documentElement.lang === "en" ? "en" : "es";
+  const boards: [number, THREE_NS.Material][] = [
+    [150, texture("150", false)], [100, texture("100", false)], [50, texture("50", false)], [0, texture(lang === "en" ? "BRAKE" : "FRENÁ", true)]
+  ];
+  const plate = keep(new THREE.PlaneGeometry(3.4, 2.1));
+  const postGeo = keep(new THREE.BoxGeometry(0.14, 1.6, 0.14));
+  const postMat = keep(new THREE.MeshLambertMaterial({ color: "#3a3d42" }));
+  const zones = drive.brakeZones();
+  let previous = -Infinity;
+  zones.forEach((zone, k) => {
+    const before = k ? zones[k - 1].at : zones.length ? zones[zones.length - 1].at - drive.length : -Infinity;
+    for (const [metres, mat] of boards) {
+      const at = zone.at - metres;
+      // Never in the middle of the previous braking zone.
+      if (at < Math.max(before, previous) + 60) continue;
+      const p = drive.at(at);
+      for (const side of [1, -1]) {
+        const lateral = side * (HALF + 3.2);
+        const x = p.x - p.tz * lateral;
+        const z = p.z + p.tx * lateral;
+        const board = new THREE.Mesh(plate, mat);
+        board.position.set(x, 2.6, z);
+        board.rotation.y = Math.atan2(-p.tx, -p.tz);
+        group.add(board);
+        const post = new THREE.Mesh(postGeo, postMat);
+        post.position.set(x, 0.8, z);
+        group.add(post);
+      }
+    }
+    previous = zone.at;
+  });
   return group;
 }
