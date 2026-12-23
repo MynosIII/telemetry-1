@@ -9,7 +9,7 @@ import { firstWetCorner, radarWeather, rainShape, wetAt, windAngle } from "./wea
 import type { VoiceLine } from "./voice";
 
 export type RadioFrom = "driver" | "race" | "strategy" | "you" | "pit";
-export type RadioMessage = { id: number; lap: number; from: RadioFrom; text: string; tone?: "warn" | "bad" | "good"; wear?: number[]; /** Recorded clip the driver says with this call. */ voice?: VoiceLine };
+export type RadioMessage = { id: number; lap: number; from: RadioFrom; text: string; tone?: "warn" | "bad" | "good"; wear?: number[]; /** Recorded clip the driver says with this call. */ voice?: VoiceLine; /** Team radio after the flag or a crash: read out even when the race runs fast. */ keep?: boolean };
 
 export type Weather = { rainLap: number | null; peak: number; hold: number; forecast: number };
 
@@ -257,6 +257,42 @@ export class Race {
   say(from: RadioFrom, text: string, tone?: RadioMessage["tone"], wear?: number[], voice?: VoiceLine) {
     this.radio.push({ id: this.nextId++, lap: Math.max(1, Math.min(this.cfg.track.laps, this.leaderLap + 1)), from, text, tone, wear, voice });
     if (this.radio.length > 80) this.radio.splice(0, this.radio.length - 80);
+  }
+
+  /** Team radio that is never skipped by the sound, for the exchange after the flag or a crash. */
+  private teamRadio(from: RadioFrom, text: string, voice?: VoiceLine, tone?: RadioMessage["tone"]) {
+    this.say(from, text, tone, undefined, voice);
+    this.radio[this.radio.length - 1].keep = true;
+  }
+
+  /** The exchange on the in-lap: the result from the pit wall, the driver's reaction, then the cool-down lap. */
+  private radioAtFlag(car: Car, pos: number) {
+    const lang = this.lang;
+    const gained = car.grid - pos;
+    this.teamRadio("you", pos === 1
+      ? L(lang, "¡P1! ¡Ganamos! ¡Qué carrera!", "P1! We won! What a race!")
+      : pos <= 3
+        ? L(lang, `¡P${pos}! ¡Podio! Enorme trabajo.`, `P${pos}! Podium! Massive job.`)
+        : pos <= 10
+          ? L(lang, `Terminamos P${pos}. Son puntos.`, `We finish P${pos}. That's points.`)
+          : L(lang, `P${pos}. Hoy no alcanzó.`, `P${pos}. Not enough today.`), undefined, pos <= 3 ? "good" : undefined);
+    if (pos === 1) {
+      this.teamRadio("driver", L(lang, "¡Ganamos! ¡Ganamos! ¡Gracias, equipo!", "We won! We won! Thank you, guys!"), "win", "good");
+      this.teamRadio("driver", L(lang, "¡Sí, sí, sí! ¡Qué auto! ¡Esta es para todos en la fábrica!", "Yes, yes, yes! What a car! This one's for everyone at the factory!"), "win_2", "good");
+    } else if (pos <= 3) {
+      this.teamRadio("driver", L(lang, `¡P${pos}! ¡Podio! ¡Gracias, equipo!`, `P${pos}! Podium! Thank you, guys!`), "podium", "good");
+      this.teamRadio("driver", L(lang, "¡Lo dejamos todo! Qué buena estrategia, gracias a todos.", "We left everything out there! Great strategy, thanks everyone."), "podium_2", "good");
+    } else if (gained >= 5) {
+      this.teamRadio("driver", L(lang, `¡Qué remontada! ¡Desde P${car.grid}! ¡Increíble!`, `What a comeback! From P${car.grid}! Incredible!`), "gain_big", "good");
+    } else if (gained <= -5) {
+      this.teamRadio("driver", L(lang, "Una carrera para olvidar. Lo vemos juntos después.", "One to forget. We'll go through it together later."), "lost_big");
+    } else if (pos <= 10) {
+      this.teamRadio("driver", L(lang, "Buenos puntos hoy. Le sacamos todo al auto.", "Good points today. We got everything out of the car."), "finish_points");
+    } else {
+      this.teamRadio("driver", L(lang, "Difícil hoy... no teníamos ritmo. Gracias igual, muchachos.", "Tough one... we didn't have the pace. Thanks anyway, guys."), "finish_low");
+    }
+    this.teamRadio("you", L(lang, "Vuelta de enfriamiento, cuidá el auto.", "Cool-down lap, look after the car."));
+    this.teamRadio("driver", L(lang, "Copiado. Vuelta de enfriamiento, cuido el auto.", "Copy. Cool-down lap, looking after the car."), "cooldown");
   }
 
   /** A line the driver also says out loud with one of the recorded clips. */
@@ -711,9 +747,7 @@ export class Race {
       // Running order, so a lapped car crossing the line right behind the winner is not "P2".
       const pos = this.order.filter((other) => !other.retired).indexOf(car) + 1;
       if (pos === 1) this.say("race", L(lang, `Gana ${car.driver.name}.`, `${car.driver.name} wins.`));
-      if (car.player) {
-        this.sayAs(pos === 1 ? "win" : pos <= 3 ? "podium" : "finish", "driver", pos <= 3 ? L(lang, `¡P${pos}! ¡Gracias, equipo!`, `P${pos}! Thank you, guys!`) : L(lang, `P${pos}. Gracias, equipo.`, `P${pos}. Thanks, guys.`), pos <= 3 ? "good" : undefined);
-      }
+      if (car.player) this.radioAtFlag(car, pos);
       return;
     }
 
@@ -828,7 +862,14 @@ export class Race {
     car.retired = reason;
     car.inPit = false;
     const lang = this.lang;
-    this.say(car.player ? "driver" : "race", car.player ? L(lang, "Se terminó. Lo siento, equipo.", "It's over. Sorry, guys.") : L(lang, `${car.driver.name} abandona (${reason.toLowerCase()}).`, `${car.driver.name} retires (${reason.toLowerCase()}).`), car.player ? "bad" : undefined, undefined, car.player ? "out" : undefined);
+    if (car.player && reason === L(lang, "Accidente", "Crash")) {
+      this.teamRadio("you", L(lang, "¿Estás bien? Hablame.", "Are you okay? Talk to me."), undefined, "bad");
+      this.teamRadio("driver", L(lang, "Estoy bien, estoy bien... Perdón, muchachos. Se me fue.", "I'm okay, I'm okay... Sorry, guys. I lost it."), "crash_ok", "bad");
+    } else if (car.player && reason === L(lang, "Motor", "Engine")) {
+      this.teamRadio("driver", L(lang, "¡No, no, no! ¡Perdí el motor! Se terminó.", "No, no, no! I've lost the engine! It's over."), "engine_out", "bad");
+    } else {
+      this.say(car.player ? "driver" : "race", car.player ? L(lang, "Se terminó. Lo siento, equipo.", "It's over. Sorry, guys.") : L(lang, `${car.driver.name} abandona (${reason.toLowerCase()}).`, `${car.driver.name} retires (${reason.toLowerCase()}).`), car.player ? "bad" : undefined, undefined, car.player ? "out" : undefined);
+    }
     if (reason === L(lang, "Accidente", "Crash") && this.flag === "green" && this.scCount < 2 && Math.floor(car.dist) < this.cfg.track.laps - 1) {
       this.scCount += 1;
       const sc = this.dice(null, this.leaderLap, 3)() < 0.55;
