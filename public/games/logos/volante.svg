@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <title>Volante — volante de Fórmula 1</title>
+  <path d="M29 5h38l24 24v38L67 91H29L5 67V29Z" fill="#151515" stroke="#e10600" stroke-opacity=".5"/>
+  <path d="M30 12h36M12 30v36M84 30v36M30 84h36" stroke="#e10600" stroke-opacity=".24"/>
+  <path d="M20 38c0-6 4-10 10-10h36c6 0 10 4 10 10v10c0 9-5 18-13 18H56l-3-7H43l-3 7h-7c-8 0-13-9-13-18Z" fill="#e10600" fill-opacity=".14" stroke="#ff4b3e" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="36" y="36" width="24" height="14" rx="2" fill="#0b0b0b" stroke="#f4f4f4" stroke-width="2"/>
+  <path d="M40 46h4M46 46h10" stroke="#f4f4f4" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="29" cy="40" r="3" fill="#f4f4f4"/>
+  <circle cx="67" cy="40" r="3" fill="#ffd12e"/>
+  <circle cx="29" cy="50" r="2.5" fill="#3ccf6a"/>
+  <circle cx="67" cy="50" r="2.5" fill="#4aa3ff"/>
+  <path d="M42 30l2-4h8l2 4" stroke="#f4f4f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
