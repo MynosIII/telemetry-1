@@ -1,0 +1,118 @@
+{
+  "slug": "victoria-improbable-fernando-alonso-europa-2012",
+  "title": "Alonso en el Gran Premio de Europa 2012: ganó con un 1,8% de chances",
+  "description": "Fernando Alonso ganó el Gran Premio de Europa 2012 cuando el Modelo Telemetry One le daba un 1,8% de chances. El favorito era Sebastian Vettel. La carrera, los números y cómo siguió el campeonato.",
+  "category": "Los números",
+  "period": "2012",
+  "year": 2012,
+  "kind": "history",
+  "reviewedOn": "2026-12-24",
+  "publishedOn": "2026-12-24",
+  "generatedBy": "x-thread",
+  "tags": [
+    "Fernando Alonso",
+    "Ferrari",
+    "Gran Premio de Europa 2012",
+    "Valencia",
+    "Modelo Telemetry One",
+    "Probabilidad de victoria"
+  ],
+  "lead": "De las 1.161 victorias que cubre el Modelo Telemetry One desde 1950, la de Fernando Alonso en el Gran Premio de Europa 2012 es la 9.ª menos probable: le daba un 1,8% de chances. Qué pasó en la carrera y qué dicen los números.",
+  "sections": [
+    {
+      "id": "carrera",
+      "title": "La carrera",
+      "sourceIds": [
+        "archivo",
+        "wikipedia"
+      ],
+      "paragraphs": [
+        "El 24 de junio de 2012, Fernando Alonso ganó el Gran Premio de Europa en Valencia con Ferrari, largando 11.º. Kimi Räikkönen, a 6,421 s, y Michael Schumacher completaron el podio. Sebastian Vettel había largado primero y no terminó (alternator). De los 23 que largaron, 19 llegaron clasificados."
+      ]
+    },
+    {
+      "id": "modelo",
+      "title": "Lo que esperaba el modelo",
+      "sourceIds": [
+        "modelo",
+        "archivo"
+      ],
+      "paragraphs": [
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Para esta carrera, a Fernando Alonso le daba un 1,8%. El favorito era Sebastian Vettel (Red Bull), con 26%, y no terminó la carrera. Los tres con más chances eran Sebastian Vettel (26%), Kamui Kobayashi (9,3%) y Lewis Hamilton (8,6%).",
+        "Entre las 1.161 victorias que cubre el modelo desde 1950, esta es la 9.ª victoria menos probable. Dicho de otra forma: si esa carrera se corriera cien veces con los mismos autos y pilotos, el modelo esperaría verlo ganar unas 2."
+      ],
+      "diagram": {
+        "url": "/articles/diagrams/victoria-improbable-fernando-alonso-europa-2012.svg",
+        "alt": "Barras con la probabilidad de victoria del Modelo Telemetry One en el Gran Premio de Europa 2012: Sebastian Vettel 26%, Kamui Kobayashi 9,3%, Lewis Hamilton 8,6%, Fernando Alonso (ganó) 1,8%.",
+        "caption": "Probabilidad de victoria de los tres favoritos y del ganador, según el Modelo Telemetry One.",
+        "height": 300
+      }
+    },
+    {
+      "id": "ganador",
+      "title": "Alonso en números",
+      "sourceIds": [
+        "archivo",
+        "modelo"
+      ],
+      "paragraphs": [
+        "Fue la 29.º de las 32 victorias de Fernando Alonso en la Fórmula 1. Corrió entre 2001 y 2026 y fue campeón en 2005 y 2006. Esa tarde su rating en el modelo pasó de 1.787 a 1.790 puntos (+3,5). Su pico fue de 1.812 puntos en 2014, y en el ranking histórico del modelo aparece 12.º. De sus otras 31 victorias, 29 fueron más probables que esta."
+      ]
+    },
+    {
+      "id": "campeonato",
+      "title": "Cómo siguió el campeonato",
+      "sourceIds": [
+        "archivo",
+        "f1db"
+      ],
+      "paragraphs": [
+        "Con esa victoria, Fernando Alonso quedó al frente del campeonato con 111 puntos, 20 más que Mark Webber. Al final de 2012, el título fue para Sebastian Vettel. La ficha de la carrera en el archivo tiene la clasificación completa, la grilla y las probabilidades del modelo para cada piloto."
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "archivo",
+      "title": "Telemetry One: ficha del Gran Premio de Europa 2012",
+      "url": "https://telemetry-one.com/historia/carreras/2012/8"
+    },
+    {
+      "id": "modelo",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
+      "url": "https://telemetry-one.com/ranking"
+    },
+    {
+      "id": "f1db",
+      "title": "F1DB: base de datos de resultados de Fórmula 1",
+      "url": "https://github.com/f1db/f1db"
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia: 2012 European Grand Prix",
+      "url": "https://en.wikipedia.org/wiki/2012_European_Grand_Prix"
+    }
+  ],
+  "related": [
+    {
+      "label": "Gran Premio de Europa 2012 en el archivo",
+      "href": "/historia/carreras/2012/8"
+    },
+    {
+      "label": "Fernando Alonso",
+      "href": "/pilotos/alonso"
+    },
+    {
+      "label": "Ferrari en el archivo",
+      "href": "/historia/constructors/ferrari"
+    },
+    {
+      "label": "Temporada 2012",
+      "href": "/historia/seasons/2012"
+    }
+  ],
+  "homePhoto": {
+    "url": "/drivers/photos/alonso.png",
+    "alt": "Fernando Alonso"
+  }
+}
