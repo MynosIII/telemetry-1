@@ -28,6 +28,20 @@
     ]
   },
   {
+    "slug": "ayrton-senna-victorias-por-encima-de-lo-esperado",
+    "topic": "driver:senna",
+    "createdOn": "2026-12-26",
+    "above": true,
+    "tweets": [
+      "Ayrton Senna ganó 41 carreras en la F1. Con los autos que tuvo, nuestro modelo esperaba 19,5. Son 21,5 victorias más de las que daban sus autos.\n\nHilo.",
+      "Cómo se calcula: antes de cada carrera, el modelo le da a cada piloto una probabilidad de ganar según su rating y su auto. Sumando las de Senna en sus 161 carreras sale 19,5.",
+      "Entre los 59 pilotos con al menos cinco victorias, Senna es el 5.º que más ganó por encima de lo esperado.",
+      "Sus victorias más improbables según el modelo: Gran Premio de Japón 1993 (2,4%), Gran Premio de San Marino 1988 (2,9%) y Gran Premio de Mónaco 1993 (3%).",
+      "Su rating tocó el pico en 1993, con 1.753 puntos. En el ranking histórico del modelo está 25.º.",
+      "El artículo, con la curva de su rating carrera por carrera:\nhttps://telemetry-one.com/articulos/ayrton-senna-victorias-por-encima-de-lo-esperado"
+    ]
+  },
+  {
     "slug": "charles-leclerc-victorias-por-debajo-de-lo-esperado",
     "topic": "driver:leclerc",
     "createdOn": "2026-12-14",

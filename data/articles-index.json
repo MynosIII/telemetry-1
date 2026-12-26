@@ -1452,6 +1452,124 @@
     }
   },
   {
+    "slug": "ayrton-senna-victorias-por-encima-de-lo-esperado",
+    "title": "Ayrton Senna: 41 victorias donde sus autos daban para 19,5",
+    "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 19,5 victorias de Ayrton Senna. Ganó 41. Dónde está la diferencia.",
+    "category": "Los números",
+    "period": "1984-1994",
+    "year": 1984,
+    "kind": "history",
+    "reviewedOn": "2026-12-26",
+    "publishedOn": "2026-12-26",
+    "generatedBy": "x-thread",
+    "tags": [
+      "Ayrton Senna",
+      "Modelo Telemetry One",
+      "Victorias esperadas",
+      "McLaren",
+      "Lotus",
+      "Toleman"
+    ],
+    "lead": "Ayrton Senna ganó 41 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 19,5. La diferencia a favor es de 21,5 victorias.",
+    "sections": [
+      {
+        "id": "carrera",
+        "title": "La carrera de Senna",
+        "sourceIds": [
+          "archivo",
+          "f1db"
+        ],
+        "paragraphs": [
+          "Ayrton Senna corrió en la Fórmula 1 entre 1984 y 1994: 161 carreras, 41 victorias, 80 podios y 65 poles. Fue campeón 3 veces: 1988, 1990 y 1991. Los equipos con los que más corrió fueron McLaren (96 carreras), Lotus (48 carreras) y Toleman (15 carreras)."
+        ]
+      },
+      {
+        "id": "esperado",
+        "title": "Lo que esperaba el modelo",
+        "sourceIds": [
+          "modelo"
+        ],
+        "paragraphs": [
+          "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 19,5.",
+          "Ganó 41: 21,5 más de lo esperado. Entre los 59 pilotos con al menos cinco victorias, es el 5.º que más ganó por encima de lo que daban sus autos."
+        ]
+      },
+      {
+        "id": "carreras",
+        "title": "Las que no estaban en los papeles",
+        "sourceIds": [
+          "archivo",
+          "modelo"
+        ],
+        "paragraphs": [
+          "Las victorias que el modelo menos esperaba: Gran Premio de Japón 1993 (2,4%), Gran Premio de San Marino 1988 (2,9%) y Gran Premio de Mónaco 1993 (3%). Del otro lado, las carreras en las que más chances tenía y no ganó: Gran Premio de Canadá 1991 (39%, ganó Nelson Piquet), Gran Premio de México 1990 (36%, ganó Alain Prost) y Gran Premio de España 1991 (35%, ganó Nigel Mansell)."
+        ]
+      },
+      {
+        "id": "pico",
+        "title": "El pico",
+        "sourceIds": [
+          "modelo",
+          "wikipedia"
+        ],
+        "paragraphs": [
+          "Su rating llegó a un pico de 1.753 puntos en 1993. En el ranking histórico del modelo, que pondera el nivel sostenido a lo largo de la carrera, aparece 25.º.",
+          "Ganar más de lo esperado no siempre es solo talento: también cuentan los compañeros, la confiabilidad y la suerte de los rivales. Pero una diferencia así, sostenida durante años, es difícil de explicar sin el piloto."
+        ],
+        "diagram": {
+          "url": "/articles/diagrams/ayrton-senna-victorias-por-encima-de-lo-esperado.svg",
+          "alt": "Línea con el rating del Modelo Telemetry One de Ayrton Senna entre 1984 y 1994, con el pico de 1.753 puntos en 1993.",
+          "caption": "Rating de Ayrton Senna en el Modelo Telemetry One, carrera por carrera.",
+          "height": 380
+        }
+      }
+    ],
+    "sources": [
+      {
+        "id": "archivo",
+        "title": "Telemetry One: ficha de Ayrton Senna",
+        "url": "https://telemetry-one.com/pilotos/senna"
+      },
+      {
+        "id": "modelo",
+        "title": "Telemetry One: ranking y Modelo Telemetry One",
+        "url": "https://telemetry-one.com/ranking"
+      },
+      {
+        "id": "f1db",
+        "title": "F1DB: base de datos de resultados de Fórmula 1",
+        "url": "https://github.com/f1db/f1db"
+      },
+      {
+        "id": "wikipedia",
+        "title": "Wikipedia: Ayrton Senna",
+        "url": "https://en.wikipedia.org/wiki/Ayrton_Senna"
+      }
+    ],
+    "related": [
+      {
+        "label": "Ayrton Senna",
+        "href": "/pilotos/senna"
+      },
+      {
+        "label": "McLaren en el archivo",
+        "href": "/historia/constructors/mclaren"
+      },
+      {
+        "label": "Lotus en el archivo",
+        "href": "/historia/constructors/lotus"
+      },
+      {
+        "label": "Ranking del Modelo Telemetry One",
+        "href": "/ranking"
+      }
+    ],
+    "homePhoto": {
+      "url": "/drivers/photos/senna.png",
+      "alt": "Ayrton Senna"
+    }
+  },
+  {
     "slug": "benz-patent-motorwagen",
     "title": "Benz Patent-Motorwagen: la carretera que completó la patente",
     "description": "Tres ruedas, una patente y el viaje de Bertha Benz: la máquina que salió del taller necesitaba demostrar que también podía servir fuera de él.",
