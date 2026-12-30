@@ -1,0 +1,118 @@
+{
+  "slug": "ralf-schumacher-victorias-por-debajo-de-lo-esperado",
+  "title": "Ralf Schumacher: 6 victorias donde sus autos daban para 12,1",
+  "description": "Sumando las chances de cada carrera, el Modelo Telemetry One esperaba 12,1 victorias de Ralf Schumacher. Ganó 6. Dónde se le escaparon.",
+  "category": "Los números",
+  "period": "1997-2007",
+  "year": 1997,
+  "kind": "history",
+  "reviewedOn": "2026-12-30",
+  "publishedOn": "2026-12-30",
+  "generatedBy": "x-thread",
+  "tags": [
+    "Ralf Schumacher",
+    "Modelo Telemetry One",
+    "Victorias esperadas",
+    "Williams",
+    "Toyota",
+    "Jordan"
+  ],
+  "lead": "Ralf Schumacher ganó 6 carreras de Fórmula 1. Si se suman las probabilidades de victoria que el Modelo Telemetry One le daba en cada una, con los autos que tuvo, el resultado es 12,1. La diferencia en contra es de 6,1 victorias.",
+  "sections": [
+    {
+      "id": "carrera",
+      "title": "La carrera de Schumacher",
+      "sourceIds": [
+        "archivo",
+        "f1db"
+      ],
+      "paragraphs": [
+        "Ralf Schumacher corrió en la Fórmula 1 entre 1997 y 2007: 180 carreras, 6 victorias, 27 podios y 6 poles. Los equipos con los que más corrió fueron Williams (94 carreras), Toyota (53 carreras) y Jordan (33 carreras)."
+      ]
+    },
+    {
+      "id": "esperado",
+      "title": "Lo que esperaba el modelo",
+      "sourceIds": [
+        "modelo"
+      ],
+      "paragraphs": [
+        "El Modelo Telemetry One estima, para cada carrera, la probabilidad de victoria de cada piloto a partir de su rating y del rendimiento de su auto. Si se suman esas probabilidades carrera por carrera, el resultado es cuántas victorias se podían esperar de él con los autos que tuvo: 12,1.",
+        "Ganó 6: 6,1 menos de lo esperado. Entre los 59 pilotos con al menos cinco victorias, es el 5.º que más quedó por debajo de lo que daban sus autos."
+      ]
+    },
+    {
+      "id": "carreras",
+      "title": "Las que se le escaparon",
+      "sourceIds": [
+        "archivo",
+        "modelo"
+      ],
+      "paragraphs": [
+        "Las carreras en las que más chances tenía y no ganó: Gran Premio de Austria 2002 (27%, ganó Michael Schumacher), Gran Premio de Gran Bretaña 2003 (27%, ganó Rubens Barrichello) y Gran Premio de Hungría 2003 (25%, ganó Fernando Alonso). Sus victorias más improbables para el modelo fueron Gran Premio de San Marino 2001 (1,7%), Gran Premio de Canadá 2001 (1,8%) y Gran Premio de Alemania 2001 (3,3%)."
+      ]
+    },
+    {
+      "id": "pico",
+      "title": "El pico",
+      "sourceIds": [
+        "modelo",
+        "wikipedia"
+      ],
+      "paragraphs": [
+        "Su rating llegó a un pico de 1.665 puntos en 2003. En el ranking histórico del modelo, que pondera el nivel sostenido a lo largo de la carrera, aparece 61.º.",
+        "Quedar por debajo de lo esperado tampoco es solo una cuestión del piloto: un compañero muy fuerte en el mismo auto se lleva parte de esas chances, y la confiabilidad pesa. El número dice dónde mirar, no por qué."
+      ],
+      "diagram": {
+        "url": "/articles/diagrams/ralf-schumacher-victorias-por-debajo-de-lo-esperado.svg",
+        "alt": "Línea con el rating del Modelo Telemetry One de Ralf Schumacher entre 1997 y 2007, con el pico de 1.665 puntos en 2003.",
+        "caption": "Rating de Ralf Schumacher en el Modelo Telemetry One, carrera por carrera.",
+        "height": 380
+      }
+    }
+  ],
+  "sources": [
+    {
+      "id": "archivo",
+      "title": "Telemetry One: ficha de Ralf Schumacher",
+      "url": "https://telemetry-one.com/pilotos/ralf_schumacher"
+    },
+    {
+      "id": "modelo",
+      "title": "Telemetry One: ranking y Modelo Telemetry One",
+      "url": "https://telemetry-one.com/ranking"
+    },
+    {
+      "id": "f1db",
+      "title": "F1DB: base de datos de resultados de Fórmula 1",
+      "url": "https://github.com/f1db/f1db"
+    },
+    {
+      "id": "wikipedia",
+      "title": "Wikipedia: Ralf Schumacher",
+      "url": "https://en.wikipedia.org/wiki/Ralf_Schumacher"
+    }
+  ],
+  "related": [
+    {
+      "label": "Ralf Schumacher",
+      "href": "/pilotos/ralf_schumacher"
+    },
+    {
+      "label": "Williams en el archivo",
+      "href": "/historia/constructors/williams"
+    },
+    {
+      "label": "Toyota en el archivo",
+      "href": "/historia/constructors/toyota"
+    },
+    {
+      "label": "Ranking del Modelo Telemetry One",
+      "href": "/ranking"
+    }
+  ],
+  "homePhoto": {
+    "url": "/drivers/photos/ralf_schumacher.png",
+    "alt": "Ralf Schumacher"
+  }
+}

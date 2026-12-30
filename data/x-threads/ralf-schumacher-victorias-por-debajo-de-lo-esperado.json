@@ -1,0 +1,14 @@
+{
+  "slug": "ralf-schumacher-victorias-por-debajo-de-lo-esperado",
+  "topic": "driver:ralf_schumacher",
+  "createdOn": "2026-12-30",
+  "above": false,
+  "tweets": [
+    "Ralf Schumacher ganó 6 carreras en la F1. Con los autos que tuvo, nuestro modelo esperaba 12,1. Son 6,1 victorias menos de las que daban sus autos.\n\nHilo.",
+    "Cómo se calcula: antes de cada carrera, el modelo le da a cada piloto una probabilidad de ganar según su rating y su auto. Sumando las de Schumacher en sus 180 carreras sale 12,1.",
+    "Entre los 59 pilotos con al menos cinco victorias, Schumacher es el 5.º que más quedó por debajo de lo esperado.",
+    "Las que más se le escaparon: Gran Premio de Austria 2002, con 27%, Gran Premio de Gran Bretaña 2003, con 27% y Gran Premio de Hungría 2003, con 25%.",
+    "Su rating tocó el pico en 2003, con 1.665 puntos. En el ranking histórico del modelo está 61.º.",
+    "El artículo, con la curva de su rating carrera por carrera:\nhttps://telemetry-one.com/articulos/ralf-schumacher-victorias-por-debajo-de-lo-esperado"
+  ]
+}
